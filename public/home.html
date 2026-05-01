@@ -1,25 +1,88 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="utf-8">
-  <title>Hello User Demo</title>
+    <meta charset="utf-8">
+    <title>Channal Code Demo</title>
 </head>
 <body>
+    <h1>Coding Channel Demo</h1>
 
-  <label>User:</label>
-  <select id="user-select">
-    <option value="1">1</option>
-    <option value="2">2</option>
-    <option value="3">3</option>
-    <option value="5">5</option>
-  </select>
+    <div class="container">
+        <label>User:</label>
+        <select id="user-select">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="5">5</option>
+        </select>
+        <!-------------------------------------------------------------------------->
+        <div class="form-group">
+            <label class="form-label">Code:</label>
+            <select id="code-select" class="form-select">
+                <option value="">--Select Code--</option>
+                <option value="repetition">Repetition Code</option>
+                <option value="hamming">Hamming Code</option>
+                <option value="golay">Golay Code</option>
+            </select>
+        </div>
 
-  <button id="run-btn">Run</button>
+        <!-- Shared fields -->
+        <div id="shared-fields" class="section" style="display:none;">
+            <div class="form-group">
+                <label class="form-label">Step:</label>
+                <select id="step-select">
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
 
-  <p id="output">Ready</p>
+            <div class="form-group">
+                <label class="form-label">Power:</label>
+                <select id="power-select">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                </select>
+            </div>
+        </div>
 
-  <script src="home-app.js"></script>
+        <!-- Repetition -->
+        <div id="repetition-fields" class="section" style="display:none;">
+            <div class="form-group">
+                <label class="form-label">Code Length:</label>
+                <input type="number" class="form-input">
+            </div>
+        </div>
+
+        <!-- Hamming -->
+        <div id="hamming-fields" class="section" style="display:none;">
+            <div class="form-group">
+                <label class="form-label">Code Parameter:</label>
+                <input type="number" class="form-input">
+            </div>
+        </div>
+
+        <!-- Golay -->
+        <div id="golay-fields" class="section" style="display:none;">
+            <!-- Only uses shared fields -->
+        </div>
+        <!-------------------------------------------------------------------------->
+        <button id="run-btn">Run</button>
+    </div>
+
+    <p id="output">Ready</p>
+
+  <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
+  <script src="home-scripts.js"></script>
+  <!-- <script src="styles.css"></script> -->
 </body>
 </html>
 
 <link rel="icon" type="image/png" href="/cecco.png">
+
+<!-------------------------------------------------------------------------->
