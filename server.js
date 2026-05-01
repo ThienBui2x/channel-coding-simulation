@@ -64,21 +64,12 @@ app.get("/", (req, res) => {
 // 📦 6. STATIC SERVER FOR COMPILED WASM FILES
 // 👉 OPTIONAL FOR NOW (needed only for full WASM system)
 // =====================================================
-
-/* "/wasm-files" - this is URL prefix -> see home-app.js */
-/* express.static(path) - serve files from this folder directly over HTTP */
-/* the sub-dir is defined explicitly in home-app.js */
 app.use("/wasm-files", express.static(path.join(ROOT, "output")));
-
 
 // =====================================================
 // ⚙️ 7. API ENDPOINT (WASM COMPILATION LOGIC)
 // 🚧 THIS IS YOUR RESEARCH PART (can ignore for now)
 // =====================================================
-
-/* "/wasm" - this is URL prefix -> see home-app.js */
-/* req - request data from broswer/ client */
-/* res - response data to browser/ client */
 app.get("/wasm", (req, res) => {
 
   const x = parseInt(req.query.x, 10);
@@ -110,19 +101,10 @@ app.get("/wasm", (req, res) => {
   try {
     console.log(`Compiling for USER_ID=${x}`);
 
-    execSync(`
-      emcc "${SRC}" \
-      -O3 \
-      -s WASM=1 \
-      -s MODULARIZE=1 \
-      -s EXPORT_NAME="createModule" \
-      -lembind \
-      -I"${ROOT}/hello-code" \
-      -s ENVIRONMENT=web \
-      -DFILE_SYSTEM=0 \
-      -DUSER_ID=${x} \
-      -o "${path.join(outDir, "module.js")}"
-    `, { stdio: "inherit" });
+    execSync(
+        `make SRC="${SRC}" ROOT="${ROOT}" X="${x}" OUT_DIR="${outDir}"`,
+        { stdio: "inherit" }
+    );
 
     console.log(`Done Compiling for USER_ID=${x}`);
     return res.sendFile(jsPath);

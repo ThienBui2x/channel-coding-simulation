@@ -5,3 +5,6 @@ node_modules/
 
 # .wasm and its loader.js files
 output/
+
+# All .out files
+*.out

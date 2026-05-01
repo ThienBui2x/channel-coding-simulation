@@ -1,16 +1,10 @@
-const SERVER = "http://localhost:3000"; 
+const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
 // later: replace with your ngrok / VPS URL
 
 async function loadWasmForUser(x) {
     const base = `${SERVER}/wasm-files/hello-code/user_${x}/`;
 
-    // 1) fetch loader
-    /* fetch() - to request data to server */
-    /* '${SERVER}/wasm' - is the URL prefix route path - see Step 7 in server.js */
-    /* '?' - everything after this is query parameter */
-    /* 'x=${x} - key-value pair */
-    /* '&' - to chain multiple key-value pairs */
-    
+    // 1) fetch loader    
     const res = await fetch(`${SERVER}/wasm?x=${x}`);
     const jsCode = await res.text();
 
