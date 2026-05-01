@@ -102,7 +102,7 @@ app.get("/wasm", (req, res) => {
     console.log(`Compiling for USER_ID=${x}`);
 
     execSync(
-        `make SRC="${SRC}" ROOT="${ROOT}" X="${x}" OUT_DIR="${outDir}"`,
+        `make SRC="${SRC}" ROOT="${ROOT}" F="${x}" OUT_DIR="${outDir}"`,
         { stdio: "inherit" }
     );
 

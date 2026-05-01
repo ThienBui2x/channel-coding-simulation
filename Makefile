@@ -5,8 +5,8 @@ CXX = g++
 # Inputs (can be overridden from CLI)
 ROOT ?= /home/thienbui/Desktop/wa_ws/web-assembly-test
 SRC = $(ROOT)/app_bind.cpp
-X ?= 2	# Binary finite field
-OUT_DIR = $(ROOT)/output
+F ?= 2	# Binary finite field
+OUT_DIR ?= $(ROOT)/output
 
 # Output
 OUT_JS = $(OUT_DIR)/module.js
@@ -14,15 +14,21 @@ OUT_JS = $(OUT_DIR)/module.js
 # Compiling Flags
 CXXFLAGS = \
   -O3 \
-  -std=c++20 
+  -std=c++20 \
+  -fpermissive
 
 # Include Headers
 INCLUDES = \
-  -I$(ROOT)/hello-code 
+  -I/home/thienbui/Desktop/wa_ws/cecco \
+  -I$(ROOT)/hello-code \
+  -I$(ROOT)/cecco-golay-code \
+  -I$(ROOT)/cecco-hamming-code \
+  -I$(ROOT)/cecco-repetition-code
 
 # Defined Macros for preprocessing
 DEFINES = \
-  -DUSER_ID=$(X)
+  -DUSER_ID=$(F) \
+  -DFIELD_ID=$(F)
 
 # Flags
 EM_FLAGS = \
@@ -42,17 +48,11 @@ $(OUT_JS): $(SRC)
 ###################################################################
 
 ###################### TEST .CPP BUILD RULE #######################
-.PHONY: hello-code clean-hello-code 
-
 # $<       : first prerequisite (the .cpp file in this case)
 # $@       : target name (what you type after 'make')
 %.out: %.cpp
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@
 
-hello-code:
-	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) \
-	hello-code/hello.cpp \
-	-o hello-code/hello.out
 ###################################################################
 
 ########################## CLEANING RULE ##########################
@@ -62,5 +62,14 @@ clean-wasm:
 
 clean-hello-code:
 	rm -f hello-code/*.out
+
+clean-golay-code:
+	rm -f cecco-golay-code/*.out
+
+clean-hamming-code:
+	rm -f cecco-hamming-code/*.out
+
+clean-repetition-code:
+	rm -f cecco-repetition-code/*.out
 
 ###################################################################
