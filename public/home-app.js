@@ -1,11 +1,18 @@
 const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
 // later: replace with your ngrok / VPS URL
 
-async function loadWasmForUser(x) {
-    const base = `${SERVER}/wasm-files/hello-code/user_${x}/`;
+async function loadWasmForUser(fieldVal) {
+    const base = `${SERVER}/wasm-files/hello-code/user_${fieldVal}/`;
 
-    // 1) fetch loader    
-    const res = await fetch(`${SERVER}/wasm?x=${x}`);
+    // 1) fetch loader with forwarded error messages  
+    const res = await fetch(`${SERVER}/wasm?fieldVal=${fieldVal}`);
+
+    if (!res.ok) {
+        const errData = await res.json(); 
+
+        // throw error to the try..catch
+        throw new Error(errData.error || errData.message);
+    }
     const jsCode = await res.text();
 
     // 2) evaluate loader → factory
@@ -25,17 +32,25 @@ async function loadWasmForUser(x) {
 }
 
 document.getElementById("run-btn").addEventListener("click", async () => {
-    const x = document.getElementById("user-select").value;
+    const fieldVal = document.getElementById("user-select").value;
     const out = document.getElementById("output");
 
     out.textContent = "Loading...";
 
     try {
-        const Module = await loadWasmForUser(x);
+        const Module = await loadWasmForUser(fieldVal);
         const result = Module.hello_user();
         out.textContent = result;
     } catch (e) {
-        console.error(e);
-        out.textContent = "Error";
+        // console.error(e);
+        /* full error msg */
+        // out.textContent = e.message;
+
+        /* portion of error msg */
+        const shortMsg = (e.message || "")
+            .split("\n")
+            .slice(0, 5)
+            .join("\n");
+        out.textContent = shortMsg;
     }
 });

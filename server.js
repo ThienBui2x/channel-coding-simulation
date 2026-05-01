@@ -72,13 +72,13 @@ app.use("/wasm-files", express.static(path.join(ROOT, "output")));
 // =====================================================
 app.get("/wasm", (req, res) => {
 
-  const x = parseInt(req.query.x, 10);
+  const fieldVal = parseInt(req.query.fieldVal, 10);
 
-  if (!Number.isInteger(x) || x < 0 || x > 100000) {
-    return res.status(400).send("Invalid x");
+  if (!Number.isInteger(fieldVal)) {
+    return res.status(400).send("Invalid fieldVal");
   }
 
-  const key = `user_${x}`;
+  const key = `user_${fieldVal}`;
   const outDir = path.join(OUT_BASE, key);
   const jsPath = path.join(outDir, "module.js");
 
@@ -87,7 +87,7 @@ app.get("/wasm", (req, res) => {
   // 👉 DO NOT TOUCH (performance optimization)
   // -----------------------------------------
   if (fs.existsSync(jsPath)) {
-    console.log(`Cache available for USER_ID=${x}`);
+    console.log(`Cache available for USER_ID=${fieldVal}`);
     return res.sendFile(jsPath);
   }
 
@@ -99,19 +99,26 @@ app.get("/wasm", (req, res) => {
   fs.mkdirSync(outDir, { recursive: true });
 
   try {
-    console.log(`Compiling for USER_ID=${x}`);
+    console.log(`Compiling for USER_ID=${fieldVal}`);
 
     execSync(
-        `make SRC="${SRC}" ROOT="${ROOT}" F="${x}" OUT_DIR="${outDir}"`,
-        { stdio: "inherit" }
+        `make SRC="${SRC}" ROOT="${ROOT}" F="${fieldVal}" OUT_DIR="${outDir}"`,
+        { encoding: "utf-8", stdio: "pipe" }
     );
 
-    console.log(`Done Compiling for USER_ID=${x}`);
+    console.log(`Done Compiling for USER_ID=${fieldVal}`);
     return res.sendFile(jsPath);
 
   } catch (e) {
-    console.error(e);
-    return res.status(500).send("Compilation failed");
+    const errorOutput = e.stdout?.toString() || "";
+    const errorStderr = e.stderr?.toString() || "";
+    console.error("Compile failed:");
+
+    // 👉 send useful part back to frontend
+    return res.status(500).json({
+      message: "Compilation failed",
+      error: errorStderr.slice(-3000) // truncate safely
+    });
   }
 });
 
