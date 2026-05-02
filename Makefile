@@ -34,6 +34,8 @@ EM_FLAGS = \
   -s WASM=1 \
   -s MODULARIZE=1 \
   -s EXPORT_NAME="createModule" \
+  -s NO_DISABLE_EXCEPTION_CATCHING \
+  -s ASSERTIONS=2 \
   -lembind \
   $(INCLUDES) \
   -s ENVIRONMENT=web \
