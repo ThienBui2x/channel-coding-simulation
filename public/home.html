@@ -8,8 +8,8 @@
     <h1>Coding Channel Demo</h1>
 
     <div class="container">
-        <label>User:</label>
-        <select id="user-select">
+        <label>Finite Field:</label>
+        <select id="field-select">
             <option value="1">1</option>
             <option value="2">2</option>
             <option value="3">3</option>
@@ -29,16 +29,6 @@
         <!-- Shared fields -->
         <div id="shared-fields" class="section" style="display:none;">
             <div class="form-group">
-                <label class="form-label">Step:</label>
-                <select id="step-select">
-                    <option value="10">10</option>
-                    <option value="20">20</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
-            </div>
-
-            <div class="form-group">
                 <label class="form-label">Power:</label>
                 <select id="power-select">
                     <option value="1">1</option>
@@ -49,13 +39,23 @@
                     <option value="6">6</option>
                 </select>
             </div>
+
+            <div class="form-group">
+                <label class="form-label">Step:</label>
+                <select id="step-select">
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </div>
         </div>
 
         <!-- Repetition -->
         <div id="repetition-fields" class="section" style="display:none;">
             <div class="form-group">
                 <label class="form-label">Code Length:</label>
-                <input type="number" class="form-input">
+                <input type="number" id="code-length" class="form-input" value="2" min="2">
             </div>
         </div>
 
@@ -63,7 +63,7 @@
         <div id="hamming-fields" class="section" style="display:none;">
             <div class="form-group">
                 <label class="form-label">Code Parameter:</label>
-                <input type="number" class="form-input">
+                <input type="number" id="code-param" class="form-input" value="2" min="1">
             </div>
         </div>
 
@@ -72,14 +72,29 @@
             <!-- Only uses shared fields -->
         </div>
         <!-------------------------------------------------------------------------->
+        
+        <div id="cache-data" class="cacheData">
+
+            <h3>Select cached dataset</h3>
+
+            <select id="data-select" multiple size="6" style="width:50%;">
+            </select>
+
+            <br><br>
+        </div>
+
         <button id="run-btn">Run</button>
+
+        <p id="output">Ready</p>
+
+        <div id="graph" style="width:800px;height:500px;"></div>
     </div>
 
-    <p id="output">Ready</p>
-
-  <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
-  <script src="home-scripts.js"></script>
-  <!-- <script src="styles.css"></script> -->
+    <!-------------------------------------------------------------------------->
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
+    <script src="home-scripts.js"></script>
+    <!-- <link rel="stylesheet" href="styles.css"> -->
 </body>
 </html>
 

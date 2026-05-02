@@ -4,6 +4,7 @@ export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev";
 export const codeConfig = {
     "repetition": {
         label: "Repetition",
+        labelParam: "code-length",
         paramVal: 3,
         powerVal: 4,
         stepVal: 10,
@@ -13,6 +14,7 @@ export const codeConfig = {
 
     "hamming": {
         label: "Hamming",
+        labelParam: "code-param",
         paramVal: 3,
         powerVal: 4,
         stepVal: 10,
@@ -22,7 +24,8 @@ export const codeConfig = {
 
     "golay": {
         label: "Golay",
-        paramVal: 3,    // Not used in this Code!
+        labelParam: "",             // N/A in this Code!
+        paramVal: 0,                // N/A in this Code!
         powerVal: 4,
         stepVal: 10,
         run: (Module, pm, p, s) => Module.golay(p, s),
@@ -34,3 +37,5 @@ export const EbNO = {
     min : -2.0,
     max : 14.0
 };
+
+export const dataCache = {};

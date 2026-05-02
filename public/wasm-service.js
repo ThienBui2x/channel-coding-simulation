@@ -1,6 +1,10 @@
 import { SERVER } from './home-config.js'
+import { dataCache } from './home-config.js'
 
-export async function loadWasmForUser(fieldVal) {
+/* "async" - enable 'await' usage inside 
+ *  => The function returns a Promise, not a specific data type
+*/
+export async function loadWasm(fieldVal) {
     const base = `${SERVER}/wasm-files/hello-code/user_${fieldVal}/`;
 
     // 1) fetch loader with forwarded error messages  
@@ -28,4 +32,32 @@ export async function loadWasmForUser(fieldVal) {
     });
 
     return Module;
+}
+
+export function getWasmData(Module, Code) {
+    // unique key for each run
+    const key = `${Code.label}_${Code.paramVal}_${Code.powerVal}_${Code.stepVal}`;  
+    let dataNew = {
+        name: key,
+        data: 0,
+        steps: Code.stepVal
+    };
+
+    if (dataCache[key]) {
+        console.log("Using webpage cached data");
+        dataNew.data = dataCache[key].data;
+        return dataNew;
+    }
+
+    // call WASM module
+    console.log("Run new data");
+    let p_err = Code.run(Module, Code.paramVal, Code.powerVal, Code.stepVal);
+    dataNew.data = p_err;
+
+    // dataCache[key] = p_err;  // store in dataCache
+    dataCache[key] = {
+        data: p_err,
+        steps: Code.stepVal
+    };
+    return dataNew;
 }
