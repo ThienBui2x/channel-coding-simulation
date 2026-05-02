@@ -5,7 +5,7 @@ import { dataCache } from './home-config.js'
  *  => The function returns a Promise, not a specific data type
 */
 export async function loadWasm(fieldVal) {
-    const base = `${SERVER}/wasm-files/hello-code/user_${fieldVal}/`;
+    const base = `${SERVER}/wasm-files/finiteField_${fieldVal}/`;
 
     // 1) fetch loader with forwarded error messages  
     const res = await fetch(`${SERVER}/wasm?fieldVal=${fieldVal}`);
@@ -22,6 +22,7 @@ export async function loadWasm(fieldVal) {
     const ModuleFactory = new Function(jsCode + "; return createModule;")();
 
     // 3) instantiate with custom wasm path
+    /* "locateFile" - Emscripten runtime hook, used to hook the wanted .wasm */
     const Module = await ModuleFactory({
         locateFile: (path) => {
             if (path.endsWith(".wasm")) {

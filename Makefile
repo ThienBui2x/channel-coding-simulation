@@ -20,14 +20,12 @@ CXXFLAGS = \
 # Include Headers
 INCLUDES = \
   -I/home/thienbui/Desktop/wa_ws/cecco \
-  -I$(ROOT)/hello-code \
   -I$(ROOT)/cecco-golay-code \
   -I$(ROOT)/cecco-hamming-code \
   -I$(ROOT)/cecco-repetition-code
 
 # Defined Macros for preprocessing
 DEFINES = \
-  -DUSER_ID=$(F) \
   -DFIELD_ID=$(F)
 
 # Flags
@@ -59,9 +57,6 @@ $(OUT_JS): $(SRC)
 # If not defined OUT_DIR, all data in output/ will be deleted
 clean-wasm:
 	rm -rf $(OUT_DIR)
-
-clean-hello-code:
-	rm -f hello-code/*.out
 
 clean-golay-code:
 	rm -f cecco-golay-code/*.out

@@ -22,12 +22,8 @@ window.addEventListener("load", () => {
         try {
             const Module = await loadWasm(fieldVal);
 
-            /* "locateFile" - Emscripten runtime hook, used to hook the wanted .wasm */
             /* "calledRun" - Internal Emscripten state flag, used to avoid double initialization */
             console.log(Object.keys(Module));
-
-            const result = Module.hello_user();
-            out.textContent = result;
 
             const dataNew = getWasmData(Module, Code);
 
