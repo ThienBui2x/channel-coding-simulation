@@ -1,11 +1,12 @@
 import { codeConfig, SERVER, EbNO,  } from './home-config.js'
-import { dataCache } from './home-config.js'
 import { loadWasm, getWasmData } from './wasm-service.js'
 import { plotSelectedData } from './home-plot.js'
+import { updateCacheData, exportCacheDataToCSV } from './home-data.js'
 
 // To give us DOM safe, Plotly script is loaded and HTML Structure exists
 window.addEventListener("load", () => {
 
+    const out = document.getElementById("output");
 
     document.getElementById("run-btn").addEventListener("click", async () => {
         const fieldVal = parseInt(document.getElementById("field-select").value);
@@ -14,8 +15,6 @@ window.addEventListener("load", () => {
         Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
         Code.powerVal = parseInt(document.getElementById("power-select").value);
         Code.stepVal = parseInt(document.getElementById("step-select").value);
-        
-        const out = document.getElementById("output");
 
         out.textContent = "Loading...";
 
@@ -49,21 +48,28 @@ window.addEventListener("load", () => {
             // out.textContent = shortMsg;
         }
     });
-});
 
-function updateCacheData() {
-    const dataCacheSelect = document.getElementById('data-select');
-    // Select Keys before the Dropdown rebuilds 
-    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
-    // rebuild dropdown from cache
-    dataCacheSelect.innerHTML = "";
+    document.getElementById("export-btn").addEventListener("click", () => {
+        const csvHandler = exportCacheDataToCSV();
+        const fileName = document.getElementById("csv-name").value;
 
-    Object.keys(dataCache).forEach(key => {
-        const opt = document.createElement("option");
-        opt.value = key;
-        opt.textContent = key;
-        dataCacheSelect.appendChild(opt);
+        if (!fileName.endsWith(".csv")) {
+            fileName += ".csv";
+        }
+
+        if (csvHandler != "") {
+            const blob = new Blob([csvHandler], { type: "text/csv" });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = fileName;
+            a.click();
+
+            URL.revokeObjectURL(url);
+        } else {
+            out.textContent = "No data to export!";
+        }
     });
-    return dataCacheKeys;
-}
+});
 

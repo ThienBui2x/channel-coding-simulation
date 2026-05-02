@@ -3,11 +3,6 @@ import { dataCache } from './home-config.js'
 
 export function plotSelectedData(dataNew, dataCacheKeys) {
     const traces = [];
-    
-    // Add new Data to traces
-    const {x, y} = getPlotData(dataNew.data, dataNew.steps);
-    const trace = addPlotData(x, y, dataNew.name);
-    traces.push(trace);
 
     // Add selected cached Data to traces (if available)
     if(dataCacheKeys.length != 0) {
@@ -19,7 +14,12 @@ export function plotSelectedData(dataNew, dataCacheKeys) {
 
             const {x, y} = getPlotData(p_err, stepVal);
             const trace = addPlotData(x, y, key);
+            traces.push(trace);
         });        
+    } else { // Add new Data to traces
+        const {x, y} = getPlotData(dataNew.data, dataNew.steps);
+        const trace = addPlotData(x, y, dataNew.name);
+        traces.push(trace);
     }
     
     const layout = getPlotLayout();
