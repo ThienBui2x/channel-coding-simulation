@@ -8,101 +8,128 @@
     <h1>Coding Channel Demo</h1>
 
     <div class="container">
-        <label>Finite Field:</label>
-        <select id="field-select">
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="5">5</option>
-        </select>
+        <div class="main-section">
+            <div class="input-section">
+                <div class="form-group">
+                    <label class="form-label">Finite Field:</label>
+                    <input type="number" id="field-select" class="form-input" value="2" min="2">
+            
+                    <div class="form-col-group">
+                        <div class="form-group">
+                            <input type="checkbox" id="polyDegBox">
+                            <label class="form-label">Polynomial Degree (m):</label>
+                            <input type="number" id="polyDeg-select" class="form-input" value="2" min="2"> 
+                        </div>
+
+                        <div class="form-group">
+                            <input type="checkbox" id="polyVecBox">
+                            <label class="form-label">Polynomial Vector:</label>
+                            <input type="text" id="polyVec-select" class="form-input" value="(1,2,1)" disabled>
+                        </div>
+                    </div>
+
+                    <div class="form-col-group">
+                        <button id="poly-btn" class="form-button">Calc Polynomial Vec/Deg</button>
+                        <p id="poly-output">Ready</p>
+                    </div>
+                </div>
+                <!-------------------------------------------------------------------------->
+                <div class="form-group">
+                    <label class="form-label">Code:</label>
+                    <select id="code-select" class="form-input" style="width: auto;">
+                        <option value="">--Select Code--</option>
+                        <option value="repetition">Repetition Code</option>
+                        <option value="hamming">Hamming Code</option>
+                        <option value="golay">Golay Code</option>
+                    </select>
+                </div>
+
+                <!-- Shared fields -->
+                <div id="shared-fields" style="display:none;">
+                    <div class="form-group">
+                        <label class="form-label">Power:</label>
+                        <select id="power-select" class="form-input">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                        </select>
+                        <label class="form-label">Step:</label>
+                        <select id="step-select" class="form-input">
+                            <option value="10">10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Repetition -->
+                <div id="repetition-fields" style="display:none;">
+                    <div class="form-group">
+                        <label class="form-label">Code Length:</label>
+                        <input type="number" id="code-length" class="form-input" value="3" min="3">
+                    </div>
+                </div>
+
+                <!-- Hamming -->
+                <div id="hamming-fields" style="display:none;">
+                    <div class="form-group">
+                        <label class="form-label">Code Parameter:</label>
+                        <input type="number" id="code-param" class="form-input" value="2" min="1">
+                    </div>
+                </div>
+
+                <!-- Golay -->
+                <div id="golay-fields" style="display:none;">
+                    <!-- Only uses shared fields -->
+                </div>
+
+                <!-------------------------------------------------------------------------->
+                <div id="cache-data" class="form-col-group">
+                    <h3>Select cached dataset</h3>
+                    <select id="data-select" multiple size="6" style="width:50%;">
+                    </select>
+                    <br><br>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">File Name:</label>
+                    <input type="text" id="csv-name" class="form-input" style="width: 150px;" value="data.csv">
+                    <button id="export-btn" class="form-button">Export-to-CSV</button>
+                    <p id="csv-output">Please choose data to export!</p>
+                </div>
+
+                <div class="form-group">
+                    <button id="run-btn" class="form-button">Run</button>
+                    <p id="run-output">Ready</p>
+                </div>
+            </div>
+            
+            <div class="plot-section">
+                <div class="form-col-group">
+                    <label class="form-label">Plotting Area</label>
+                    <div id="graph"></div>
+                </div>
+
+            </div>
+        </div>
         <!-------------------------------------------------------------------------->
-        <div class="form-group">
-            <label class="form-label">Code:</label>
-            <select id="code-select" class="form-select">
-                <option value="">--Select Code--</option>
-                <option value="repetition">Repetition Code</option>
-                <option value="hamming">Hamming Code</option>
-                <option value="golay">Golay Code</option>
-            </select>
-        </div>
-
-        <!-- Shared fields -->
-        <div id="shared-fields" class="section" style="display:none;">
-            <div class="form-group">
-                <label class="form-label">Power:</label>
-                <select id="power-select">
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4">4</option>
-                    <option value="5">5</option>
-                    <option value="6">6</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">Step:</label>
-                <select id="step-select">
-                    <option value="10">10</option>
-                    <option value="20">20</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
+        <div class="log-section">
+            <div class="form-col-group">
+                <label class="form-label">Error Message</label>
+                <p id="error-output" style="color: #e76b6b"></p>
             </div>
         </div>
-
-        <!-- Repetition -->
-        <div id="repetition-fields" class="section" style="display:none;">
-            <div class="form-group">
-                <label class="form-label">Code Length:</label>
-                <input type="number" id="code-length" class="form-input" value="3" min="3">
-            </div>
-        </div>
-
-        <!-- Hamming -->
-        <div id="hamming-fields" class="section" style="display:none;">
-            <div class="form-group">
-                <label class="form-label">Code Parameter:</label>
-                <input type="number" id="code-param" class="form-input" value="2" min="1">
-            </div>
-        </div>
-
-        <!-- Golay -->
-        <div id="golay-fields" class="section" style="display:none;">
-            <!-- Only uses shared fields -->
-        </div>
-        <!-------------------------------------------------------------------------->
-        
-        <div id="cache-data" class="cacheData">
-
-            <h3>Select cached dataset</h3>
-
-            <select id="data-select" multiple size="6" style="width:50%;">
-            </select>
-
-            <br><br>
-        </div>
-
-        <div>
-            <label class="form-label">File Name:</label>
-            <input type="text" id="csv-name" class="form-input" value="data.csv">
-            <button id="export-btn">Export-to-CSV</button>
-        </div>
-
-        <div>
-            <button id="run-btn">Run</button>
-        </div>
-
-        <p id="output">Ready</p>
-
-        <div id="graph" style="width:800px;height:500px;"></div>
     </div>
 
     <!-------------------------------------------------------------------------->
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
     <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
     <script src="home-scripts.js"></script>
-    <!-- <link rel="stylesheet" href="styles.css"> -->
+    <link rel="stylesheet" href="styles.css">
 </body>
 </html>
 

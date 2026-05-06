@@ -6,54 +6,88 @@ import { updateCacheData, exportCacheDataToCSV } from './home-data.js'
 // To give us DOM safe, Plotly script is loaded and HTML Structure exists
 window.addEventListener("load", () => {
 
-    const out = document.getElementById("output");
-
-    document.getElementById("run-btn").addEventListener("click", async () => {
+    let Module;
+    const errOut = document.getElementById("error-output");
+    
+    document.getElementById("poly-btn").addEventListener("click", async () => {
+        const polyDeg =parseInt(document.getElementById("polyDeg-select").value);
         const fieldVal = parseInt(document.getElementById("field-select").value);
-        const Code = codeConfig[document.getElementById("code-select").value];
+        const polyVec =document.getElementById("polyVec-select");
 
-        if (Code.labelParam != "") {
-            Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
-        }
-        Code.powerVal = parseInt(document.getElementById("power-select").value);
-        Code.stepVal = parseInt(document.getElementById("step-select").value);
+        const polyOut = document.getElementById("poly-output");
 
-        out.textContent = "Loading...";
+        polyOut.textContent = "Calculating...";
 
         try {
-            const Module = await loadWasm(fieldVal);
+            Module = await loadWasm(fieldVal);
 
             /* "calledRun" - Internal Emscripten state flag, used to avoid double initialization */
             console.log(Object.keys(Module));
-
-            const dataNew = getWasmData(Module, Code);
-
             // console.log("type:", typeof dataNew.data.get(0));
             // for (let i = 0; i < dataNew.data.size(); i++) {
             //     console.log(dataNew.data.get(i));
             // }
 
-            const dataCacheKeys = updateCacheData();
-            plotSelectedData(dataNew, dataCacheKeys);
-
-            out.textContent = "Done ✔";
+            polyVec.value = Module.get_irr_poly_coe(polyDeg);
+            polyOut.textContent = "Done ✔";
 
         } catch (e) {
             /* full error msg */
-            out.textContent = e.message;
+            errOut.textContent = e.message;
 
             /* portion of error msg */
             // const shortMsg = (e.message || "")
             //     .split("\n")
             //     .slice(0, 5)
             //     .join("\n");
-            // out.textContent = shortMsg;
+            // polyOut.textContent = shortMsg;
+        }
+
+    });
+
+    document.getElementById("run-btn").addEventListener("click", async () => { 
+        const fieldVal = parseInt(document.getElementById("field-select").value);
+        const codeSelect = document.getElementById("code-select").value;
+
+        const runOut = document.getElementById("run-output");
+
+        if (codeSelect === "") {
+            runOut.textContent = "Please Select Code!";
+            return;
+        }
+        const Code = codeConfig[codeSelect];
+        
+        if (Code.labelParam != "") {
+            Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
+        }
+        Code.powerVal = parseInt(document.getElementById("power-select").value);
+        Code.stepVal = parseInt(document.getElementById("step-select").value);
+
+        runOut.textContent = "Plotting...";
+
+        try {
+            /* Reload again in case Finite Field changed after Calc Poly Vec/Deg */
+            Module = await loadWasm(fieldVal);
+
+            console.log(Object.keys(Module));
+            const dataNew = getWasmData(Module, Code);
+
+            const dataCacheKeys = updateCacheData();
+            plotSelectedData(dataNew, dataCacheKeys);
+
+            runOut.textContent = "Done ✔";
+
+        } catch (e) {
+            /* full error msg */
+            errOut.textContent = e.message;
         }
     });
 
     document.getElementById("export-btn").addEventListener("click", () => {
         const csvHandler = exportCacheDataToCSV();
         const fileName = document.getElementById("csv-name").value;
+
+        const csvOut = document.getElementById("csv-output");
 
         if (!fileName.endsWith(".csv")) {
             fileName += ".csv";
@@ -70,7 +104,7 @@ window.addEventListener("load", () => {
 
             URL.revokeObjectURL(url);
         } else {
-            out.textContent = "No data to export!";
+            csvOut.textContent = "No data to export!";
         }
     });
 });

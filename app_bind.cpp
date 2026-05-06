@@ -3,11 +3,34 @@
 #include "repetition.hpp"
 #include "golay.hpp"
 
+std::string get_irr_poly_coe(size_t m);
+
 EMSCRIPTEN_BINDINGS(my_module) {
     // Emscripten could not convert type std::vector<T> automatically -> explicitly register
     emscripten::register_vector<double>("VectorDouble");
     emscripten::function("repetition", &repetition);
     emscripten::function("hamming", &hamming);
     emscripten::function("golay", &golay);
+
+    emscripten::function("get_irr_poly_coe", &get_irr_poly_coe);
+}
+/* get-irreducible-polynomial-coefficients */
+std::string get_irr_poly_coe(size_t m) {
+    using Fq = Fp<FIELD_ID>;
+    auto P = find_irreducible<Fq>(m);
+
+    /* Convert to standard string type */
+    std::ostringstream oss;
+    oss << P.get_coefficients();
+    std::string s = oss.str();
+
+    /* Remove extra spaces */
+    s.erase(
+        std::remove_if(s.begin(), s.end(),
+            [](unsigned char c) { return std::isspace(c); }
+        ),
+        s.end()
+    );
+    return s;    
 }
 
