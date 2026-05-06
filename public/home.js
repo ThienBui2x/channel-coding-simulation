@@ -12,7 +12,9 @@ window.addEventListener("load", () => {
         const fieldVal = parseInt(document.getElementById("field-select").value);
         const Code = codeConfig[document.getElementById("code-select").value];
 
-        Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
+        if (Code.labelParam != "") {
+            Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
+        }
         Code.powerVal = parseInt(document.getElementById("power-select").value);
         Code.stepVal = parseInt(document.getElementById("step-select").value);
 

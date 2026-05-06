@@ -5,7 +5,7 @@ CXX = g++
 # Inputs (can be overridden from CLI)
 ROOT ?= /home/thienbui/Desktop/wa_ws/web-assembly-test
 SRC = $(ROOT)/app_bind.cpp
-F ?= 2	# Binary finite field
+F ?= 2	# Finite field (binary at default)
 OUT_DIR ?= $(ROOT)/output
 
 # Output
