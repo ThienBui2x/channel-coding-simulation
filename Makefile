@@ -20,6 +20,7 @@ CXXFLAGS = \
 # Include Headers
 INCLUDES = \
   -I/home/thienbui/Desktop/wa_ws/cecco \
+  -I$(ROOT) \
   -I$(ROOT)/cecco-golay-code \
   -I$(ROOT)/cecco-hamming-code \
   -I$(ROOT)/cecco-repetition-code

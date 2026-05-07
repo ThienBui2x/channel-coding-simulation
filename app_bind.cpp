@@ -1,4 +1,5 @@
 #include <emscripten/bind.h>
+#include "commons.hpp"
 #include "hamming.hpp"
 #include "repetition.hpp"
 #include "golay.hpp"
@@ -8,6 +9,11 @@ std::string get_irr_poly_coe(size_t m);
 EMSCRIPTEN_BINDINGS(my_module) {
     // Emscripten could not convert type std::vector<T> automatically -> explicitly register
     emscripten::register_vector<double>("VectorDouble");
+    emscripten::value_object<Perr<double>>("PerrDouble")
+        .field("codeLen", &Perr<double>::n)
+        .field("codeDim", &Perr<double>::k)
+        .field("bitErr", &Perr<double>::bitErr)
+        .field("wordErr", &Perr<double>::wordErr);
     emscripten::function("repetition", &repetition);
     emscripten::function("hamming", &hamming);
     emscripten::function("golay", &golay);

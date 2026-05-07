@@ -46,7 +46,6 @@ window.addEventListener("load", () => {
     });
 
     document.getElementById("run-btn").addEventListener("click", async () => { 
-        const fieldVal = parseInt(document.getElementById("field-select").value);
         const codeSelect = document.getElementById("code-select").value;
 
         const runOut = document.getElementById("run-output");
@@ -60,6 +59,7 @@ window.addEventListener("load", () => {
         if (Code.labelParam != "") {
             Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
         }
+        Code.fieldVal = parseInt(document.getElementById("field-select").value);
         Code.powerVal = parseInt(document.getElementById("power-select").value);
         Code.stepVal = parseInt(document.getElementById("step-select").value);
 
@@ -67,7 +67,7 @@ window.addEventListener("load", () => {
 
         try {
             /* Reload again in case Finite Field changed after Calc Poly Vec/Deg */
-            Module = await loadWasm(fieldVal);
+            Module = await loadWasm(Code.fieldVal);
 
             console.log(Object.keys(Module));
             const dataNew = getWasmData(Module, Code);

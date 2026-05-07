@@ -7,19 +7,24 @@ export function plotSelectedData(dataNew, dataCacheKeys) {
     // Add selected cached Data to traces (if available)
     if(dataCacheKeys.length != 0) {
         dataCacheKeys.forEach(key => {
-            const p_err = dataCache[key].data;
-            const stepVal = dataCache[key].steps;
+            for (const errKey in dataCache[key].data) {
+                const p_err = dataCache[key].data[errKey];
+                const stepVal = dataCache[key].steps;
 
-            if (!p_err) return;
+                if (p_err.value == null) return;
 
-            const {x, y} = getPlotData(p_err, stepVal);
-            const trace = addPlotData(x, y, key);
-            traces.push(trace);
+                const {x, y} = getPlotData(p_err.value, stepVal);
+                const trace = addPlotData(x, y, p_err.name);
+                traces.push(trace);
+            }
         });        
     } else { // Add new Data to traces
-        const {x, y} = getPlotData(dataNew.data, dataNew.steps);
-        const trace = addPlotData(x, y, dataNew.name);
-        traces.push(trace);
+        for (const errKey in dataNew.data) {
+            const p_err = dataNew.data[errKey];
+            const {x, y} = getPlotData(p_err.value, dataNew.steps);
+            const trace = addPlotData(x, y, p_err.name);
+            traces.push(trace);
+        }
     }
     
     const layout = getPlotLayout();

@@ -18,7 +18,7 @@ export async function loadWasm(fieldVal) {
     }
     const jsCode = await res.text();
 
-    // 2) evaluate loader → factory
+    // 2) evaluate loader → factory (use exact EXPORT_NAME here)
     const ModuleFactory = new Function(jsCode + "; return createModule;")();
 
     // 3) instantiate with custom wasm path
@@ -37,10 +37,19 @@ export async function loadWasm(fieldVal) {
 
 export function getWasmData(Module, Code) {
     // unique key for each run
-    const key = `${Code.label}_${Code.paramVal}_${Code.powerVal}_${Code.stepVal}`;  
+    const key = `${Code.label}<${Code.fieldVal}> (${Code.paramVal}_${Code.powerVal}_${Code.stepVal})`;  
     let dataNew = {
-        name: key,
-        data: 0,
+        data: {
+            bitErr: {
+                name: "Bit-Err",
+                value: 0.0,
+            },
+            wordErr: {
+                name: "Word-Err",
+                value: 0.0,
+            },
+        },
+        power: Code.powerVal,
         steps: Code.stepVal
     };
 
@@ -52,13 +61,33 @@ export function getWasmData(Module, Code) {
 
     // call WASM module
     console.log("Run new data");
-    let p_err = Code.run(Module, Code.paramVal, Code.powerVal, Code.stepVal);
-    dataNew.data = p_err;
+    let res = Code.run(Module, Code.paramVal, Code.powerVal, Code.stepVal);
 
-    // dataCache[key] = p_err;  // store in dataCache
+    const newName = `${Code.label} [F${Code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+    dataNew.data.bitErr.name = `Bit-Error ${newName}`;
+    dataNew.data.bitErr.value = res.bitErr;
+    dataNew.data.wordErr.name = `Word-Error ${newName}`;
+    dataNew.data.wordErr.value = res.wordErr;
+
+    console.log("Code Length: ", res.codeLen);
+    console.log("Code Dim: ", res.codeDim);
+    console.log("Bit error: ", res.bitErr);
+    console.log("Word error: ", res.wordErr);
+
+    // store in dataCache  
     dataCache[key] = {
-        data: p_err,
-        steps: Code.stepVal
+        data: {
+            bitErr: {
+                name: dataNew.data.bitErr.name,
+                value: dataNew.data.bitErr.value,
+            },
+            wordErr: {
+                name: dataNew.data.wordErr.name,
+                value: dataNew.data.wordErr.value 
+            },
+        },
+        power: dataNew.power,
+        steps: dataNew.steps
     };
     return dataNew;
 }

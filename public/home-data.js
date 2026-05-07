@@ -33,14 +33,15 @@ function getSelectedCacheData (dataCacheKeys) {
     // Add selected cached Data to traces (if available)
     if(dataCacheKeys.length != 0) {
         dataCacheKeys.forEach(key => {
-            const p_err = dataCache[key].data;
-            const stepVal = dataCache[key].steps;
+            for (const errKey in dataCache[key].data) {
+                const p_err = dataCache[key].data[errKey];
+                const stepVal = dataCache[key].steps;
 
-            if (!p_err) return 0;
+                if (p_err.value == null) return 0;
 
-            const {x, y} = getPlotData(p_err, stepVal);
-
-            datasets.push({ name: key, x, y });
+                const {x, y} = getPlotData(p_err.value, stepVal);
+                datasets.push({ name: p_err.name, x, y });
+            }
         });        
     }
     return datasets;    

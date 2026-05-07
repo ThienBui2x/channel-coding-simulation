@@ -3,52 +3,52 @@
 #define SUPER_CHANNEL_H
 
 #pragma once
-#include <vector>
-#include "cecco.hpp"
+#include "commons.hpp"
 
-#ifndef FIELD_ID
-#define FIELD_ID 3
-#endif
+inline Perr<double> repetition(int code_param, int power, int step) {
+    Perr<double> Pe_arr;              // return Perr array
+    int run_time = pow(10,power);  
 
-using namespace CECCO;
-using namespace std;
-
-using F2 = Fp<FIELD_ID>;
-
-inline vector<double> repetition(int code_param, int power, int step) {
-    int run_time = pow(10,power);
-    double EbNOdB_MIN = -2.0;
-    double EbNOdB_MAX = 14.0;
-
-    const size_t n = code_param;            // Code length
-    auto RepC = RepetitionCode<F2>(n);      // Binary Rep Code 
+    auto RepC = RepetitionCode<F>(code_param);  // Binary Rep Code 
+    
     const size_t k = RepC.get_k();          // Code dimension - here k = 1
+    const size_t n = RepC.get_n();
 
-    Enc enc(RepC);                          // Encoding
-    Dec dec(RepC, method::ML);              // Decoding
-    Encinv encinv(RepC);                    // Encoding Inverse
-    BPSKDemapper demap;
+    Pe_arr.k = k;
+    Pe_arr.n = n;
 
-    Vector<F2> u_hat;                       // Estimated msg
-    vector<double> Pe_arr;
-
-    for (int j = 0; j <= step; j++ ) {
-        // Eb per msg bit (Eb constituent) - in dB
-        double EbNOdB = (double)(EbNOdB_MIN + j*(EbNOdB_MAX-EbNOdB_MIN)/step);                
-        BI_AWGN bi_awgn(EbNOdB - 10*log10(n) + 10*log10(k));
+    for (int i = 0; i <= step; i++) {
         int error_bits = 0;
         int total_bits = 0;
-        for (int i = 0; i < run_time; i++) {
-            auto u = Vector<F2>(k).randomize();
-            u >> enc >> bi_awgn >> demap >> dec >> encinv >> u_hat;
-            
-            if (u != u_hat) error_bits++;   // count errors
-            total_bits += k;
+        int error_words = 0;
+        int total_words = 0;
+
+        // Eb per msg bit (Eb constituent) - in dB
+        double EbNOdB = (double)(EbNOdB_MIN + i*(EbNOdB_MAX-EbNOdB_MIN)/step); 
+        AWGN awgn (EbNOdB, 0.0, 2.0);
+        SDMC<F> channel(awgn.get_pe());  
+        
+        for (int j = 0; j < run_time; j++) {
+            auto u = Vector <F>(k).randomize();
+            auto c = RepC.enc(u);
+            auto r = channel(c);
+            auto c_hat = RepC.dec_ML(r);
+            auto u_hat = RepC.encinv(c_hat); 
+
+            // Evaluation bit-error
+            auto e = u - u_hat;                 // bit-flip vector
+            error_bits += e.wH();               // # of p_err = # of bit-flip
+            total_bits += k;                    // Msg length    
+
+            // Evaluation word-error
+            if (u != u_hat) error_words++;
+            total_words++;
         }
-        double Pe = (double)error_bits / total_bits;
-        Pe_arr.push_back(Pe);
-    } 
-    
+        double bit_p_err = (double)error_bits / total_bits;  
+        double word_p_err = (double)error_words/ total_words; 
+        Pe_arr.bitErr.push_back(bit_p_err);
+        Pe_arr.wordErr.push_back(word_p_err);        
+    }
     return Pe_arr;
 }
 
