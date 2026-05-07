@@ -1,6 +1,8 @@
+import { currTrace } from './home-config.js'
+import { updateCurrPlot } from './home-plot.js'
+
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
 const degBox = document.getElementById("polyDegBox");
-degBox.checked = true;
 const vecBox = document.getElementById("polyVecBox");
 
 const degInput = document.getElementById("polyDeg-select");
@@ -67,3 +69,14 @@ select.addEventListener("change", function () {
     }
 });
 /* ------------------- End of Channel Coding with Parameters Selection ----------------- */
+
+/* -------------------------- Plotting Show-Data Customization  ------------------------ */
+const bitErrBox = document.getElementById("bitErrBox");
+const wordErrBox = document.getElementById("wordErrBox");
+bitErrBox.addEventListener("change", () => {
+    updateCurrPlot(bitErrBox.checked, wordErrBox.checked);
+});
+wordErrBox.addEventListener("change", () => {
+    updateCurrPlot(bitErrBox.checked, wordErrBox.checked);
+});
+/* ------------------------ End of Plotting Show-Data Customization  ------------------- */

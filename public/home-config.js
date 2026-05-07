@@ -42,3 +42,12 @@ export const EbNO = {
 };
 
 export const dataCache = {};
+export const currTrace = {
+    // Key should be matched with errKey in database
+    bitErr: {             
+        traces: []
+    },
+    wordErr: {
+        traces: []
+    }    
+};
