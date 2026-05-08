@@ -11,7 +11,12 @@
 using namespace CECCO;
 using namespace std;
 
+#if EXTEND_FIELD
+using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
+#else
 using F = Fp<FIELD_ID>;
+#endif
+
 
 template<typename T>
 struct Perr {

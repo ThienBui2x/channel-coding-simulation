@@ -2,7 +2,10 @@
 #include "commons.hpp"
 #include "hamming.hpp"
 #include "repetition.hpp"
+
+#if GOLAY_BINDING
 #include "golay.hpp"
+#endif
 
 std::string get_irr_poly_coe(size_t m);
 
@@ -21,9 +24,16 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("bitErr", &Perr<double>::bitErr)
         .field("wordErr", &Perr<double>::wordErr);
     emscripten::function("repetition", &repetition);
-    emscripten::function("hamming", &hamming);
-    emscripten::function("golay", &golay);    
+    emscripten::function("hamming", &hamming); 
 }
+
+#if GOLAY_BINDING
+#include "golay.hpp"
+EMSCRIPTEN_BINDINGS(my_golay_code) {
+    emscripten::function("golay", &golay);  
+}
+#endif
+
 /* get-irreducible-polynomial-coefficients */
 std::string get_irr_poly_coe(size_t m) {
     cout << "Finite Field is " << FIELD_ID << endl;

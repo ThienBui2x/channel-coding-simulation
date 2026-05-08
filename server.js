@@ -67,9 +67,9 @@ app.get("/wasm", (req, res) => {
     // -----------------------------------------
     // 📦 Query requesting parameters
     // -----------------------------------------
-    const baseVal = parseInt(req.query.fieldVal, 10);   
+    const fieldVal = parseInt(req.query.fieldVal, 10);   
     const polyDeg = parseInt(req.query.polyDeg, 10);
-    const fieldVal = baseVal ** polyDeg; // Calculate the ExtFieldVal
+    const extFieldVal = fieldVal ** polyDeg; // Calculate the ExtFieldVal
 
     // -----------------------------------------
     // 📦 Construct Clean Build Config Object
@@ -78,12 +78,19 @@ app.get("/wasm", (req, res) => {
     if (polyDeg === 1) { // Trigger full binding
         buildCfg = {
             full_binding: 1,
-            field_Id: fieldVal   
+            golay_binding: 0,
+            field_Id: fieldVal  
+        }        
+        // Exceptional Handling for Golay Code (only F2 and F3)
+        if (fieldVal === 2 || fieldVal === 3) {
+            buildCfg.golay_binding = 1;
         }
+
     } else {    // Trigger app binding
         buildCfg = {
+            extend_field: 1,
             field_Id: fieldVal,
-            polyVec: toCppArray(req.query.polyVec)
+            poly_Vec: toCppArray(req.query.polyVec)
         }
     }
     const defines = toMakeDefines(buildCfg);
@@ -93,7 +100,7 @@ app.get("/wasm", (req, res) => {
     // -----------------------------------------
     // 💾 Determine the target output directory
     // -----------------------------------------
-    const key = `finiteField_${fieldVal}`;
+    const key = `finiteField_${extFieldVal}`;
     const outDir = path.join(OUT_BASE, key);
     const jsPath = path.join(outDir, "module.js");
 
@@ -101,7 +108,7 @@ app.get("/wasm", (req, res) => {
     // 💾 CACHE CHECK
     // -----------------------------------------
     if (fs.existsSync(jsPath)) {
-    console.log(`Cache available for FIELD_ID=${fieldVal}`);
+    console.log(`Cache available for FIELD_ID=${extFieldVal}`);
     return res.sendFile(jsPath);
     }
 
@@ -111,14 +118,14 @@ app.get("/wasm", (req, res) => {
     fs.mkdirSync(outDir, { recursive: true });
 
     try {
-    console.log(`Compiling for FIELD_ID=${fieldVal}`);
+    console.log(`Compiling for FIELD_ID=${extFieldVal}`);
 
     execSync(
         `make SRC="${SRC}" ROOT="${ROOT}" OUT_DIR="${outDir}" DEFINES="${defines}"`,
         { encoding: "utf-8", stdio: "pipe" }
     );
 
-    console.log(`Done Compiling for FIELD_ID=${fieldVal}`);
+    console.log(`Done Compiling for FIELD_ID=${extFieldVal}`);
     return res.sendFile(jsPath);
 
     } catch (e) {
