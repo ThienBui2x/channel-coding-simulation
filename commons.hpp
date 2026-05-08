@@ -8,10 +8,6 @@
 #define EbNOdB_MIN -2.0
 #define EbNOdB_MAX 10.0     // already achieve 10^(-6) crossing-perr
 
-#ifndef FIELD_ID
-#define FIELD_ID 3
-#endif
-
 using namespace CECCO;
 using namespace std;
 

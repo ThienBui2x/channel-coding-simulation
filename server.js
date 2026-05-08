@@ -78,11 +78,11 @@ app.get("/wasm", (req, res) => {
     if (polyDeg === 1) { // Trigger full binding
         buildCfg = {
             full_binding: 1,
-            fieldId: fieldVal   
+            field_Id: fieldVal   
         }
     } else {    // Trigger app binding
         buildCfg = {
-            fieldId: fieldVal,
+            field_Id: fieldVal,
             polyVec: toCppArray(req.query.polyVec)
         }
     }

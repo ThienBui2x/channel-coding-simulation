@@ -42,7 +42,8 @@ EM_FLAGS = \
   -s ASSERTIONS=2 \
   -lembind \
   $(INCLUDES) \
-  -s ENVIRONMENT=web
+  -s ENVIRONMENT=web \
+  ${DEFINES}
 
 ###################### EMSCRIPTEN BUILD RULE ######################
 $(OUT_JS): $(SRC)

@@ -26,8 +26,9 @@ EMSCRIPTEN_BINDINGS(my_codes) {
 }
 /* get-irreducible-polynomial-coefficients */
 std::string get_irr_poly_coe(size_t m) {
-    using Fq = Fp<FIELD_ID>;
-    auto P = find_irreducible<Fq>(m);
+    cout << "Finite Field is " << FIELD_ID << endl;
+
+    auto P = find_irreducible<F>(m);
 
     /* Convert to standard string type */
     std::ostringstream oss;
