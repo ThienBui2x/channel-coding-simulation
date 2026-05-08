@@ -1,6 +1,12 @@
 
 export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
 
+export const fieldConfig = {
+    fieldVal: 2,
+    polyDeg: 1,
+    polyVec: "()"
+}
+
 export const codeConfig = {
     "repetition": {
         label: "Rep",

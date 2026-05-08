@@ -1,4 +1,4 @@
-import { codeConfig, SERVER, EbNO,  } from './home-config.js'
+import { fieldConfig, codeConfig, SERVER, EbNO,  } from './home-config.js'
 import { loadWasm, getWasmData } from './wasm-service.js'
 import { plotSelectedData } from './home-plot.js'
 import { updateCacheData, exportCacheDataToCSV } from './home-data.js'
@@ -8,6 +8,7 @@ window.addEventListener("load", () => {
 
     let Module;
     const errOut = document.getElementById("error-output");
+    const msgOut = document.getElementById("msg-output");
     
     document.getElementById("poly-btn").addEventListener("click", async () => {
         const polyDeg =parseInt(document.getElementById("polyDeg-select").value);
@@ -19,7 +20,7 @@ window.addEventListener("load", () => {
         polyOut.textContent = "Calculating...";
 
         try {
-            Module = await loadWasm(fieldVal);
+            Module = await loadWasm(fieldVal, 1);   // Fixed polyDeg = 1
 
             /* "calledRun" - Internal Emscripten state flag, used to avoid double initialization */
             console.log(Object.keys(Module));
@@ -30,6 +31,11 @@ window.addEventListener("load", () => {
 
             polyVec.value = Module.get_irr_poly_coe(polyDeg);
             polyOut.textContent = "Done ✔";
+
+            /* Store to fieldConfig */
+            fieldConfig.fieldVal = fieldVal;
+            fieldConfig.polyDeg = polyDeg;
+            fieldConfig.polyVec = polyVec.value;
 
         } catch (e) {
             /* full error msg */
@@ -47,6 +53,8 @@ window.addEventListener("load", () => {
 
     document.getElementById("run-btn").addEventListener("click", async () => { 
         const codeSelect = document.getElementById("code-select").value;
+        const fieldVal = parseInt(document.getElementById("field-select").value);
+        const polyDeg =parseInt(document.getElementById("polyDeg-select").value);
 
         const runOut = document.getElementById("run-output");
 
@@ -59,15 +67,28 @@ window.addEventListener("load", () => {
         if (Code.labelParam != "") {
             Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
         }
-        Code.fieldVal = parseInt(document.getElementById("field-select").value);
         Code.powerVal = parseInt(document.getElementById("power-select").value);
         Code.stepVal = parseInt(document.getElementById("step-select").value);
 
-        runOut.textContent = "Plotting...";
+        // Load the fieldConfig
+        /* Users don't care about Polynomial calculation */
+        /* -> Use fieldVal directly from users           */
+        let fieldValCfg = fieldVal;
+        let polyDegCfg = polyDeg;
+        let polyVecCfg = "()";
+        if (polyDeg != 1)  {// Users care about Polynomial calculation
+         fieldValCfg = fieldConfig.fieldVal; 
+         polyDegCfg = fieldConfig.polyDeg;  
+         polyVecCfg = fieldConfig.polyVec;
+        }
 
+        Code.fieldVal = fieldValCfg ** polyDegCfg;
+
+        msgOut.textContent = `Run with Field=${fieldValCfg} & Deg=${polyDegCfg} & Vec=${polyVecCfg}`;
+                                            
         try {
             /* Reload again in case Finite Field changed after Calc Poly Vec/Deg */
-            Module = await loadWasm(Code.fieldVal);
+            Module = await loadWasm(fieldValCfg, polyDegCfg, polyVecCfg);
 
             console.log(Object.keys(Module));
             const dataNew = getWasmData(Module, Code);

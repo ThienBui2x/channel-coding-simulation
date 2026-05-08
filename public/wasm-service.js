@@ -4,11 +4,52 @@ import { dataCache } from './home-config.js'
 /* "async" - enable 'await' usage inside 
  *  => The function returns a Promise, not a specific data type
 */
-export async function loadWasm(fieldVal) {
-    const base = `${SERVER}/wasm-files/finiteField_${fieldVal}/`;
+export async function loadWasm(fieldVal, polyDeg, polyVec = "()") {
+    /*
+     * typeBuild - "full": fieldVal is base prime number
+     *  - This build contains all the Channel Codes with Irre-Polynomial calculation
+     *  - Provoked by "Calc Poly" Button & "Run" button
+     * typeBuild - "app": fieldVal is power of prime number
+     *  - This build contains only the Channel Codes
+     *  - Provoked by "Run" Button
+    */
+
+    /*
+     * Use case 1 - User cares only Finite field ("Run" only)
+     *  - The default PolyDeg is 1, hence triggering "Run" -> "full" binding
+     * Use case 2 - User triggers "Calc Poly" before "Run"
+     *  S1: "Calc Poly": param "PolyDeg" passes as 1 -> "full" binding (Ex: 'base' = 2) -> build <F2>
+     *      (Ex: from S1 let 'deg' = 2 -> we have 'vec' as well -> sufficient to build ExtField)
+     *  S2: "Run": extFieldVal is calculated -> "app" binding -> build <F4> 
+     *      (since power of a prime could be NEVER an another prime base field)
+     * Use case 3 - User Triggers "Calc Poly", then change the Finite field & hit "Run"
+     *  S1: "Calc Poly": param "PolyDeg" passes as 1 -> "full" binding (Ex: 'base' = 2) -> build <F2>
+     *      (Ex: from S1 let 'deg' = 2 -> we have 'vec' as well -> sufficient to build ExtField) 
+     *  S2: Adjust "Finite Field" (Ex: change 'base' = 3) 
+     *      (Hence the 'vec' is still applicable ONLY for 'base' = 2 -> insufficient to build ExtField)
+     * Use case 3.1 - "Run" with old parameters (fixed 'base' & 'deg' after "Calc Poly")
+     *  S3: "Run": extFieldVal is calculated with matching 'vec' -> build accordingly
+     *      A msg appears showing "Build with 'base' = 2, 'deg' = 2 with 'vec' = 1,1,1"
+     *      -> Indicate user the changing parameter (finite-field/ Poly Deg-Vec) have to re-"Calc Poly" 
+     */
+    let extFieldVal = 2; 
+    let urlReqStr = "";
+    const urlReqPrefix = `${SERVER}/wasm?`;
+    if (polyDeg === 1) {    // Base Prime cases - full_bind
+        console.log("Request Full bind");
+        extFieldVal = fieldVal;
+        urlReqStr = `${urlReqPrefix}fieldVal=${fieldVal}&polyDeg=${polyDeg}`;
+    } else {    // Power Prime cases - app_bind
+        console.log("Request App bind");
+        extFieldVal = fieldVal ** polyDeg;
+        urlReqStr = `${urlReqPrefix}fieldVal=${fieldVal}&polyDeg=${polyDeg}&polyVec=${polyVec}`;
+    }
+
+    // Locate the matching 'wasm-files' (a.k.a 'output') directory 
+    const base = `${SERVER}/wasm-files/finiteField_${extFieldVal}/`;
 
     // 1) fetch loader with forwarded error messages  
-    const res = await fetch(`${SERVER}/wasm?fieldVal=${fieldVal}`);
+    const res = await fetch(urlReqStr);
 
     if (!res.ok) {
         const errData = await res.json(); 

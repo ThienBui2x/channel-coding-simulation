@@ -6,7 +6,13 @@
 
 std::string get_irr_poly_coe(size_t m);
 
-EMSCRIPTEN_BINDINGS(my_module) {
+#if FULL_BINDING
+EMSCRIPTEN_BINDINGS(my_polynomials) {
+    emscripten::function("get_irr_poly_coe", &get_irr_poly_coe);
+}
+#endif
+
+EMSCRIPTEN_BINDINGS(my_codes) {
     // Emscripten could not convert type std::vector<T> automatically -> explicitly register
     emscripten::register_vector<double>("VectorDouble");
     emscripten::value_object<Perr<double>>("PerrDouble")
@@ -16,9 +22,7 @@ EMSCRIPTEN_BINDINGS(my_module) {
         .field("wordErr", &Perr<double>::wordErr);
     emscripten::function("repetition", &repetition);
     emscripten::function("hamming", &hamming);
-    emscripten::function("golay", &golay);
-
-    emscripten::function("get_irr_poly_coe", &get_irr_poly_coe);
+    emscripten::function("golay", &golay);    
 }
 /* get-irreducible-polynomial-coefficients */
 std::string get_irr_poly_coe(size_t m) {
@@ -39,4 +43,3 @@ std::string get_irr_poly_coe(size_t m) {
     );
     return s;    
 }
-

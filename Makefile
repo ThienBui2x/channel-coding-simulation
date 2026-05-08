@@ -5,8 +5,10 @@ CXX = g++
 # Inputs (can be overridden from CLI)
 ROOT ?= /home/thienbui/Desktop/wa_ws/web-assembly-test
 SRC = $(ROOT)/app_bind.cpp
-F ?= 2	# Finite prime field (binary at default)
 OUT_DIR ?= $(ROOT)/output
+
+# For Local tests only
+F ?= 2	# Finite prime field (binary at default)
 
 # Output
 OUT_JS = $(OUT_DIR)/module.js
@@ -25,7 +27,8 @@ INCLUDES = \
   -I$(ROOT)/cecco-hamming-code \
   -I$(ROOT)/cecco-repetition-code
 
-# Defined Macros for preprocessing
+# Defined Macros for preprocessing - controlled by server!
+# For local test only
 DEFINES = \
   -DFIELD_ID=$(F) 
 
@@ -39,8 +42,7 @@ EM_FLAGS = \
   -s ASSERTIONS=2 \
   -lembind \
   $(INCLUDES) \
-  -s ENVIRONMENT=web \
-  $(DEFINES)
+  -s ENVIRONMENT=web
 
 ###################### EMSCRIPTEN BUILD RULE ######################
 $(OUT_JS): $(SRC)

@@ -64,52 +64,74 @@ app.use("/wasm-files", express.static(path.join(ROOT, "output")));
 // ⚙️ 7. API ENDPOINT (WASM COMPILATION LOGIC)
 // =====================================================
 app.get("/wasm", (req, res) => {
+    // -----------------------------------------
+    // 📦 Query requesting parameters
+    // -----------------------------------------
+    const baseVal = parseInt(req.query.fieldVal, 10);   
+    const polyDeg = parseInt(req.query.polyDeg, 10);
+    const fieldVal = baseVal ** polyDeg; // Calculate the ExtFieldVal
 
-  const fieldVal = parseInt(req.query.fieldVal, 10);
+    // -----------------------------------------
+    // 📦 Construct Clean Build Config Object
+    // -----------------------------------------
+    let buildCfg = {};
+    if (polyDeg === 1) { // Trigger full binding
+        buildCfg = {
+            full_binding: 1,
+            fieldId: fieldVal   
+        }
+    } else {    // Trigger app binding
+        buildCfg = {
+            fieldId: fieldVal,
+            polyVec: toCppArray(req.query.polyVec)
+        }
+    }
+    const defines = toMakeDefines(buildCfg);
 
-  if (!Number.isInteger(fieldVal)) {
-    return res.status(400).send("Invalid fieldVal");
-  }
+    console.log("DEFINEs are: ", defines);
 
-  const key = `finiteField_${fieldVal}`;
-  const outDir = path.join(OUT_BASE, key);
-  const jsPath = path.join(outDir, "module.js");
+    // -----------------------------------------
+    // 💾 Determine the target output directory
+    // -----------------------------------------
+    const key = `finiteField_${fieldVal}`;
+    const outDir = path.join(OUT_BASE, key);
+    const jsPath = path.join(outDir, "module.js");
 
-  // -----------------------------------------
-  // 💾 CACHE CHECK
-  // -----------------------------------------
-  if (fs.existsSync(jsPath)) {
+    // -----------------------------------------
+    // 💾 CACHE CHECK
+    // -----------------------------------------
+    if (fs.existsSync(jsPath)) {
     console.log(`Cache available for FIELD_ID=${fieldVal}`);
     return res.sendFile(jsPath);
-  }
+    }
 
-  // -----------------------------------------
-  // 🛠️ COMPILATION STEP (EMCC)
-  // -----------------------------------------
-  fs.mkdirSync(outDir, { recursive: true });
+    // -----------------------------------------
+    // 🛠️ COMPILATION STEP (EMCC)
+    // -----------------------------------------
+    fs.mkdirSync(outDir, { recursive: true });
 
-  try {
+    try {
     console.log(`Compiling for FIELD_ID=${fieldVal}`);
 
     execSync(
-        `make SRC="${SRC}" ROOT="${ROOT}" F="${fieldVal}" OUT_DIR="${outDir}"`,
+        `make SRC="${SRC}" ROOT="${ROOT}" OUT_DIR="${outDir}" DEFINES="${defines}"`,
         { encoding: "utf-8", stdio: "pipe" }
     );
 
     console.log(`Done Compiling for FIELD_ID=${fieldVal}`);
     return res.sendFile(jsPath);
 
-  } catch (e) {
+    } catch (e) {
     const errorOutput = e.stdout?.toString() || "";
     const errorStderr = e.stderr?.toString() || "";
     console.error("Compile failed:");
 
     // 👉 send useful part back to frontend
     return res.status(500).json({
-      message: "Compilation failed",
-      error: errorStderr.slice(-3000) // truncate safely
+        message: "Compilation failed",
+        error: errorStderr.slice(-3000) // truncate safely
     });
-  }
+    }
 });
 
 // =====================================================
@@ -126,3 +148,21 @@ app.use((req, res, next) => {
   console.log("Request:", req.url);
   next();
 });
+
+// =====================================================
+// 📦 10. ADD-ONs FUNCTIONs
+// =====================================================
+/* Convert to standard array for Polynomial Vector */
+function toCppArray(vecStr) {   
+    const clean = vecStr.replace(/[()\s]/g, "")  // remove spaces + parentheses
+    return `std::array{${clean}}`;
+}
+
+function toMakeDefines(cfg) {
+    return Object.entries(cfg)
+        .map(([key, value]) => {
+            const macroKey = key.toUpperCase(); // mapping rule
+            return `-D${macroKey}=${value}`;
+        })
+        .join(" ");
+}
