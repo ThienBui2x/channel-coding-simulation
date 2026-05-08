@@ -1,13 +1,23 @@
 import { currTrace } from './home-config.js'
 import { updateCurrPlot } from './home-plot.js'
 
-/* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
+const select = document.getElementById("code-select");
+const fieldInput = document.getElementById("field-select");
+const polyDegIn =document.getElementById("polyDeg-select");
 const degBox = document.getElementById("polyDegBox");
 const vecBox = document.getElementById("polyVecBox");
-
 const degInput = document.getElementById("polyDeg-select");
 const vecInput = document.getElementById("polyVec-select");
+const shared = document.getElementById("shared-fields");
+const sections = {
+    repetition: document.getElementById("repetition-fields"),
+    hamming: document.getElementById("hamming-fields"),
+    golay: document.getElementById("golay-fields")
+};
+const bitErrBox = document.getElementById("bitErrBox");
+const wordErrBox = document.getElementById("wordErrBox");
 
+/* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
 function updateState(selected) {
     if (selected === "deg") {
         degBox.checked = true;
@@ -43,14 +53,6 @@ vecBox.addEventListener("change", () => {
 /* ----------------- End of Polynomial Vector/ Degree for Extended Field --------------- */
 
 /* --------------------- Channel Coding with Parameters Selection ---------------------- */
-const select = document.getElementById("code-select");
-const shared = document.getElementById("shared-fields");
-const sections = {
-    repetition: document.getElementById("repetition-fields"),
-    hamming: document.getElementById("hamming-fields"),
-    golay: document.getElementById("golay-fields")
-};
-
 select.addEventListener("change", function () {
     const value = this.value;
 
@@ -70,9 +72,24 @@ select.addEventListener("change", function () {
 });
 /* ------------------- End of Channel Coding with Parameters Selection ----------------- */
 
+/* -------------------------- Showing Option for Golay Code ---------------------------- */
+function updateConstraints() {
+    const fieldVal = parseInt(fieldInput.value, 10);
+    const polyDeg = parseInt(polyDegIn.value, 10);
+
+    const isBinaryOrTernary = (fieldVal === 2 || fieldVal === 3);
+    const isDegOne = (polyDeg === 1);
+    const enableGolay = isBinaryOrTernary && isDegOne;
+
+    // Golay Code Visibility
+    const golayOption = [...select.options].find(opt => opt.value === "golay");
+    golayOption.disabled = !enableGolay;
+}
+fieldInput.addEventListener("input", updateConstraints);
+polyDegIn.addEventListener("input", updateConstraints);
+/* ----------------------- End of Showing Option for Golay Code ------------------------ */
+
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
-const bitErrBox = document.getElementById("bitErrBox");
-const wordErrBox = document.getElementById("wordErrBox");
 bitErrBox.addEventListener("change", () => {
     updateCurrPlot(bitErrBox.checked, wordErrBox.checked);
 });

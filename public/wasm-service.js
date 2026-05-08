@@ -30,7 +30,7 @@ export async function loadWasm(fieldVal, polyDeg, polyVec = "()") {
      * Use case 3.1 - "Run" with old parameters (fixed 'base' & 'deg' after "Calc Poly")
      *  S3: "Run": extFieldVal is calculated with matching 'vec' -> build accordingly
      *      A msg appears showing "Build with 'base' = 2, 'deg' = 2 with 'vec' = 1,1,1"
-     *      -> Indicate user the changing parameter (finite-field/ Poly Deg-Vec) have to re-"Calc Poly" 
+     *      -> Indicate user that the changing parameter (finite-field/ Poly Deg-Vec) have to re-"Calc Poly" 
      */
     let extFieldVal = 2; 
     let urlReqStr = "";

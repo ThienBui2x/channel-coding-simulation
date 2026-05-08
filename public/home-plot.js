@@ -33,7 +33,7 @@ export function updateCurrPlot(bitErrStatus, wordErrStatus) {
     Plotly.react("graph", traces, getPlotLayout());
 }
 
-export function addToTraces(dataBase) {
+function addToTraces(dataBase) {
     const traces = [];
 
     for (const errKey in dataBase.data) {
@@ -51,7 +51,7 @@ export function addToTraces(dataBase) {
     return traces;
 }
 
-export function clearCurrTraces() {
+function clearCurrTraces() {
     for (const errKey in currTrace) {
         currTrace[errKey].traces = [];
     }

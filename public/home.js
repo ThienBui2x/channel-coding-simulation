@@ -2,6 +2,7 @@ import { fieldConfig, codeConfig, SERVER, EbNO,  } from './home-config.js'
 import { loadWasm, getWasmData } from './wasm-service.js'
 import { plotSelectedData } from './home-plot.js'
 import { updateCacheData, exportCacheDataToCSV } from './home-data.js'
+import { isPrime } from './home-utils.js'
 
 // To give us DOM safe, Plotly script is loaded and HTML Structure exists
 window.addEventListener("load", () => {
@@ -60,6 +61,11 @@ window.addEventListener("load", () => {
 
         if (codeSelect === "") {
             runOut.textContent = "Please Select Code!";
+            return;
+        }
+
+        if (!isPrime(fieldVal)) {
+            runOut.textContent = "Please Select Prime Field Number!";
             return;
         }
         const Code = codeConfig[codeSelect];
