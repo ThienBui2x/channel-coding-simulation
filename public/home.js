@@ -2,7 +2,7 @@ import { fieldConfig, codeConfig, SERVER, EbNO,  } from './home-config.js'
 import { loadWasm, getWasmData } from './wasm-service.js'
 import { plotSelectedData } from './home-plot.js'
 import { updateCacheData, exportCacheDataToCSV } from './home-data.js'
-import { isPrime } from './home-utils.js'
+import { isPrime, polyVecToDeg } from './home-utils.js'
 
 // To give us DOM safe, Plotly script is loaded and HTML Structure exists
 window.addEventListener("load", () => {
@@ -12,30 +12,46 @@ window.addEventListener("load", () => {
     const msgOut = document.getElementById("msg-output");
     
     document.getElementById("poly-btn").addEventListener("click", async () => {
-        const polyDeg =parseInt(document.getElementById("polyDeg-select").value);
         const fieldVal = parseInt(document.getElementById("field-select").value);
-        const polyVec =document.getElementById("polyVec-select");
+        const polyDeg = document.getElementById("polyDeg-select");
+        const polyVec = document.getElementById("polyVec-select");
+        const vecBox = document.getElementById("polyVecBox");
+        const degBox = document.getElementById("polyDegBox");
 
         const polyOut = document.getElementById("poly-output");
+
+        if (!isPrime(fieldVal)) {
+            polyOut.textContent = "Please Select Prime Field Number!";
+            return;
+        }
+
 
         polyOut.textContent = "Calculating...";
 
         try {
-            Module = await loadWasm(fieldVal, 1);   // Fixed polyDeg = 1
+            if (degBox.checked === true) {
+                Module = await loadWasm(fieldVal, 1);   // Fixed polyDeg = 1
+                /* "calledRun" - Internal Emscripten state flag, used to avoid double initialization */
+                console.log(Object.keys(Module));
 
-            /* "calledRun" - Internal Emscripten state flag, used to avoid double initialization */
-            console.log(Object.keys(Module));
-            // console.log("type:", typeof dataNew.data.get(0));
-            // for (let i = 0; i < dataNew.data.size(); i++) {
-            //     console.log(dataNew.data.get(i));
-            // }
+                // console.log("type:", typeof dataNew.data.get(0));
+                // for (let i = 0; i < dataNew.data.size(); i++) {
+                //     console.log(dataNew.data.get(i));
+                // }
+                polyVec.value = Module.get_irr_poly_coe(parseInt(polyDeg.value, 10));
+            }
 
-            polyVec.value = Module.get_irr_poly_coe(polyDeg);
+            // Directly convert to polyDeg without loading Wasm module
+            if (vecBox.checked === true) {
+                polyDeg.value = polyVecToDeg(polyVec.value);
+            }
+
+            
             polyOut.textContent = "Done ✔";
 
             /* Store to fieldConfig */
             fieldConfig.fieldVal = fieldVal;
-            fieldConfig.polyDeg = polyDeg;
+            fieldConfig.polyDeg = parseInt(polyDeg.value, 10);
             fieldConfig.polyVec = polyVec.value;
 
         } catch (e) {
