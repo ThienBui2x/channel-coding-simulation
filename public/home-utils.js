@@ -38,3 +38,12 @@ export function polyVecToDeg(polyVecStr) {
     return deg;
 }
 /* ----------------- End of Direct Conversion from PolyVec to PolyDeg ------------------ */
+
+
+export function toUnderscore(vecStr) {     // toUnderscoreString()
+    return vecStr
+        .replace(/[\[\]\(\)\{\}\s]/g, "")
+        .replace(/[;,]/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_|_$/g, "");
+}

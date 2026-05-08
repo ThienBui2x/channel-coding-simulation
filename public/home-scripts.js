@@ -1,9 +1,10 @@
 import { currTrace } from './home-config.js'
 import { updateCurrPlot } from './home-plot.js'
 
+const enExtFieldBox = document.getElementById("enExtField");
+const polyButton = document.getElementById("poly-btn");
 const select = document.getElementById("code-select");
 const fieldInput = document.getElementById("field-select");
-const polyDegIn =document.getElementById("polyDeg-select");
 const degBox = document.getElementById("polyDegBox");
 const vecBox = document.getElementById("polyVecBox");
 const degInput = document.getElementById("polyDeg-select");
@@ -18,6 +19,10 @@ const bitErrBox = document.getElementById("bitErrBox");
 const wordErrBox = document.getElementById("wordErrBox");
 
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
+enExtFieldBox.addEventListener("change", (e) => {
+    polyButton.disabled = !e.target.checked;
+});
+
 function updateState(selected) {
     if (selected === "deg") {
         degBox.checked = true;
@@ -75,18 +80,17 @@ select.addEventListener("change", function () {
 /* -------------------------- Showing Option for Golay Code ---------------------------- */
 function updateConstraints() {
     const fieldVal = parseInt(fieldInput.value, 10);
-    const polyDeg = parseInt(polyDegIn.value, 10);
 
     const isBinaryOrTernary = (fieldVal === 2 || fieldVal === 3);
-    const isDegOne = (polyDeg === 1);
-    const enableGolay = isBinaryOrTernary && isDegOne;
+    const isExtFieldDisabled = (enExtFieldBox.checked === false);
+    const enableGolay = isBinaryOrTernary && isExtFieldDisabled;
 
     // Golay Code Visibility
     const golayOption = [...select.options].find(opt => opt.value === "golay");
     golayOption.disabled = !enableGolay;
 }
 fieldInput.addEventListener("input", updateConstraints);
-polyDegIn.addEventListener("input", updateConstraints);
+enExtFieldBox.addEventListener("input", updateConstraints);
 /* ----------------------- End of Showing Option for Golay Code ------------------------ */
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */

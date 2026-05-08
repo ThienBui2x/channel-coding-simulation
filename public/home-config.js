@@ -4,7 +4,8 @@ export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev";
 export const fieldConfig = {
     fieldVal: 2,
     polyDeg: 1,
-    polyVec: "()"
+    polyVec: "(1,0,1)",
+    setFlag: false
 }
 
 export const codeConfig = {

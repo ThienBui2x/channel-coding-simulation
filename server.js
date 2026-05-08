@@ -69,29 +69,29 @@ app.get("/wasm", (req, res) => {
     // -----------------------------------------
     const fieldVal = parseInt(req.query.fieldVal, 10);   
     const polyDeg = parseInt(req.query.polyDeg, 10);
+    const polyVec = req.query.polyVec;
     const extFieldVal = fieldVal ** polyDeg; // Calculate the ExtFieldVal
+
+    console.log("Our incoming PolyVec is: ", polyVec);
 
     // -----------------------------------------
     // 📦 Construct Clean Build Config Object
     // -----------------------------------------
-    let buildCfg = {};
-    if (polyDeg === 1) { // Trigger full binding
-        buildCfg = {
-            full_binding: 1,
-            golay_binding: 0,
-            field_Id: fieldVal  
-        }        
-        // Exceptional Handling for Golay Code (only F2 and F3)
+    let buildCfg = {
+        field_Id: fieldVal
+    } 
+    if (polyVec === "0") { // Trigger full binding
+        console.log("Request Full bind");
+        buildCfg["full_binding"] = 1;      
+        // Exceptional Handling for Golay Code (only with 'pure' F2 and F3)
         if (fieldVal === 2 || fieldVal === 3) {
-            buildCfg.golay_binding = 1;
+            buildCfg["golay_binding"] = 1;
         }
 
-    } else {    // Trigger app binding
-        buildCfg = {
-            extend_field: 1,
-            field_Id: fieldVal,
-            poly_Vec: toCppArray(req.query.polyVec)
-        }
+    } else {    // Trigger app binding - with extend field
+        console.log("Request App bind");
+        buildCfg["extend_field"] = 1;
+        buildCfg["poly_Vec"] = toCppArray(polyVec) ;
     }
     const defines = toMakeDefines(buildCfg);
 
@@ -101,14 +101,15 @@ app.get("/wasm", (req, res) => {
     // 💾 Determine the target output directory
     // -----------------------------------------
     const key = `finiteField_${extFieldVal}`;
-    const outDir = path.join(OUT_BASE, key);
+    const subKey = `polyVector_${polyVec}`;
+    const outDir = path.join(OUT_BASE, key, subKey);
     const jsPath = path.join(outDir, "module.js");
 
     // -----------------------------------------
     // 💾 CACHE CHECK
     // -----------------------------------------
     if (fs.existsSync(jsPath)) {
-    console.log(`Cache available for FIELD_ID=${extFieldVal}`);
+    console.log(`Cache available for FIELD_ID=${extFieldVal} with POLY_VEC=${polyVec}`);
     return res.sendFile(jsPath);
     }
 
@@ -118,14 +119,14 @@ app.get("/wasm", (req, res) => {
     fs.mkdirSync(outDir, { recursive: true });
 
     try {
-    console.log(`Compiling for FIELD_ID=${extFieldVal}`);
+    console.log(`Compiling for FIELD_ID=${extFieldVal} with POLY_VEC=${polyVec}`);
 
     execSync(
         `make SRC="${SRC}" ROOT="${ROOT}" OUT_DIR="${outDir}" DEFINES="${defines}"`,
         { encoding: "utf-8", stdio: "pipe" }
     );
 
-    console.log(`Done Compiling for FIELD_ID=${extFieldVal}`);
+    console.log(`Done Compiling for FIELD_ID=${extFieldVal} with POLY_VEC=${polyVec}`);
     return res.sendFile(jsPath);
 
     } catch (e) {
@@ -160,11 +161,14 @@ app.use((req, res, next) => {
 // 📦 10. ADD-ONs FUNCTIONs
 // =====================================================
 /* Convert to standard array for Polynomial Vector */
-function toCppArray(vecStr) {   
-    const clean = vecStr.replace(/[()\s]/g, "")  // remove spaces + parentheses
-    return `std::array{${clean}}`;
-}
+function toCppArray(vecStr) {
+    const nums = vecStr
+        .replace(/[\[\]\(\)\{\}\s]/g, "") // optional cleanup safety
+        .split("_")                      // <-- key change
+        .filter(Boolean);
 
+    return `std::array{${nums.join(",")}}`;
+}
 function toMakeDefines(cfg) {
     return Object.entries(cfg)
         .map(([key, value]) => {

@@ -80,11 +80,15 @@ body {
     color: #2891cd;
     transition: background 0.2s, transform 0.05s;
 }
-button:hover { 
+/* hover only when NOT disabled */
+.form-button:not(:disabled):hover { 
     background: #d5dadf; 
     color: #28cd8b;
 }
-button:active { transform: scale(0.98); }
+/* active only when NOT disabled */
+.form-button:not(:disabled):active {   
+    transform: scale(0.98); 
+}
 
 /* -------------------------------------------------------------------- */
 #polyVec-select {

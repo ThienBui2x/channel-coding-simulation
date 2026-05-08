@@ -25,7 +25,6 @@ window.addEventListener("load", () => {
             return;
         }
 
-
         polyOut.textContent = "Calculating...";
 
         try {
@@ -46,13 +45,13 @@ window.addEventListener("load", () => {
                 polyDeg.value = polyVecToDeg(polyVec.value);
             }
 
-            
             polyOut.textContent = "Done ✔";
 
             /* Store to fieldConfig */
             fieldConfig.fieldVal = fieldVal;
             fieldConfig.polyDeg = parseInt(polyDeg.value, 10);
             fieldConfig.polyVec = polyVec.value;
+            fieldConfig.setFlag = true;
 
         } catch (e) {
             /* full error msg */
@@ -68,22 +67,28 @@ window.addEventListener("load", () => {
 
     });
 
-    document.getElementById("run-btn").addEventListener("click", async () => { 
+    document.getElementById("run-btn").addEventListener("click", async () => {
+        const enExtFieldBox = document.getElementById("enExtField"); 
         const codeSelect = document.getElementById("code-select").value;
         const fieldVal = parseInt(document.getElementById("field-select").value);
         const polyDeg =parseInt(document.getElementById("polyDeg-select").value);
 
         const runOut = document.getElementById("run-output");
-
+        
+        msgOut.textContent = "";
+        runOut.textContent = "Plotting ...";
         if (codeSelect === "") {
+            msgOut.textContent = "";
             runOut.textContent = "Please Select Code!";
             return;
         }
 
         if (!isPrime(fieldVal)) {
+            msgOut.textContent = "";
             runOut.textContent = "Please Select Prime Field Number!";
             return;
         }
+        
         const Code = codeConfig[codeSelect];
         
         if (Code.labelParam != "") {
@@ -96,18 +101,24 @@ window.addEventListener("load", () => {
         /* Users don't care about Polynomial calculation */
         /* -> Use fieldVal directly from users           */
         let fieldValCfg = fieldVal;
-        let polyDegCfg = polyDeg;
-        let polyVecCfg = "()";
-        if (polyDeg != 1)  {// Users care about Polynomial calculation
-         fieldValCfg = fieldConfig.fieldVal; 
-         polyDegCfg = fieldConfig.polyDeg;  
-         polyVecCfg = fieldConfig.polyVec;
+        let polyDegCfg = 1;
+        let polyVecCfg = "0";
+        if (enExtFieldBox.checked  === true)  {// Users care about Polynomial calculation
+            if (fieldConfig.setFlag === false) {
+                msgOut.textContent = "";
+                runOut.textContent = "Please Calculate Polynomal Vec/Deg first";
+                return;
+            }
+            fieldValCfg = fieldConfig.fieldVal; 
+            polyDegCfg = fieldConfig.polyDeg;  
+            polyVecCfg = fieldConfig.polyVec;
+            fieldConfig.setFlag = false;
+
+            msgOut.textContent = `Run with Field=${fieldValCfg} & Deg=${polyDegCfg} & Vec=${polyVecCfg}`;
         }
 
         Code.fieldVal = fieldValCfg ** polyDegCfg;
-
-        msgOut.textContent = `Run with Field=${fieldValCfg} & Deg=${polyDegCfg} & Vec=${polyVecCfg}`;
-                                            
+                                  
         try {
             /* Reload again in case Finite Field changed after Calc Poly Vec/Deg */
             Module = await loadWasm(fieldValCfg, polyDegCfg, polyVecCfg);
