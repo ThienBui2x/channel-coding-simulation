@@ -79,25 +79,6 @@
                     </select>
                 </div>
 
-                <!-- Shared fields -->
-                <!-- <div id="shared-fields" style="display:none;">
-                    <div class="form-group">
-                        <label class="form-label">Power:</label>
-                        <select id="power-select" class="form-input">
-                            <option value="4">4</option>
-                            <option value="5">5</option>
-                            <option value="6">6</option>
-                        </select>
-                        <label class="form-label">Step:</label>
-                        <select id="step-select" class="form-input">
-                            <option value="10">10</option>
-                            <option value="20">20</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                        </select>
-                    </div>
-                </div> -->
-
                 <!-- Repetition -->
                 <div id="repetition-fields" style="display:none;">
                     <div class="form-group">
@@ -116,7 +97,6 @@
 
                 <!-- Golay -->
                 <div id="golay-fields" style="display:none;">
-                    <!-- Only uses shared fields -->
                 </div>
 
                 <!-------------------------------------------------------------------------->
@@ -142,17 +122,34 @@
             </div>
             
             <div class="plot-section">
-                <div class="form-col-group">
-                    <div class="form-group">
-                        <label class="form-label">Plotting Area</label>
-                        <input type="checkbox" id="bitErrBox" checked>
-                        <label class="form-label">Bit Error</label>
-                        <input type="checkbox" id="wordErrBox" checked>
-                        <label class="form-label">Word Error</label>
-                    </div>
-                    
-                    <div id="graph"></div>
+                <div class="form-group">
+                    <label class="form-label">Plotting Area</label>
                 </div>
+                <div class="form-group">
+                    <div class="form-col-group">
+                        <div class="form-group">
+                            <input type="checkbox" id="bitErrBox" checked>
+                            <label class="form-label" style="font-size: 16px;">Bit Error</label>
+                        </div>
+                        <div class="form-group">
+                            <input type="checkbox" id="uncodedBox" checked>
+                            <label class="form-label" style="font-size: 16px;">Uncoded Bit Error</label>
+                        </div>
+                       
+                    </div>
+                    <div class="form-col-group">
+                        <div class="form-group">
+                            <input type="checkbox" id="wordErrBox" checked>
+                            <label class="form-label" style="font-size: 16px;">Word Error</label>  
+                        </div>
+                        <div class="form-group">
+                            <input type="checkbox" id="ShannonBox" checked>
+                            <label class="form-label" style="font-size: 16px;">Shannon Limit</label>  
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="graph"></div>
 
             </div>
         </div>

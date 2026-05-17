@@ -1,6 +1,9 @@
 import { SERVER } from './home-config.js'
 import { dataCache } from './home-config.js'
 import { toUnderscore } from './home-utils.js'
+import { getCodeColor } from './home-plot.js'
+
+let colorIndex = 1;     /* Global Color Index Counter
 
 /* "async" - enable 'await' usage inside 
  *  => The function returns a Promise, not a specific data type
@@ -50,11 +53,15 @@ export function getWasmData(Module, Code) {
             bitErr: {
                 name: "Bit-Err",
                 value: 0.0,
+                color: ""
             },
             wordErr: {
                 name: "Word-Err",
                 value: 0.0,
+                color: ""
             },
+            codeLen: 0,
+            codeDim: 0
         }
     };
 
@@ -73,11 +80,12 @@ export function getWasmData(Module, Code) {
     dataNew.data.bitErr.value = res.bitErr;
     dataNew.data.wordErr.name = `Word-Error ${newName}`;
     dataNew.data.wordErr.value = res.wordErr;
+    dataNew.data.codeLen = res.codeLen;
+    dataNew.data.codeDim = res.codeDim;
 
-    console.log("Code Length: ", res.codeLen);
-    console.log("Code Dim: ", res.codeDim);
-    console.log("Bit error: ", res.bitErr);
-    console.log("Word error: ", res.wordErr);
+    // Assign color for each dataset
+    dataNew.data.bitErr.color = getCodeColor(colorIndex++);
+    dataNew.data.wordErr.color = getCodeColor(colorIndex++);
 
     // store in dataCache  
     dataCache[key] = {
@@ -85,12 +93,16 @@ export function getWasmData(Module, Code) {
             bitErr: {
                 name: dataNew.data.bitErr.name,
                 value: dataNew.data.bitErr.value,
+                color: dataNew.data.bitErr.color
             },
             wordErr: {
                 name: dataNew.data.wordErr.name,
-                value: dataNew.data.wordErr.value 
+                value: dataNew.data.wordErr.value,
+                color: dataNew.data.wordErr.color
             },
-        }
+            codeLen: dataNew.data.codeLen,
+            codeDim: dataNew.data.codeDim
+        },
     };
     return dataNew;
 }

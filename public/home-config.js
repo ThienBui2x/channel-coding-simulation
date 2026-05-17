@@ -52,7 +52,13 @@ export const currTrace = {
     bitErr: {             
         traces: []
     },
+    uncodedBitErr: {    // Only for bitErr
+        traces: []
+    },
     wordErr: {
         traces: []
-    }    
+    },   
+    ShannonLimit: {     // Only for wordErr
+        traces: []
+    }
 };

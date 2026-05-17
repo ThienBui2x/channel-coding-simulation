@@ -17,6 +17,8 @@ const codeSections = {
 };
 const bitErrBox = document.getElementById("bitErrBox");
 const wordErrBox = document.getElementById("wordErrBox");
+const uncodedBox = document.getElementById("uncodedBox");
+const ShannonBox = document.getElementById("ShannonBox");
 
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
 enExtFieldBox.addEventListener("change", (e) => {
@@ -95,9 +97,19 @@ enExtFieldBox.addEventListener("input", updateConstraints);
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 bitErrBox.addEventListener("change", () => {
-    updateCurrPlot(bitErrBox.checked, wordErrBox.checked);
+    updateCurrPlot( bitErrBox.checked, wordErrBox.checked,
+                    uncodedBox.checked, ShannonBox.checked);
 });
 wordErrBox.addEventListener("change", () => {
-    updateCurrPlot(bitErrBox.checked, wordErrBox.checked);
+    updateCurrPlot( bitErrBox.checked, wordErrBox.checked,
+                    uncodedBox.checked, ShannonBox.checked);
+});
+uncodedBox.addEventListener("change", () => {
+    updateCurrPlot( bitErrBox.checked, wordErrBox.checked,
+                    uncodedBox.checked, ShannonBox.checked);
+});
+ShannonBox.addEventListener("change", () => {
+    updateCurrPlot( bitErrBox.checked, wordErrBox.checked,
+                    uncodedBox.checked, ShannonBox.checked);
 });
 /* ------------------------ End of Plotting Show-Data Customization  ------------------- */
