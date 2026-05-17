@@ -17,7 +17,11 @@
                 <div class="form-group">
                     <div class="form-col-group">
                         <div class="form-group">
-                            <label class="form-label">Finite Field:</label>
+                            <label class="form-label" data-tooltip="Please choose base prime numbers, 
+                                                                    for power of prime numbers, 
+                                                                    please use the Polynomial-Calc">
+                                Finite Field:
+                            </label>
                             <input type="number" id="field-select" class="form-input" value="2" min="2">
                         </div>
                         <div class="form-group">
@@ -50,7 +54,9 @@
                     <label class="form-label-h1">----- Simulation Information -----</label>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Precision Goal:</label>
+                    <label class="form-label" data-tooltip="Higher precision increases computation time">
+                        Precision Goal:
+                    </label>
                     <select id="goal-select" class="form-input">
                         <option value="50">50</option>
                         <option value="100">100</option>

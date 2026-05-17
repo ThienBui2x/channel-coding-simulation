@@ -64,6 +64,33 @@ body {
     font-size: 20px;
     font-weight: 650;
     color: #2891cd;
+    position: relative; /* required for tooltip positioning */
+}
+/* tooltip */
+.form-label::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 0;            /* anchor to left edge of label */
+    bottom: 125%;
+
+    
+
+    background: rgba(0, 0, 0, 0.85);
+    color: white;
+    padding: 6px 8px;
+    border-radius: 4px;
+
+    font-size: 12px;
+    white-space: nowrap;
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease-in-out;
+}
+
+/* show on hover */
+.form-label:hover::after {
+    opacity: 1;
 }
 
 .form-input {
