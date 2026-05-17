@@ -9,8 +9,8 @@ const degBox = document.getElementById("polyDegBox");
 const vecBox = document.getElementById("polyVecBox");
 const degInput = document.getElementById("polyDeg-select");
 const vecInput = document.getElementById("polyVec-select");
-const shared = document.getElementById("shared-fields");
-const sections = {
+// const shared = document.getElementById("shared-fields");
+const codeSections = {
     repetition: document.getElementById("repetition-fields"),
     hamming: document.getElementById("hamming-fields"),
     golay: document.getElementById("golay-fields")
@@ -61,18 +61,18 @@ vecBox.addEventListener("change", () => {
 select.addEventListener("change", function () {
     const value = this.value;
 
-    // Hide all sections
-    Object.values(sections).forEach(sec => sec.style.display = "none");
-    shared.style.display = "none";
+    // Hide all code sections
+    Object.values(codeSections).forEach(sec => sec.style.display = "none");
+    // shared.style.display = "none";
 
     if (!value) return;
 
-    // Show shared fields
-    shared.style.display = "block";
+    // // Show shared fields
+    // shared.style.display = "block";
 
     // Show selected section
-    if (sections[value]) {
-        sections[value].style.display = "block";
+    if (codeSections[value]) {
+        codeSections[value].style.display = "block";
     }
 });
 /* ------------------- End of Channel Coding with Parameters Selection ----------------- */

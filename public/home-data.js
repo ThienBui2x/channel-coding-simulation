@@ -35,11 +35,11 @@ function getSelectedCacheData (dataCacheKeys) {
         dataCacheKeys.forEach(key => {
             for (const errKey in dataCache[key].data) {
                 const p_err = dataCache[key].data[errKey];
-                const stepVal = dataCache[key].steps;
+                const goalVal = dataCache[key].goals;
 
                 if (p_err.value == null) return 0;
 
-                const {x, y} = getPlotData(p_err.value, stepVal);
+                const {x, y} = getPlotData(p_err.value);
                 datasets.push({ name: p_err.name, x, y });
             }
         });        

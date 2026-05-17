@@ -7,17 +7,13 @@ ROOT ?= /home/thienbui/Desktop/wa_ws/web-assembly-test
 SRC = $(ROOT)/app_bind.cpp
 OUT_DIR ?= $(ROOT)/output
 
-# For Local tests only
-F ?= 2	# Finite prime field (binary at default)
-
 # Output
 OUT_JS = $(OUT_DIR)/module.js
 
 # Compiling Flags
 CXXFLAGS = \
   -O3 \
-  -std=c++20 \
-  -fpermissive
+  -std=c++20
 
 # Include Headers
 INCLUDES = \
@@ -30,7 +26,9 @@ INCLUDES = \
 # Defined Macros for preprocessing - controlled by server!
 # For local test only
 DEFINES = \
-  -DFIELD_ID=$(F) 
+  -DEXTEND_FIELD=0	\
+  -DFIELD_ID=3		\
+  -DPOLY_VEC=std::array{1,1,1}
 
 # Flags
 EM_FLAGS = \

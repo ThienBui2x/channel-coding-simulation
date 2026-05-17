@@ -10,6 +10,10 @@
     <div class="container">
         <div class="main-section">
             <div class="input-section">
+                <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Field Information -----</label>
+                </div>
                 <div class="form-group">
                     <div class="form-col-group">
                         <div class="form-group">
@@ -42,6 +46,23 @@
                     </div>
                 </div>
                 <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Simulation Information -----</label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Precision Goal:</label>
+                    <select id="goal-select" class="form-input">
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                        <option value="200">200</option>
+                        <option value="500">500</option>
+                        <option value="1000">1000</option>
+                    </select>                    
+                </div>
+                <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Codes Information -----</label>
+                </div>
                 <div class="form-group">
                     <label class="form-label">Code:</label>
                     <select id="code-select" class="form-input" style="width: auto;">
@@ -53,7 +74,7 @@
                 </div>
 
                 <!-- Shared fields -->
-                <div id="shared-fields" style="display:none;">
+                <!-- <div id="shared-fields" style="display:none;">
                     <div class="form-group">
                         <label class="form-label">Power:</label>
                         <select id="power-select" class="form-input">
@@ -69,7 +90,7 @@
                             <option value="100">100</option>
                         </select>
                     </div>
-                </div>
+                </div> -->
 
                 <!-- Repetition -->
                 <div id="repetition-fields" style="display:none;">

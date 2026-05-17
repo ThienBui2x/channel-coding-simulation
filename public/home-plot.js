@@ -41,7 +41,7 @@ function addToTraces(dataBase) {
 
         if (p_err.value == null) continue;
 
-        const {x, y} = getPlotData(p_err.value, dataBase.steps);
+        const {x, y} = getPlotData(p_err.value);
         const trace = addPlotData(x, y, p_err.name);
         traces.push(trace);
 
@@ -57,8 +57,7 @@ function clearCurrTraces() {
     }
 }
 
-export function getPlotData(p_err, stepVal) {
-    const EbN0_res = stepVal;   
+export function getPlotData(p_err) {
     const y = [];
     
     // Extract valid y values
@@ -72,7 +71,7 @@ export function getPlotData(p_err, stepVal) {
 
     // Construct x-axis
     const x = [];
-    const step = (EbNO.max - EbNO.min) / EbN0_res;
+    const step = (EbNO.max - EbNO.min) / EbNO.steps;
 
     for (let i = 0; i < numPoints; i++) {
         x.push(EbNO.min + i * step);

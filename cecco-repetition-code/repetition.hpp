@@ -5,9 +5,8 @@
 #pragma once
 #include "commons.hpp"
 
-inline Perr<double> repetition(int code_param, int power, int step) {
-    Perr<double> Pe_arr;              // return Perr array
-    int run_time = pow(10,power);  
+inline Perr<double> repetition(int code_param, int error_bits_goal) {
+    Perr<double> Pe_arr;              // return Perr array 
 
     auto RepC = RepetitionCode<F>(code_param);  // Binary Rep Code 
     
@@ -17,18 +16,18 @@ inline Perr<double> repetition(int code_param, int power, int step) {
     Pe_arr.k = k;
     Pe_arr.n = n;
 
-    for (int i = 0; i <= step; i++) {
+    for (int i = 0; i <= EBNOdB_STEP; i++) {
         int error_bits = 0;
         int total_bits = 0;
         int error_words = 0;
         int total_words = 0;
 
         // Eb per msg bit (Eb constituent) - in dB
-        double EbNOdB = (double)(EbNOdB_MIN + i*(EbNOdB_MAX-EbNOdB_MIN)/step); 
+        double EbNOdB = (double)(EbNOdB_MIN + i*(EbNOdB_MAX-EbNOdB_MIN)/EBNOdB_STEP); 
         AWGN awgn (EbNOdB, 0.0, 2.0);
         SDMC<F> channel(awgn.get_pe());  
         
-        for (int j = 0; j < run_time; j++) {
+        while (error_bits < error_bits_goal && total_bits < MAX_BITS) {
             auto u = Vector <F>(k).randomize();
             auto c = RepC.enc(u);
             auto r = channel(c);

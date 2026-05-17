@@ -44,7 +44,7 @@ export async function loadWasm(fieldVal, polyDeg, polyVec = "0") {
 
 export function getWasmData(Module, Code) {
     // unique key for each run
-    const key = `${Code.label}<${Code.fieldVal}> (${Code.paramVal}_${Code.powerVal}_${Code.stepVal})`;  
+    const key = `${Code.label}<${Code.fieldVal}> (${Code.paramVal}_${Code.goalVal})`;  
     let dataNew = {
         data: {
             bitErr: {
@@ -55,9 +55,7 @@ export function getWasmData(Module, Code) {
                 name: "Word-Err",
                 value: 0.0,
             },
-        },
-        power: Code.powerVal,
-        steps: Code.stepVal
+        }
     };
 
     if (dataCache[key]) {
@@ -68,7 +66,7 @@ export function getWasmData(Module, Code) {
 
     // call WASM module
     console.log("Run new data");
-    let res = Code.run(Module, Code.paramVal, Code.powerVal, Code.stepVal);
+    let res = Code.run(Module, Code.paramVal, Code.goalVal);
 
     const newName = `${Code.label} [F${Code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
     dataNew.data.bitErr.name = `Bit-Error ${newName}`;
@@ -92,9 +90,7 @@ export function getWasmData(Module, Code) {
                 name: dataNew.data.wordErr.name,
                 value: dataNew.data.wordErr.value 
             },
-        },
-        power: dataNew.power,
-        steps: dataNew.steps
+        }
     };
     return dataNew;
 }

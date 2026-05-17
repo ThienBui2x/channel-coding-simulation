@@ -14,9 +14,8 @@ export const codeConfig = {
         labelParam: "code-length",
         fieldVal: 2,
         paramVal: 3,
-        powerVal: 4,
-        stepVal: 10,
-        run: (Module, pm, p, s) => Module.repetition(pm, p, s),
+        goalVal: 10,
+        run: (Module, p, g) => Module.repetition(p, g),
         title: "Repetition Code BER vs Eb/N0",
     },
 
@@ -25,9 +24,8 @@ export const codeConfig = {
         labelParam: "code-param",
         fieldVal: 2,
         paramVal: 3,
-        powerVal: 4,
-        stepVal: 10,
-        run: (Module, pm, p, s) => Module.hamming(pm, p, s),
+        goalVal: 10,
+        run: (Module, p, g) => Module.hamming(p, g),
         title: "Hamming Code BER vs Eb/N0",
     },
 
@@ -36,16 +34,16 @@ export const codeConfig = {
         labelParam: "",             // N/A in this Code!
         fieldVal: 2,
         paramVal: 0,                // N/A in this Code!
-        powerVal: 4,
-        stepVal: 10,
-        run: (Module, pm, p, s) => Module.golay(p, s),
+        goalVal: 10,
+        run: (Module, p, g) => Module.golay(g),
         title: "Golay Code BER vs Eb/N0",
     }
 };
 
 export const EbNO = {
-    min : -2.0,
-    max : 10.0
+    min :   -2.0,
+    max :   8.0,
+    steps:  10 
 };
 
 export const dataCache = {};

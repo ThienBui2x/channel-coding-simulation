@@ -54,6 +54,12 @@ body {
     gap: 10px;   
 }
 
+.form-label-h1 {
+    font-size: 24px;
+    font-weight: 650;
+    color: #18c8c8;
+}
+
 .form-label {
     font-size: 20px;
     font-weight: 650;
@@ -90,6 +96,11 @@ body {
     transform: scale(0.98); 
 }
 
+.custom-line {
+  border: none;
+  height: 2px;
+  background-color: #1b3baf;
+}
 /* -------------------------------------------------------------------- */
 #polyVec-select {
     width: 100px;
