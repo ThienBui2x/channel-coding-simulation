@@ -1,7 +1,7 @@
 import { decConfig, fieldConfig, codeConfig, SERVER, EbNO } from './home-config.js'
 import { loadWasm, getWasmData } from './wasm-service.js'
 import { plotSelectedData } from './home-plot.js'
-import { updateCacheData, exportCacheDataToCSV } from './home-data.js'
+import { updateCacheData, exportCacheDataToPGF } from './home-data.js'
 import { isPrime, polyVecToDeg } from './home-utils.js'
 
 // To give us DOM safe, Plotly script is loaded and HTML Structure exists
@@ -140,27 +140,51 @@ window.addEventListener("load", () => {
     });
 
     document.getElementById("export-btn").addEventListener("click", () => {
-        const csvHandler = exportCacheDataToCSV();
-        const fileName = document.getElementById("csv-name").value;
+        // const csvHandler = exportCacheDataToCSV();
+        // let fileName = document.getElementById("file-name").value;
+        // const fileOut = document.getElementById("file-output");
 
-        const csvOut = document.getElementById("csv-output");
+        // if (!fileName.endsWith(".csv")) {
+        //     fileName += ".csv";
+        // }
 
-        if (!fileName.endsWith(".csv")) {
-            fileName += ".csv";
+        // if (csvHandler.trim() != "") {
+        //     const blob = new Blob([csvHandler], { type: "text/csv" });
+        //     const url = URL.createObjectURL(blob);
+
+        //     const a = document.createElement("a");
+        //     a.href = url;
+        //     a.download = fileName;
+        //     document.body.appendChild(a);
+        //     a.click();
+        //     document.body.removeChild(a);
+
+        //     URL.revokeObjectURL(url);
+        // } else {
+        //     fileOut.textContent = "No data to export!";
+        // }
+
+        const texHandler = exportCacheDataToPGF();
+        let fileName = document.getElementById("file-name").value;
+        const fileOut = document.getElementById("file-output");
+
+        if (!fileName.endsWith(".tex")) {
+            fileName += ".tex";
         }
-
-        if (csvHandler != "") {
-            const blob = new Blob([csvHandler], { type: "text/csv" });
+        if (texHandler.trim() !== "") {
+            const blob = new Blob([texHandler], { type: "text/x-tex" });
             const url = URL.createObjectURL(blob);
 
             const a = document.createElement("a");
             a.href = url;
             a.download = fileName;
+            document.body.appendChild(a);
             a.click();
+            document.body.removeChild(a);
 
             URL.revokeObjectURL(url);
         } else {
-            csvOut.textContent = "No data to export!";
+            fileOut.textContent = "No data to export!";
         }
     });
 });

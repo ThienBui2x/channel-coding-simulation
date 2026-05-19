@@ -31,11 +31,11 @@ export function exportCacheDataToCSV() {
 function getSelectedCacheData (dataCacheKeys) {
     const datasets = [];
     // Add selected cached Data to traces (if available)
+    const ERR_KEYS = ["bitErr", "wordErr"];
     if(dataCacheKeys.length != 0) {
         dataCacheKeys.forEach(key => {
-            for (const errKey in dataCache[key]) {
+            for (const errKey of ERR_KEYS) {
                 const p_err = dataCache[key][errKey];
-                const goalVal = dataCache[key].goals;
 
                 if (p_err.value == null) return 0;
 
@@ -70,4 +70,68 @@ function buildCSV(datasets) {
     }
 
     return rows.join("\n");
+}
+
+export function exportCacheDataToPGF() {
+    const dataCacheSelect = document.getElementById('data-select');
+    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
+    const datasets = getSelectedCacheData(dataCacheKeys);
+    const texHandler = buildPgfTex(datasets);  
+
+    return texHandler;
+}
+
+function buildPgfTex(datasets) {
+
+    const plots = datasets.map(ds => {
+
+        const coordinates = ds.x
+            .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
+            .join('\n');
+
+        return `
+\\addplot[
+    thick
+]
+coordinates {
+${coordinates}
+};
+
+\\addlegendentry{${escapeLatex(ds.name)}}
+`;
+    }).join('\n');
+
+    return `
+\\pgfplotsset{compat=1.18}
+
+\\begin{tikzpicture}
+
+\\begin{axis}[
+    xlabel={$x$},
+    ylabel={$y$},
+    ymode=log,
+    grid=major,
+    legend pos=north west
+]
+
+${plots}
+
+\\end{axis}
+
+\\end{tikzpicture}
+`;
+}
+
+function escapeLatex(str) {
+    return str
+        .replace(/\\/g, '\\textbackslash ')
+        .replace(/&/g, '\\&')
+        .replace(/%/g, '\\%')
+        .replace(/\$/g, '\\$')
+        .replace(/#/g, '\\#')
+        .replace(/_/g, '\\_')
+        .replace(/{/g, '\\{')
+        .replace(/}/g, '\\}')
+        .replace(/~/g, '\\textasciitilde ')
+        .replace(/\^/g, '\\textasciicircum ');
 }
