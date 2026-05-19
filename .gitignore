@@ -6,8 +6,10 @@ node_modules/
 # .wasm and its loader.js files
 output/
 
-# All .out files
+# All output files
 *.out
+*.log
+*.tex
 
 # All test .cpp files
 test_func.cpp

@@ -50,10 +50,11 @@ $(OUT_JS): $(SRC)
 ###################################################################
 
 ###################### TEST .CPP BUILD RULE #######################
-# $<       : first prerequisite (the .cpp file in this case)
-# $@       : target name (what you type after 'make')
+# $<       	: first prerequisite (the .cpp file in this case)
+# $@       	: (output) target name (what you type after 'make')
+# 2>		: redirect descripter for stderr (2) to .log file 
 %.out: %.cpp
-	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@ 2> $*.log
 
 ###################################################################
 
