@@ -1,29 +1,37 @@
 import { EbNO } from './home-config.js'
 import { dataCache, currTrace } from './home-config.js'
 
-export function updateCurrPlot(
-        bitErrStatus, wordErrStatus,
-        uncodedStatus, ShannonStatus) {
-    // Change the visibility of current traces
-    currTrace.bitErr.traces.forEach(t => {
-        t.visible = bitErrStatus;
-    });  
-    currTrace.uncodedBitErr.traces.forEach(t => {
-        t.visible = uncodedStatus;
-    });  
-    currTrace.wordErr.traces.forEach(t => {
-        t.visible = wordErrStatus;
+export function updateCurrPlot(status) {
+    /* Change the visibility of current traces */
+    currTrace.ML_dec.bitErr.traces.forEach(t => {
+        t.visible = (status.MLdec && status.bitErr);
     }); 
+    currTrace.BD_dec.bitErr.traces.forEach(t => {
+        t.visible = (status.BDdec && status.bitErr);
+    }); 
+    /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
+    currTrace.uncodedBitErr.traces.forEach(t => {
+        t.visible = (status.bitErr === true) ? status.uncoded : false;
+    });  
+    currTrace.ML_dec.wordErr.traces.forEach(t => {
+        t.visible = (status.MLdec && status.wordErr);
+    }); 
+    currTrace.BD_dec.wordErr.traces.forEach(t => {
+        t.visible = (status.BDdec && status.wordErr);
+    }); 
+    /* Shannon Limit is only applicable  when Word-Error is selected */
     currTrace.ShannonLimit.traces.forEach(t => {
-        t.visible = ShannonStatus;
+        t.visible = (status.wordErr === true) ? status.Shannon : false;
     }); 
     
     // The '...' indicate a flat array [trace, trace, trace, trace]
     // Otherwise, we receive with [ [trace, trace], [trace, trace] ]
     const traces = [
-        ...currTrace.bitErr.traces,
         ...currTrace.uncodedBitErr.traces,
-        ...currTrace.wordErr.traces,
+        ...currTrace.ML_dec.bitErr.traces,
+        ...currTrace.BD_dec.bitErr.traces,
+        ...currTrace.ML_dec.wordErr.traces,
+        ...currTrace.BD_dec.wordErr.traces,
         ...currTrace.ShannonLimit.traces
     ];
     Plotly.react("graph", traces, getPlotLayout());
@@ -32,42 +40,45 @@ export function updateCurrPlot(
 export function plotSelectedData(dataNew, dataCacheKeys) {
     const traces = [];
     clearCurrTraces();
-    // Add selected cached Data to traces (if available)
+
+    /* Add Uncoded plot data */
+    traces.push(...addUndocedToTraces());
+    /* Add selected cached Data to traces (if available) */
     if(dataCacheKeys.length != 0) {
         dataCacheKeys.forEach(key => {
             traces.push(...addToTraces(dataCache[key]));
-        });        
-    } else { // Add new Data to traces
+        });  
+    /* Add new Data to traces */   
+    } else { 
         traces.push(...addToTraces(dataNew));
     }
-
-    // Add Uncoded plot
-    traces.push(...addUndocedToTraces());
-
+    
     Plotly.newPlot("graph", traces, getPlotLayout());
 }
 
 function addToTraces(dataBase) {
     const traces = [];
 
-    // Add Bit-Error and Word-Error 
-    for (const errKey in dataBase.data) {
-        const p_err = dataBase.data[errKey]; 
+    /* Add Bit-Error and Word-Error */
+    const ERR_KEYS = ["bitErr", "wordErr"];
+    for (const errKey of ERR_KEYS) {
+        const p_err = dataBase[errKey]; 
 
         if (p_err.value == null) continue;
 
         const {x, y} = getPlotData(p_err.value);
-        const trace = addPlotData(x, y, p_err.name, p_err.color);
+        const trace = addPlotData(x, y, p_err.name, p_err.color, p_err.lineType);
         traces.push(trace);
 
-        // Overwrite the current Traces
-        currTrace[errKey].traces.push(trace);
+        /* Overwrite the current Traces */
+        // currTrace[errKey].traces.push(trace);
+        currTrace[dataBase.decType][errKey].traces.push(trace);
     }
 
     // Add Shannon-Limit
-    const color = dataBase.data.wordErr.color;
-    const {x, y} = getShannonLimit(dataBase.data);
-    const trace = addPlotData(x, y, "", color);
+    const color = dataBase.wordErr.color;
+    const {x, y} = getShannonLimit(dataBase);
+    const trace = addPlotData(x, y, "", color, 'dashdot');
     traces.push(trace);
     currTrace.ShannonLimit.traces.push(trace);
 
@@ -75,8 +86,18 @@ function addToTraces(dataBase) {
 }
 
 function clearCurrTraces() {
-    for (const errKey in currTrace) {
-        currTrace[errKey].traces = [];
+    for (const key in currTrace) {
+        // currTrace[errKey].traces = [];
+        const node = currTrace[key];
+
+        for (const subKey in node) {
+            if (node[subKey]?.traces) {
+                node[subKey].traces = [];
+            }
+            else {
+                currTrace[key].traces = [];
+            }
+        }
     }
 }
 
@@ -103,14 +124,18 @@ export function getPlotData(p_err) {
     return { x, y };
 }
 
-function addPlotData(x, y, name, color) {
+function addPlotData(x, y, name, color, lineType) {
     const trace = {
         x: x,
         y: y,
         mode: 'lines',
         type: 'scatter',
         name: name || "",
-        line: {color: color},
+        line: {
+            color: color,
+            dash: lineType,     // 'solid', 'dash', 'dot', 'longdash' ...
+            width: 2
+        },
         showlegend: !!name
     };
     return trace;
@@ -133,7 +158,7 @@ function getPlotLayout() {
 
 function addUndocedToTraces() {
     const {x, y} = getUncodedData();
-    const trace = addPlotData(x, y, "Bit Error <Uncoded>", getCodeColor(0));
+    const trace = addPlotData(x, y, "Bit Error <Uncoded>", getCodeColor(0), 'longdash');
     currTrace.uncodedBitErr.traces.push(trace);
     return [trace];
 }

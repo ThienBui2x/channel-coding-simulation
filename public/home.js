@@ -33,9 +33,9 @@ window.addEventListener("load", () => {
                 /* "calledRun" - Internal Emscripten state flag, used to avoid double initialization */
                 console.log(Object.keys(Module));
 
-                // console.log("type:", typeof dataNew.data.get(0));
-                // for (let i = 0; i < dataNew.data.size(); i++) {
-                //     console.log(dataNew.data.get(i));
+                // console.log("type:", typeof dataNew.get(0));
+                // for (let i = 0; i < dataNew.size(); i++) {
+                //     console.log(dataNew.get(i));
                 // }
                 polyVec.value = Module.get_irr_poly_coe(parseInt(polyDeg.value, 10));
             }

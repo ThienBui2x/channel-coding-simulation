@@ -65,17 +65,28 @@ export const EbNO = {
 };
 
 export const dataCache = {};
+
 export const currTrace = {
     // Key should be matched with errKey in database
-    bitErr: {             
-        traces: []
+    ML_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        } 
     },
+    BD_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        } 
+    },    
     uncodedBitErr: {    // Only for bitErr
         traces: []
-    },
-    wordErr: {
-        traces: []
-    },   
+    },  
     ShannonLimit: {     // Only for wordErr
         traces: []
     }

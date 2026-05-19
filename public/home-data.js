@@ -33,8 +33,8 @@ function getSelectedCacheData (dataCacheKeys) {
     // Add selected cached Data to traces (if available)
     if(dataCacheKeys.length != 0) {
         dataCacheKeys.forEach(key => {
-            for (const errKey in dataCache[key].data) {
-                const p_err = dataCache[key].data[errKey];
+            for (const errKey in dataCache[key]) {
+                const p_err = dataCache[key][errKey];
                 const goalVal = dataCache[key].goals;
 
                 if (p_err.value == null) return 0;

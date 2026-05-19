@@ -54,25 +54,27 @@ export function getWasmData(Module, Code) {
     const key = `${key_prefix} ${key_infix} ${key_posfix}`;
 
     let dataNew = {
-        data: {
-            bitErr: {
-                name: "Bit-Err",
-                value: 0.0,
-                color: ""
-            },
-            wordErr: {
-                name: "Word-Err",
-                value: 0.0,
-                color: ""
-            },
-            codeLen: 0,
-            codeDim: 0
-        }
+        bitErr: {
+            name: "Bit-Err",
+            value: 0.0,
+            color: "",
+            lineType: "solid"
+        },
+        wordErr: {
+            name: "Word-Err",
+            value: 0.0,
+            color: "",
+            lineType: "dash"
+        },
+        codeLen: 0,
+        codeDim: 0,
+        decType: Code.decTypeName
     };
 
+    /* Check the data availablity */ 
     if (dataCache[key]) {
         console.log("Using webpage cached data");
-        dataNew.data = dataCache[key].data;
+        dataNew = dataCache[key];
         return dataNew;
     }
 
@@ -81,33 +83,35 @@ export function getWasmData(Module, Code) {
     let res = Code.run(Module, Code.paramVal, Code.goalVal, Code.decType);
 
     const newName = `${Code.label} [F${Code.fieldVal}; ${res.codeLen}, ${res.codeDim}]_${Code.decTypeName}`;
-    dataNew.data.bitErr.name = `Bit-Error ${newName}`;
-    dataNew.data.bitErr.value = res.bitErr;
-    dataNew.data.wordErr.name = `Word-Error ${newName}`;
-    dataNew.data.wordErr.value = res.wordErr;
-    dataNew.data.codeLen = res.codeLen;
-    dataNew.data.codeDim = res.codeDim;
+    dataNew.bitErr.name = `Bit-Error ${newName}`;
+    dataNew.bitErr.value = res.bitErr;
+    dataNew.wordErr.name = `Word-Error ${newName}`;
+    dataNew.wordErr.value = res.wordErr;
+    dataNew.codeLen = res.codeLen;
+    dataNew.codeDim = res.codeDim;
 
-    // Assign color for each dataset
-    dataNew.data.bitErr.color = getCodeColor(colorIndex++);
-    dataNew.data.wordErr.color = getCodeColor(colorIndex++);
+    /* Assign color for each dataset */
+    dataNew.bitErr.color = getCodeColor(colorIndex++);
+    dataNew.wordErr.color = getCodeColor(colorIndex++);
 
-    // store in dataCache  
+    /* store in dataCache */ 
     dataCache[key] = {
-        data: {
-            bitErr: {
-                name: dataNew.data.bitErr.name,
-                value: dataNew.data.bitErr.value,
-                color: dataNew.data.bitErr.color
-            },
-            wordErr: {
-                name: dataNew.data.wordErr.name,
-                value: dataNew.data.wordErr.value,
-                color: dataNew.data.wordErr.color
-            },
-            codeLen: dataNew.data.codeLen,
-            codeDim: dataNew.data.codeDim
+        bitErr: {
+            name: dataNew.bitErr.name,
+            value: dataNew.bitErr.value,
+            color: dataNew.bitErr.color,
+            lineType: dataNew.bitErr.lineType
         },
+        wordErr: {
+            name: dataNew.wordErr.name,
+            value: dataNew.wordErr.value,
+            color: dataNew.wordErr.color,
+            lineType: dataNew.bitErr.lineType
+        },
+        codeLen: dataNew.codeLen,
+        codeDim: dataNew.codeDim,
+        decType: dataNew.decType
     };
+
     return dataNew;
 }
