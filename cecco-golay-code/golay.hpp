@@ -4,7 +4,7 @@
 #pragma once
 #include "commons.hpp"
 
-inline Perr<double> golay(int error_bits_goal) {
+inline Perr<double> golay(int error_bits_goal, int dec_id) {
     Perr<double> Pe_arr;              // return Perr array  
 
     auto GolC = GolayCode<F>();
@@ -26,11 +26,28 @@ inline Perr<double> golay(int error_bits_goal) {
         AWGN awgn (EbNOdB, 0.0, 2.0);
         SDMC<F> channel(awgn.get_pe());   
         
-        while (error_bits < error_bits_goal && total_bits < MAX_BITS) {
+        while (error_bits < error_bits_goal) {
+            if (total_bits >= MAX_BITS) {
+                cout << "WARNINGs: Max bits simulation is reached " << MAX_BITS;
+                cout << " with EBNOdB = " << i << endl;
+                break;
+            }
             auto u = Vector <F>(k).randomize();
             auto c = GolC.enc(u);
             auto r = channel(c);
-            auto c_hat = GolC.dec_ML(r);
+
+            Vector <F> c_hat;
+            switch (dec_id)
+            {
+                case ML_DECODING:
+                    c_hat = GolC.dec_ML(r);
+                    break;
+                case BD_DECODING:
+                    c_hat = GolC.dec_BD(r);
+                    break;
+                default:
+                    break;
+            }
             auto u_hat = GolC.encinv(c_hat);    
         
             // Evaluation bit-error

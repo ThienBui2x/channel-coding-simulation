@@ -18,6 +18,7 @@ EMSCRIPTEN_BINDINGS(my_polynomials) {
 EMSCRIPTEN_BINDINGS(my_codes) {
     // Emscripten could not convert type std::vector<T> automatically -> explicitly register
     emscripten::register_vector<double>("VectorDouble");
+    // Self-defined structures need to be explicitly registered
     emscripten::value_object<Perr<double>>("PerrDouble")
         .field("codeLen", &Perr<double>::n)
         .field("codeDim", &Perr<double>::k)

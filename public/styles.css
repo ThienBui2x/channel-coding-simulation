@@ -25,6 +25,7 @@ body {
 
 /* -------------------------------------------------------------------- */
 .input-section {
+    display: flex;  
     flex-direction: column;
     gap: 16px;
     padding: 16px; 
@@ -68,12 +69,10 @@ body {
 }
 /* tooltip */
 .form-label::after {
-    content: attr(data-tooltip);
+    content: attr(line1) "\A" attr(line2);
     position: absolute;
     left: 0;            /* anchor to left edge of label */
     bottom: 125%;
-
-    
 
     background: rgba(0, 0, 0, 0.85);
     color: white;
@@ -81,7 +80,7 @@ body {
     border-radius: 4px;
 
     font-size: 12px;
-    white-space: nowrap;
+    white-space: pre;   /* New line but No-wrap */
 
     opacity: 0;
     pointer-events: none;
@@ -134,8 +133,7 @@ body {
 }
 
 #data-select {
-    width: 100%;
-    max-width: 300px;
+    width: 500px;
     height: auto;
     padding: 8px 8px;
     font-size: 16px;

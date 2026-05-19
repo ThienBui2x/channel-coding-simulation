@@ -9,12 +9,12 @@ const degBox = document.getElementById("polyDegBox");
 const vecBox = document.getElementById("polyVecBox");
 const degInput = document.getElementById("polyDeg-select");
 const vecInput = document.getElementById("polyVec-select");
-// const shared = document.getElementById("shared-fields");
 const codeSections = {
     repetition: document.getElementById("repetition-fields"),
     hamming: document.getElementById("hamming-fields"),
     golay: document.getElementById("golay-fields")
 };
+const decSection = document.getElementById("decoding-fields");;
 const bitErrBox = document.getElementById("bitErrBox");
 const wordErrBox = document.getElementById("wordErrBox");
 const uncodedBox = document.getElementById("uncodedBox");
@@ -65,12 +65,12 @@ select.addEventListener("change", function () {
 
     // Hide all code sections
     Object.values(codeSections).forEach(sec => sec.style.display = "none");
-    // shared.style.display = "none";
+    decSection.style.display = "none";
 
     if (!value) return;
 
     // // Show shared fields
-    // shared.style.display = "block";
+    decSection.style.display = "block";
 
     // Show selected section
     if (codeSections[value]) {

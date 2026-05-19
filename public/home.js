@@ -1,4 +1,4 @@
-import { fieldConfig, codeConfig, SERVER, EbNO,  } from './home-config.js'
+import { decConfig, fieldConfig, codeConfig, SERVER, EbNO } from './home-config.js'
 import { loadWasm, getWasmData } from './wasm-service.js'
 import { plotSelectedData } from './home-plot.js'
 import { updateCacheData, exportCacheDataToCSV } from './home-data.js'
@@ -70,6 +70,7 @@ window.addEventListener("load", () => {
     document.getElementById("run-btn").addEventListener("click", async () => {
         const enExtFieldBox = document.getElementById("enExtField"); 
         const codeSelect = document.getElementById("code-select").value;
+        const decSelect = document.getElementById("decoding-select").value;
         const fieldVal = parseInt(document.getElementById("field-select").value);
         const polyDeg =parseInt(document.getElementById("polyDeg-select").value);
 
@@ -95,6 +96,8 @@ window.addEventListener("load", () => {
             Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
         }
         Code.goalVal = parseInt(document.getElementById("goal-select").value);
+        Code.decType = decConfig[decSelect];
+        Code.decTypeName = decSelect;
 
         // Load the fieldConfig
         /* Users don't care about Polynomial calculation */

@@ -17,9 +17,8 @@
                 <div class="form-group">
                     <div class="form-col-group">
                         <div class="form-group">
-                            <label class="form-label" data-tooltip="Please choose base prime numbers, 
-                                                                    for power of prime numbers, 
-                                                                    please use the Polynomial-Calc">
+                            <label class="form-label" 
+                                line1 ="Please choose base prime numbers, for power of prime numbers, please use the Polynomial-Calc">                                                                   
                                 Finite Field:
                             </label>
                             <input type="number" id="field-select" class="form-input" value="2" min="2">
@@ -54,15 +53,15 @@
                     <label class="form-label-h1">----- Simulation Information -----</label>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" data-tooltip="Higher precision increases computation time">
+                    <label class="form-label" 
+                            line1="Target number of bit errors">
                         Precision Goal:
                     </label>
-                    <select id="goal-select" class="form-input">
-                        <option value="50">50</option>
-                        <option value="100">100</option>
+                    <select id="goal-select" class="form-input" style="width: auto;">
                         <option value="200">200</option>
                         <option value="500">500</option>
                         <option value="1000">1000</option>
+                        <option value="5000">5000</option>
                     </select>                    
                 </div>
                 <!-------------------------------------------------------------------------->
@@ -77,33 +76,51 @@
                         <option value="hamming">Hamming Code</option>
                         <option value="golay">Golay Code</option>
                     </select>
-                </div>
 
-                <!-- Repetition -->
-                <div id="repetition-fields" style="display:none;">
-                    <div class="form-group">
-                        <label class="form-label">Code Length:</label>
-                        <input type="number" id="code-length" class="form-input" value="3" min="3">
+                    <!-- Repetition -->
+                    <div id="repetition-fields" style="display:none;">
+                        <div class="form-group">
+                            <label class="form-label">Code Length:</label>
+                            <input type="number" id="code-length" class="form-input" value="3" min="3">
+                        </div>
+                    </div>
+                    <!-- Hamming -->
+                    <div id="hamming-fields" style="display:none;">
+                        <div class="form-group">
+                            <label class="form-label">Code Parameter:</label>
+                            <input type="number" id="code-param" class="form-input" value="3" min="3">
+                        </div>
+                    </div>
+                    <!-- Golay -->
+                    <div id="golay-fields" style="display:none;">
                     </div>
                 </div>
 
-                <!-- Hamming -->
-                <div id="hamming-fields" style="display:none;">
-                    <div class="form-group">
-                        <label class="form-label">Code Parameter:</label>
-                        <input type="number" id="code-param" class="form-input" value="3" min="3">
+                <div class="form-group">
+                    <div id="decoding-fields" style="display:none;">
+                        <label class="form-label">Decoding:</label>
+                        <select id="decoding-select" class="form-input" style="width: auto;">
+                            <option value="ML_dec">ML Decoding</option>
+                            <option value="BD_dec">BD Decoding</option>
+                        </select>
+                        <label class="form-label"
+                                line1="Simulation: Acquire data points from simulation"
+                                line2="Calculation: Acquire data points from closed-form formular">
+                            Types:
+                        </label>
+                        <select id="type-select" class="form-input" style="width: auto;">
+                            <option value="Simulation">Simulation</option>
+                            <option value="Calculation">Calculation</option>
+                        </select>                        
                     </div>
-                </div>
-
-                <!-- Golay -->
-                <div id="golay-fields" style="display:none;">
                 </div>
 
                 <!-------------------------------------------------------------------------->
-                <div id="cache-data" class="form-col-group">
-                    <h3>Select cached dataset</h3>
-                    <select id="data-select" multiple size="6" style="width:50%;">
-                    </select>
+                <div class="form-group">
+                    <label class="form-label">Select cached dataset:</label>
+                </div>
+                <div id="cache-data">
+                    <select id="data-select" multiple size="6"></select>
                     <br><br>
                 </div>
 
@@ -120,7 +137,7 @@
                     <p id="msg-output" style="color: #16b911"></p>
                 </div>
             </div>
-            
+            <!-------------------------------------------------------------------------->
             <div class="plot-section">
                 <div class="form-group">
                     <label class="form-label">Plotting Area</label>

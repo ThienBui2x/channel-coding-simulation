@@ -29,4 +29,9 @@ struct Perr {
     std::vector<T> wordErr;
 };
 
+enum DecType {
+    ML_DECODING = 0,
+    BD_DECODING
+};
+
 #endif

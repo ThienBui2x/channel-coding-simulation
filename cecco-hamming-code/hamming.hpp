@@ -4,7 +4,7 @@
 #pragma once
 #include "commons.hpp"
 
-inline Perr<double> hamming(int code_param, int error_bits_goal) {
+inline Perr<double> hamming(int code_param, int error_bits_goal, int dec_id) {
     Perr<double> Pe_arr;              // return Perr array
 
     auto HamC = HammingCode<F>(code_param);
@@ -30,7 +30,19 @@ inline Perr<double> hamming(int code_param, int error_bits_goal) {
             auto u = Vector <F>(k).randomize();
             auto c = HamC.enc(u);
             auto r = channel(c);
-            auto c_hat = HamC.dec_ML(r);        // Hard decision
+
+            Vector <F> c_hat;
+            switch (dec_id)
+            {
+                case ML_DECODING:
+                    c_hat = HamC.dec_ML(r);
+                    break;
+                case BD_DECODING:
+                    c_hat = HamC.dec_BD(r);
+                    break;
+                default:
+                    break;
+            }
             auto u_hat = HamC.encinv(c_hat);
 
             // Evaluation bit-error

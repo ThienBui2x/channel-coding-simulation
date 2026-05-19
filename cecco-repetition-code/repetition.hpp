@@ -5,7 +5,7 @@
 #pragma once
 #include "commons.hpp"
 
-inline Perr<double> repetition(int code_param, int error_bits_goal) {
+inline Perr<double> repetition(int code_param, int error_bits_goal, int dec_id) {
     Perr<double> Pe_arr;              // return Perr array 
 
     auto RepC = RepetitionCode<F>(code_param);  // Binary Rep Code 
@@ -31,7 +31,19 @@ inline Perr<double> repetition(int code_param, int error_bits_goal) {
             auto u = Vector <F>(k).randomize();
             auto c = RepC.enc(u);
             auto r = channel(c);
-            auto c_hat = RepC.dec_ML(r);
+
+            Vector <F> c_hat;
+            switch (dec_id)
+            {
+                case ML_DECODING:
+                    c_hat = RepC.dec_ML(r);
+                    break;
+                case BD_DECODING:
+                    c_hat = RepC.dec_BD(r);
+                    break;
+                default:
+                    break;
+            }
             auto u_hat = RepC.encinv(c_hat); 
 
             // Evaluation bit-error

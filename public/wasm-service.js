@@ -46,8 +46,13 @@ export async function loadWasm(fieldVal, polyDeg, polyVec = "0") {
 }
 
 export function getWasmData(Module, Code) {
-    // unique key for each run
-    const key = `${Code.label}<${Code.fieldVal}> (${Code.paramVal}_${Code.goalVal})`;  
+    // Construct unique key for each run
+    const key_prefix = `${Code.label}<F${Code.fieldVal}>`;  
+    let key_infix = ``;
+    if (Code.paramVal != 0) key_infix = `(${Code.paramName} ${Code.paramVal})`;
+    const key_posfix = `(${Code.decTypeName}) (Goal ${Code.goalVal}-Bit-errors)`;
+    const key = `${key_prefix} ${key_infix} ${key_posfix}`;
+
     let dataNew = {
         data: {
             bitErr: {
@@ -73,9 +78,9 @@ export function getWasmData(Module, Code) {
 
     // call WASM module
     console.log("Run new data");
-    let res = Code.run(Module, Code.paramVal, Code.goalVal);
+    let res = Code.run(Module, Code.paramVal, Code.goalVal, Code.decType);
 
-    const newName = `${Code.label} [F${Code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+    const newName = `${Code.label} [F${Code.fieldVal}; ${res.codeLen}, ${res.codeDim}]_${Code.decTypeName}`;
     dataNew.data.bitErr.name = `Bit-Error ${newName}`;
     dataNew.data.bitErr.value = res.bitErr;
     dataNew.data.wordErr.name = `Word-Error ${newName}`;
