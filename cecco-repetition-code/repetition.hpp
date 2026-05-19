@@ -47,8 +47,8 @@ inline Perr<double> repetition(int code_param, int error_bits_goal, int dec_id) 
             auto u_hat = RepC.encinv(c_hat); 
 
             // Evaluation bit-error
-            auto e = u - u_hat;                 // bit-flip vector
-            error_bits += e.wH();               // # of p_err = # of bit-flip
+            auto u_diff = u - u_hat;                 // bit-flip vector
+            error_bits += u_diff.wH();               // # of p_err = # of bit-flip
             total_bits += k;                    // Msg length    
 
             // Evaluation word-error
