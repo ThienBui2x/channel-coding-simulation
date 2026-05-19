@@ -9,7 +9,12 @@ output/
 # All output files
 *.out
 *.log
+
+# All latex output files
 *.tex
+*.aux
+*.gz
+*.pdf
 
 # All test .cpp files
 test_func.cpp
