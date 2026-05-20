@@ -16,13 +16,6 @@ export const TypeName = {
     0: "calc"
 }
 
-export const fieldConfig = {
-    fieldVal: 2,
-    polyDeg: 1,
-    polyVec: "(1,0,1)",
-    setFlag: false
-}
-
 export const codeConfig = {
     "repetition": {
         label: "Rep",
@@ -35,8 +28,7 @@ export const codeConfig = {
         decName: "ML_dec",
         isSim: 1,   // true
         typeName: "sim",
-        run: (Module, p, g, d, sim) => Module.repetition(p, g, d, sim),
-        title: "Repetition Code BER vs Eb/N0",
+        run: (Module, p, g, d, sim) => Module.repetition(p, g, d, sim)
     },
 
     "hamming": {
@@ -50,8 +42,7 @@ export const codeConfig = {
         decName: "ML_dec",
         isSim: 1, 
         typeName: "sim",
-        run: (Module, p, g, d, sim) => Module.hamming(p, g, d, sim),
-        title: "Hamming Code BER vs Eb/N0",
+        run: (Module, p, g, d, sim) => Module.hamming(p, g, d, sim)
     },
 
     "golay": {
@@ -64,8 +55,7 @@ export const codeConfig = {
         decName: "ML_dec",
         isSim: 1, 
         typeName: "sim",
-        run: (Module, p, g, d, sim) => Module.golay(g, d, sim),
-        title: "Golay Code BER vs Eb/N0",
+        run: (Module, p, g, d, sim) => Module.golay(g, d, sim)
     }
 };
 
