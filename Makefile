@@ -1,6 +1,6 @@
 # Compiler
 EMCC = emcc
-CXX = g++
+CXX = clang++-18
 
 # Inputs (can be overridden from CLI)
 ROOT ?= /home/thienbui/Desktop/wa_ws/web-assembly-test

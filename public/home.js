@@ -1,4 +1,4 @@
-import { decConfig, fieldConfig, codeConfig, SERVER, EbNO } from './home-config.js'
+import { DecName, TypeName, fieldConfig, codeConfig, SERVER, EbNO } from './home-config.js'
 import { loadWasm, getWasmData } from './wasm-service.js'
 import { plotSelectedData } from './home-plot.js'
 import { updateCacheData, exportCacheDataToPGF } from './home-data.js'
@@ -79,25 +79,28 @@ window.addEventListener("load", () => {
         msgOut.textContent = "";
         runOut.textContent = "Plotting ...";
         if (codeSelect === "") {
-            msgOut.textContent = "";
             runOut.textContent = "Please Select Code!";
             return;
         }
-
         if (!isPrime(fieldVal)) {
-            msgOut.textContent = "";
             runOut.textContent = "Please Select Prime Field Number!";
             return;
         }
+        if (decSelect === "") {
+            runOut.textContent = "Please Select Decoding Type!";
+        }
+
         
         const Code = codeConfig[codeSelect];
         
-        if (Code.labelParam != "") {
-            Code.paramVal = parseInt(document.getElementById(Code.labelParam).value);
+        if (Code.paramLabel != "") {
+            Code.paramVal = parseInt(document.getElementById(Code.paramLabel).value);
         }
         Code.goalVal = parseInt(document.getElementById("goal-select").value);
-        Code.decType = decConfig[decSelect];
-        Code.decTypeName = decSelect;
+        Code.decType = parseInt(decSelect);
+        Code.decName = DecName[Code.decType];
+        Code.isSim = parseInt(document.getElementById("type-select").value);
+        Code.typeName = TypeName[Code.isSim];
 
         // Load the fieldConfig
         /* Users don't care about Polynomial calculation */

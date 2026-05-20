@@ -1,14 +1,19 @@
 
 export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
 
-const DecType = {
+export const DecType = {
     ML_DECODING: 0,
     BD_DECODING: 1
 }
 
-export const decConfig = {
-    "ML_dec": DecType.ML_DECODING,
-    "BD_dec": DecType.BD_DECODING
+export const DecName = {
+    0: "ML_dec",
+    1: "BD_dec"
+}
+
+export const TypeName = {
+    1: "sim",
+    0: "calc"
 }
 
 export const fieldConfig = {
@@ -21,39 +26,45 @@ export const fieldConfig = {
 export const codeConfig = {
     "repetition": {
         label: "Rep",
-        labelParam: "code-length",
         fieldVal: 2,
+        paramLabel: "code-length",
         paramVal: 3,
         paramName: "l = ",
         goalVal: 10,
         decType: DecType.ML_DECODING,
-        decTypeName: "ML_dec",
-        run: (Module, p, g, d) => Module.repetition(p, g, d),
+        decName: "ML_dec",
+        isSim: 1,   // true
+        typeName: "sim",
+        run: (Module, p, g, d, sim) => Module.repetition(p, g, d, sim),
         title: "Repetition Code BER vs Eb/N0",
     },
 
     "hamming": {
         label: "Ham",
-        labelParam: "code-param",
         fieldVal: 2,
+        paramLabel: "code-param",
         paramVal: 3,
         paramName: "s = ",
         goalVal: 10,
         decType: DecType.ML_DECODING,
-        decTypeName: "ML_dec",
-        run: (Module, p, g, d) => Module.hamming(p, g, d),
+        decName: "ML_dec",
+        isSim: 1, 
+        typeName: "sim",
+        run: (Module, p, g, d, sim) => Module.hamming(p, g, d, sim),
         title: "Hamming Code BER vs Eb/N0",
     },
 
     "golay": {
         label: "Gol",
-        labelParam: "",             // N/A in this Code!
         fieldVal: 2,
+        paramLabel: "",             // N/A in this Code!
         paramVal: 0,                // N/A in this Code!
         goalVal: 10,
         decType: DecType.ML_DECODING,
-        decTypeName: "ML_dec",
-        run: (Module, p, g, d) => Module.golay(g, d),
+        decName: "ML_dec",
+        isSim: 1, 
+        typeName: "sim",
+        run: (Module, p, g, d, sim) => Module.golay(g, d, sim),
         title: "Golay Code BER vs Eb/N0",
     }
 };

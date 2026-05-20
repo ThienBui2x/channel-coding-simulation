@@ -1,4 +1,4 @@
-import { currTrace } from './home-config.js'
+import { DecType, currTrace } from './home-config.js'
 import { updateCurrPlot } from './home-plot.js'
 
 const enExtFieldBox = document.getElementById("enExtField");
@@ -14,8 +14,10 @@ const codeSections = {
     hamming: document.getElementById("hamming-fields"),
     golay: document.getElementById("golay-fields")
 };
+const sharedSection = document.getElementById("shared-fields");
 
-const decSection = document.getElementById("decoding-fields");
+const decInput = document.getElementById("decoding-select");
+const typeInput = document.getElementById("type-select");
 
 const MLDecBox = document.getElementById("MLDecBox");
 const BDDecBox = document.getElementById("BDDecBox");
@@ -67,24 +69,23 @@ vecBox.addEventListener("change", () => {
 select.addEventListener("change", function () {
     const value = this.value;
 
-    // Hide all code sections
+    /* Hide all code sections */
     Object.values(codeSections).forEach(sec => sec.style.display = "none");
-    decSection.style.display = "none";
+    sharedSection.style.display = "none";
 
     if (!value) return;
-
-    // // Show shared fields
-    decSection.style.display = "block";
 
     // Show selected section
     if (codeSections[value]) {
         codeSections[value].style.display = "block";
     }
+    /* Show shared fields */
+    sharedSection.style.display = "block";
 });
 /* ------------------- End of Channel Coding with Parameters Selection ----------------- */
 
 /* -------------------------- Showing Option for Golay Code ---------------------------- */
-function updateConstraints() {
+function updateConstraintsForGolayCode() {
     const fieldVal = parseInt(fieldInput.value, 10);
 
     const isBinaryOrTernary = (fieldVal === 2 || fieldVal === 3);
@@ -95,9 +96,22 @@ function updateConstraints() {
     const golayOption = [...select.options].find(opt => opt.value === "golay");
     golayOption.disabled = !enableGolay;
 }
-fieldInput.addEventListener("input", updateConstraints);
-enExtFieldBox.addEventListener("input", updateConstraints);
+fieldInput.addEventListener("change", updateConstraintsForGolayCode);
+enExtFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 /* ----------------------- End of Showing Option for Golay Code ------------------------ */
+
+/* ----------------------- Showing Option for Type of Running -------------------------- */
+function updateConstraintsForRunType() {
+    if (decInput.value === "") return;
+
+    const decVal = parseInt(decInput.value, 10);
+
+    // RunType - Calc ("0") Visibility
+    const calcOption = [...typeInput.options].find(opt => opt.value === "0");
+    calcOption.disabled = (decVal != DecType.BD_DECODING);
+}
+decInput.addEventListener("change", updateConstraintsForRunType);
+/* -------------------- End of Showing Option for Type of Running ---------------------- */
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {

@@ -23,8 +23,8 @@ using F = Fp<FIELD_ID>;
 
 template<typename T>
 struct Perr {
-    int n;
-    int k;
+    size_t n;
+    size_t k;
     std::vector<T> bitErr;
     std::vector<T> wordErr;
 };

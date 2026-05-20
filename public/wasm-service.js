@@ -50,7 +50,7 @@ export function getWasmData(Module, Code) {
     const key_prefix = `${Code.label}<F${Code.fieldVal}>`;  
     let key_infix = ``;
     if (Code.paramVal != 0) key_infix = `(${Code.paramName} ${Code.paramVal})`;
-    const key_posfix = `(${Code.decTypeName}) (Goal ${Code.goalVal}-Bit-errors)`;
+    const key_posfix = `(${Code.decName}) (${Code.typeName}) (Goal ${Code.goalVal}-Bit-errors)`;
     const key = `${key_prefix} ${key_infix} ${key_posfix}`;
 
     let dataNew = {
@@ -68,7 +68,7 @@ export function getWasmData(Module, Code) {
         },
         codeLen: 0,
         codeDim: 0,
-        decType: Code.decTypeName
+        decType: Code.decName
     };
 
     /* Check the data availablity */ 
@@ -80,9 +80,9 @@ export function getWasmData(Module, Code) {
 
     // call WASM module
     console.log("Run new data");
-    let res = Code.run(Module, Code.paramVal, Code.goalVal, Code.decType);
+    let res = Code.run(Module, Code.paramVal, Code.goalVal, Code.decType, Code.isSim);
 
-    const newName = `${Code.label} [F${Code.fieldVal}; ${res.codeLen}, ${res.codeDim}]_${Code.decTypeName}`;
+    const newName = `${Code.label} [F${Code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${Code.decName} (${Code.typeName})`;
     dataNew.bitErr.name = `Bit-Error ${newName}`;
     dataNew.bitErr.value = res.bitErr;
     dataNew.wordErr.name = `Word-Error ${newName}`;
