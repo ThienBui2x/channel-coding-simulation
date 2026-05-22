@@ -1,9 +1,9 @@
-import { SERVER } from './home-config.js'
+import { SERVER, UI, Config } from './home-config.js'
 import { dataCache } from './home-config.js'
 import { toUnderscore } from './home-utils.js'
 import { getCodeColor } from './home-plot.js'
 
-let colorIndex = 1;     /* Global Color Index Counter
+let colorIndex = 1;     /* Global Color Index Counter */
 
 /* "async" - enable 'await' usage inside 
  *  => The function returns a Promise, not a specific data type
@@ -14,24 +14,23 @@ export async function loadWasm(fieldVal, polyDeg, polyVec = "0") {
     const urlReqStr = `${urlReqPrefix}fieldVal=${fieldVal}&polyDeg=${polyDeg}&polyVec=${fortmatPolyVec}`;
     const extFieldVal = fieldVal ** polyDeg;
 
-    // Locate the matching 'wasm-files' (a.k.a 'output') directory 
+    /* Locate the matching 'wasm-files' (a.k.a 'output') directory */
     const base = `${SERVER}/wasm-files/finiteField_${extFieldVal}/polyVector_${fortmatPolyVec}/`;
 
-    // 1) fetch loader with forwarded error messages  
+    /* Fetch loader with forwarded error messages */
     const res = await fetch(urlReqStr);
 
     if (!res.ok) {
         const errData = await res.json(); 
-
-        // throw error to the try..catch
+        /* Error is thrown to outer try..catch */
         throw new Error(errData.error || errData.message);
     }
     const jsCode = await res.text();
 
-    // 2) evaluate loader → factory (use exact EXPORT_NAME here)
+    /* Evaluate loader → factory (use exact EXPORT_NAME here) */
     const ModuleFactory = new Function(jsCode + "; return createModule;")();
 
-    // 3) instantiate with custom wasm path
+    /* Instantiate with custom wasm path */
     /* "locateFile" - Emscripten runtime hook, used to hook the wanted .wasm */
     const Module = await ModuleFactory({
         locateFile: (path) => {
@@ -41,16 +40,15 @@ export async function loadWasm(fieldVal, polyDeg, polyVec = "0") {
             return path;
         }
     });
-
     return Module;
 }
 
-export function getWasmData(Module, Code) {
-    // Construct unique key for each run
-    const key_prefix = `${Code.label}<F${Code.fieldVal}>`;  
+export function getWasmData(Module) {
+    /* Construct unique key for each run */
+    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}>`;  
     let key_infix = ``;
-    if (Code.paramVal != 0) key_infix = `(${Code.paramName} ${Code.paramVal})`;
-    const key_posfix = `(${Code.decName}) (${Code.typeName}) (Goal ${Code.goalVal}-Bit-errors)`;
+    if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    const key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
     const key = `${key_prefix} ${key_infix} ${key_posfix}`;
 
     let dataNew = {
@@ -68,7 +66,7 @@ export function getWasmData(Module, Code) {
         },
         codeLen: 0,
         codeDim: 0,
-        decType: Code.decName
+        decType: UI.decode.value
     };
 
     /* Check the data availablity */ 
@@ -78,14 +76,35 @@ export function getWasmData(Module, Code) {
         return dataNew;
     }
 
-    // call WASM module
+    /* Call binded WASM module */
     console.log("Run new data");
-    let res = Code.run(Module, Code.paramVal, Code.goalVal, Code.decType, Code.isSim);
+    const simCfg = {
+        errorBitsGoal : Number(Config.sim.goalVal),
+        maxTotalBits : Number(Config.sim.maxVal)
+    };
+    const codeCfg = {
+        type : String(Config.code.type),
+        param: Number(Config.code.paramVal),
+        decType : Number(Config.code.decType),
+        isSim : Boolean(Config.code.isSim)
+    };
+    // console.log(simCfg.errorBitsGoal);
+    // console.log(simCfg.maxTotalBits);
+    // console.log(codeCfg.type);
+    // console.log(codeCfg.param);
+    // console.log(codeCfg.decType);
+    // console.log(codeCfg.isSim);
 
-    const newName = `${Code.label} [F${Code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${Code.decName} (${Code.typeName})`;
+    let res = Module.getBERData(simCfg, codeCfg);
+
+    const newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.typeRunning.value})`;
     dataNew.bitErr.name = `Bit-Error ${newName}`;
     dataNew.bitErr.value = res.bitErr;
-    dataNew.wordErr.name = `Word-Error ${newName}`;
+    /* Bhattacharyya Bound as wordErr in Binary field - ML Decoding */
+    if (Config.code.fieldVal === 2 && Config.code.decType === 0 && Boolean(Config.code.isSim) === false) {     
+        dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+    }
+    else dataNew.wordErr.name = `Word-Error ${newName}`;
     dataNew.wordErr.value = res.wordErr;
     dataNew.codeLen = res.codeLen;
     dataNew.codeDim = res.codeDim;
@@ -94,7 +113,7 @@ export function getWasmData(Module, Code) {
     dataNew.bitErr.color = getCodeColor(colorIndex++);
     dataNew.wordErr.color = getCodeColor(colorIndex++);
 
-    /* store in dataCache */ 
+    /* Store in dataCache */ 
     dataCache[key] = {
         bitErr: {
             name: dataNew.bitErr.name,

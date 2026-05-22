@@ -54,15 +54,24 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label" 
-                            line1="Target number of bit errors">
-                        Precision Goal:
+                            line1="Target number of error bits">
+                        Goal:
                     </label>
                     <select id="goal-select" class="form-input" style="width: auto;">
                         <option value="200">200</option>
                         <option value="500">500</option>
                         <option value="1000">1000</option>
                         <option value="5000">5000</option>
-                    </select>                    
+                    </select>  
+                    <label class="form-label" 
+                            line1="Maximum number of bits transimission">
+                        Maximum:
+                    </label>
+                    <select id="max-select" class="form-input" style="width: auto;">
+                        <option value="1000000">10⁶</option>
+                        <option value="10000000">10⁷</option>
+                        <option value="100000000">10⁸</option>
+                    </select>                                   
                 </div>
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
@@ -72,24 +81,20 @@
                     <label class="form-label">Code:</label>
                     <select id="code-select" class="form-input" style="width: auto;">
                         <option value="">--Select Code--</option>
-                        <option value="repetition">Repetition Code</option>
-                        <option value="hamming">Hamming Code</option>
-                        <option value="golay">Golay Code</option>
+                        <option value="Rep">Repetition Code</option>
+                        <option value="Ham">Hamming Code</option>
+                        <option value="Gol">Golay Code</option>
                     </select>
 
                     <!-- Repetition -->
                     <div id="repetition-fields" style="display:none;">
-                        <div class="form-group">
-                            <label class="form-label">Code Length:</label>
-                            <input type="number" id="code-length" class="form-input" value="3" min="3">
-                        </div>
+                        <label class="form-label">Code Length:</label>
+                        <input type="number" id="code-length" class="form-input" value="3" min="3">
                     </div>
                     <!-- Hamming -->
                     <div id="hamming-fields" style="display:none;">
-                        <div class="form-group">
-                            <label class="form-label">Code Parameter:</label>
-                            <input type="number" id="code-param" class="form-input" value="3" min="3">
-                        </div>
+                        <label class="form-label">Code Parameter:</label>
+                        <input type="number" id="code-param" class="form-input" value="3" min="3">
                     </div>
                     <!-- Golay -->
                     <div id="golay-fields" style="display:none;">
@@ -101,8 +106,8 @@
                         <label class="form-label">Decoding:</label>
                         <select id="decoding-select" class="form-input" style="width: auto;">
                             <option value="">--Select Dec--</option>
-                            <option value="0">ML Decoding</option>
-                            <option value="1">BD Decoding</option>
+                            <option value="ML_dec">ML Decoding</option>
+                            <option value="BD_dec">BD Decoding</option>
                         </select>
                         <label class="form-label"
                                 line1="Simulation: Acquire data points from simulation"
@@ -110,8 +115,8 @@
                             Types:
                         </label>
                         <select id="type-select" class="form-input" style="width: auto;">
-                            <option value="1">Simulation</option>
-                            <option value="0">Calculation</option>
+                            <option value="sim">Simulation</option>
+                            <option value="calc">Calculation</option>
                         </select>                        
                     </div>
                 </div>

@@ -1,5 +1,4 @@
-import { EbNO } from './home-config.js'
-import { dataCache, currTrace } from './home-config.js'
+import { Config, dataCache, currTrace } from './home-config.js'
 
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
@@ -115,10 +114,10 @@ export function getPlotData(p_err) {
 
     // Construct x-axis
     const x = [];
-    const step = (EbNO.max - EbNO.min) / EbNO.steps;
+    const step = (Config.EbNO.max - Config.EbNO.min) / Config.EbNO.steps;
 
     for (let i = 0; i < numPoints; i++) {
-        x.push(EbNO.min + i * step);
+        x.push(Config.EbNO.min + i * step);
     }
 
     return { x, y };
@@ -145,7 +144,7 @@ function getPlotLayout() {
     const layout = {
         xaxis: {
             title: 'Eb/N0 (dB)',
-            range: [EbNO.min, EbNO.max]
+            range: [Config.EbNO.min, Config.EbNO.max]
         },
         yaxis: {
             title: 'BER',
@@ -166,10 +165,10 @@ function getUncodedData() {
     const x = [];
     const y = [];
 
-    const step = (EbNO.max - EbNO.min) / EbNO.steps;
+    const step = (Config.EbNO.max - Config.EbNO.min) / Config.EbNO.steps;
 
-    for (let i = 0; i <= EbNO.steps; i++) {
-        const ebnoDb = EbNO.min + i * step;
+    for (let i = 0; i <= Config.EbNO.steps; i++) {
+        const ebnoDb = Config.EbNO.min + i * step;
 
         // 1. dB → linear
         const ebnoLinear = Math.pow(10, ebnoDb / 10);
@@ -224,7 +223,7 @@ function getShannonLimit(codeData) {
     x.push(ebnoDb);
     x.push(ebnoDb);
     y.push(1e-0);
-    y.push(1e-6);
+    y.push(1e-8);
 
     return {x, y};
 }

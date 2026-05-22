@@ -1,69 +1,80 @@
 
 export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
 
-export const DecType = {
-    ML_DECODING: 0,
-    BD_DECODING: 1
-}
-
-export const DecName = {
-    0: "ML_dec",
-    1: "BD_dec"
-}
-
-export const TypeName = {
-    1: "sim",
-    0: "calc"
-}
-
-export const codeConfig = {
-    "repetition": {
-        label: "Rep",
-        fieldVal: 2,
-        paramLabel: "code-length",
-        paramVal: 3,
-        paramName: "l = ",
-        goalVal: 10,
-        decType: DecType.ML_DECODING,
-        decName: "ML_dec",
-        isSim: 1,   // true
-        typeName: "sim",
-        run: (Module, p, g, d, sim) => Module.repetition(p, g, d, sim)
+export const UI = {
+    field : document.getElementById("field-select"),
+    extFieldBox: document.getElementById("enExtField"),
+    polyDeg : document.getElementById("polyDeg-select"),
+    polyDegBox : document.getElementById("polyDegBox"),
+    polyVec : document.getElementById("polyVec-select"),
+    polyVecBox : document.getElementById("polyVecBox"),
+    polyButton : document.getElementById("poly-btn"),
+    goal : document.getElementById("goal-select"),
+    max : document.getElementById("max-select"),
+    code : document.getElementById("code-select"),
+    /* Keys of 'codeSections' are values from "code-select" */
+    codeSections: {
+        Rep : document.getElementById("repetition-fields"),
+        Ham : document.getElementById("hamming-fields"),
+        Gol : document.getElementById("golay-fields")
     },
-
-    "hamming": {
-        label: "Ham",
-        fieldVal: 2,
-        paramLabel: "code-param",
-        paramVal: 3,
-        paramName: "s = ",
-        goalVal: 10,
-        decType: DecType.ML_DECODING,
-        decName: "ML_dec",
-        isSim: 1, 
-        typeName: "sim",
-        run: (Module, p, g, d, sim) => Module.hamming(p, g, d, sim)
+    sharedSection : document.getElementById("shared-fields"),
+    /* Keys of 'codeParam' are values from "code-select" */
+    param: {
+        Rep : document.getElementById("code-length"),
+        Ham : document.getElementById("code-param"),
+        Gol : 0
     },
+    decode : document.getElementById("decoding-select"),
+    typeRunning : document.getElementById("type-select"),
+    fileName : document.getElementById("file-name"),
+    runButton : document.getElementById("run-btn"),
+    exportButton : document.getElementById("export-btn"),
 
-    "golay": {
-        label: "Gol",
-        fieldVal: 2,
-        paramLabel: "",             // N/A in this Code!
-        paramVal: 0,                // N/A in this Code!
-        goalVal: 10,
-        decType: DecType.ML_DECODING,
-        decName: "ML_dec",
-        isSim: 1, 
-        typeName: "sim",
-        run: (Module, p, g, d, sim) => Module.golay(g, d, sim)
+    polyOut : document.getElementById("poly-output"),
+    runOut : document.getElementById("run-output"),
+    msgOut : document.getElementById("msg-output"),
+    fileOut : document.getElementById("file-output"),
+    errOut : document.getElementById("error-output"),
+
+    MLDecBox : document.getElementById("MLDecBox"),
+    BDDecBox : document.getElementById("BDDecBox"),
+    bitErrBox : document.getElementById("bitErrBox"),
+    wordErrBox : document.getElementById("wordErrBox"),
+    uncodedBox : document.getElementById("uncodedBox"),
+    ShannonBox : document.getElementById("ShannonBox")
+}
+
+export const Type = {
+    decoding: {
+        "ML_dec": 0,
+        "BD_dec": 1
+    },
+    running: {
+        "sim"   : 1,
+        "calc"  : 0 
     }
-};
+}
 
-export const EbNO = {
-    min :   -2.0,
-    max :   8.0,
-    steps:  10 
-};
+export const Config = {
+    sim: {
+        goalVal: 10,
+        maxVal: 1e6
+    },
+    code: {
+        type: "Rep",
+        fieldVal: 2,
+        paramVal: 3,
+        decType: Type.decoding["ML_dec"],
+        isSim: Type.running["sim"]
+    },
+    EbNO: {
+        min :   -2.0,
+        max :   8.0,
+        steps:  10         
+    }
+
+}
 
 export const dataCache = {};
 

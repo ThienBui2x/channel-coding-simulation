@@ -1,173 +1,134 @@
-import { DecType, currTrace } from './home-config.js'
+import { UI, currTrace } from './home-config.js'
 import { updateCurrPlot } from './home-plot.js'
 
-const enExtFieldBox = document.getElementById("enExtField");
-const polyButton = document.getElementById("poly-btn");
-const select = document.getElementById("code-select");
-const fieldInput = document.getElementById("field-select");
-const degBox = document.getElementById("polyDegBox");
-const vecBox = document.getElementById("polyVecBox");
-const degInput = document.getElementById("polyDeg-select");
-const vecInput = document.getElementById("polyVec-select");
-const codeSections = {
-    repetition: document.getElementById("repetition-fields"),
-    hamming: document.getElementById("hamming-fields"),
-    golay: document.getElementById("golay-fields")
-};
-const sharedSection = document.getElementById("shared-fields");
-
-const decInput = document.getElementById("decoding-select");
-const typeInput = document.getElementById("type-select");
-
-const MLDecBox = document.getElementById("MLDecBox");
-const BDDecBox = document.getElementById("BDDecBox");
-const bitErrBox = document.getElementById("bitErrBox");
-const wordErrBox = document.getElementById("wordErrBox");
-const uncodedBox = document.getElementById("uncodedBox");
-const ShannonBox = document.getElementById("ShannonBox");
-
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
-enExtFieldBox.addEventListener("change", (e) => {
-    polyButton.disabled = !e.target.checked;
+UI.extFieldBox.addEventListener("change", (e) => {
+    UI.polyButton.disabled = !e.target.checked;
 });
 
 function updatePolynomialCheckBoxes(selected) {
     if (selected === "deg") {
-        degBox.checked = true;
-        vecBox.checked = false;
+        UI.polyDegBox.checked = true;
+        UI.polyVecBox.checked = false;
 
-        degInput.disabled = false;
-        vecInput.disabled = true;
+        UI.polyDeg.disabled = false;
+        UI.polyVec.disabled = true;
     } 
     else if (selected === "vec") {
-        vecBox.checked = true;
-        degBox.checked = false;
-
-        vecInput.disabled = false;
-        degInput.disabled = true;
+        UI.polyDegBox.checked = false;
+        UI.polyVecBox.checked = true;
+        
+        UI.polyDeg.disabled = true;
+        UI.polyVec.disabled = false;  
     }
     else {
-        degBox.checked = false;
-        vecBox.checked = false;
+        UI.polyDegBox.checked = false;
+        UI.polyVecBox.checked = false;
 
-        degInput.disabled = true;
-        vecInput.disabled = true;
+        UI.polyDeg.disabled = true;
+        UI.polyVec.disabled = true;
     }
 }
 
 // click handlers
-degBox.addEventListener("change", () => {
-    updatePolynomialCheckBoxes(degBox.checked ? "deg" : "none");
+UI.polyDegBox.addEventListener("change", () => {
+    updatePolynomialCheckBoxes(UI.polyDegBox.checked ? "deg" : "none");
 });
 
-vecBox.addEventListener("change", () => {
-    updatePolynomialCheckBoxes(vecBox.checked ? "vec" : "none");
+UI.polyVecBox.addEventListener("change", () => {
+    updatePolynomialCheckBoxes(UI.polyVecBox.checked ? "vec" : "none");
 });
 /* ----------------- End of Polynomial Vector/ Degree for Extended Field --------------- */
 
 /* --------------------- Channel Coding with Parameters Selection ---------------------- */
-select.addEventListener("change", function () {
+UI.code.addEventListener("change", function () {
     const value = this.value;
 
     /* Hide all code sections */
-    Object.values(codeSections).forEach(sec => sec.style.display = "none");
-    sharedSection.style.display = "none";
+    Object.values(UI.codeSections).forEach(sec => sec.style.display = "none");
+    UI.sharedSection.style.display = "none";
 
     if (!value) return;
 
     // Show selected section
-    if (codeSections[value]) {
-        codeSections[value].style.display = "block";
+    if (UI.codeSections[value]) {
+        UI.codeSections[value].style.display = "block";
     }
     /* Show shared fields */
-    sharedSection.style.display = "block";
+    UI.sharedSection.style.display = "block";
 });
 /* ------------------- End of Channel Coding with Parameters Selection ----------------- */
 
 /* -------------------------- Showing Option for Golay Code ---------------------------- */
 function updateConstraintsForGolayCode() {
-    const fieldVal = parseInt(fieldInput.value, 10);
-
+    const fieldVal = parseInt(UI.field.value);
     const isBinaryOrTernary = (fieldVal === 2 || fieldVal === 3);
-    const isExtFieldDisabled = (enExtFieldBox.checked === false);
+    const isExtFieldDisabled = (UI.extFieldBox.checked === false);
     const enableGolay = isBinaryOrTernary && isExtFieldDisabled;
 
     // Golay Code Visibility
-    const golayOption = [...select.options].find(opt => opt.value === "golay");
+    const golayOption = [...UI.code.options].find(opt => opt.value === "Gol");
     golayOption.disabled = !enableGolay;
 }
-fieldInput.addEventListener("change", updateConstraintsForGolayCode);
-enExtFieldBox.addEventListener("change", updateConstraintsForGolayCode);
+UI.field.addEventListener("change", updateConstraintsForGolayCode);
+UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 /* ----------------------- End of Showing Option for Golay Code ------------------------ */
-
-/* ----------------------- Showing Option for Type of Running -------------------------- */
-function updateConstraintsForRunType() {
-    if (decInput.value === "") return;
-
-    const decVal = parseInt(decInput.value, 10);
-
-    // RunType - Calc ("0") Visibility
-    const calcOption = [...typeInput.options].find(opt => opt.value === "0");
-    calcOption.disabled = (decVal != DecType.BD_DECODING);
-}
-decInput.addEventListener("change", updateConstraintsForRunType);
-/* -------------------- End of Showing Option for Type of Running ---------------------- */
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {
     return {
-        MLdec:      MLDecBox.checked,
-        BDdec:      BDDecBox.checked,
-        bitErr:     bitErrBox.checked,
-        wordErr:    wordErrBox.checked,
-        uncoded:    uncodedBox.checked,
-        Shannon:    ShannonBox.checked
+        MLdec:      UI.MLDecBox.checked,
+        BDdec:      UI.BDDecBox.checked,
+        bitErr:     UI.bitErrBox.checked,
+        wordErr:    UI.wordErrBox.checked,
+        uncoded:    UI.uncodedBox.checked,
+        Shannon:    UI.ShannonBox.checked
     };
 }
 function updatePlottingCheckBoxes(selected) {
     switch (selected) {
         case "uncoded-en":
-            uncodedBox.disabled = false;
+            UI.uncodedBox.disabled = false;
             break;
         case "uncoded-dis":
-            uncodedBox.disabled = true;
+            UI.uncodedBox.disabled = true;
             break;
         case "Shannon-en":
-            ShannonBox.disabled = false;
+            UI.ShannonBox.disabled = false;
             break;
         case "Shannon-dis":
-            ShannonBox.disabled = true;
+            UI.ShannonBox.disabled = true;
             break;
         default:
             break;
     }
 }
 
-MLDecBox.addEventListener("change", () => {
+UI.MLDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });
-BDDecBox.addEventListener("change", () => {
+UI.BDDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });
-bitErrBox.addEventListener("change", () => {
+UI.bitErrBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
     /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
-    updatePlottingCheckBoxes(bitErrBox.checked ? "uncoded-en" : "uncoded-dis");
+    updatePlottingCheckBoxes(UI.bitErrBox.checked ? "uncoded-en" : "uncoded-dis");
 });
-wordErrBox.addEventListener("change", () => {
+UI.wordErrBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
     /* Shannon Limit is only applicable  when Word-Error is selected */
-    updatePlottingCheckBoxes(wordErrBox.checked ? "Shannon-en" : "Shannon-dis");
+    updatePlottingCheckBoxes(UI.wordErrBox.checked ? "Shannon-en" : "Shannon-dis");
 });
-uncodedBox.addEventListener("change", () => {
+UI.uncodedBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });
-ShannonBox.addEventListener("change", () => {
+UI.ShannonBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });
