@@ -106,7 +106,7 @@ export function getWasmData(Module, Code) {
             name: dataNew.wordErr.name,
             value: dataNew.wordErr.value,
             color: dataNew.wordErr.color,
-            lineType: dataNew.bitErr.lineType
+            lineType: dataNew.wordErr.lineType
         },
         codeLen: dataNew.codeLen,
         codeDim: dataNew.codeDim,
