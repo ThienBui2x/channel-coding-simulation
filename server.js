@@ -80,16 +80,12 @@ app.get("/wasm", (req, res) => {
     let buildCfg = {
         field_Id: fieldVal
     } 
-    if (polyVec === "0") { // Trigger full binding
-        console.log("Request Full bind");
-        buildCfg["full_binding"] = 1;      
-        // Exceptional Handling for Golay Code (only with 'pure' F2 and F3)
-        if (fieldVal === 2 || fieldVal === 3) {
-            buildCfg["golay_binding"] = 1;
-        }
-
-    } else {    // Trigger app binding - with extend field
-        console.log("Request App bind");
+    if (polyVec === "0") {
+        /* Include also Polynominal Calculation */
+        console.log("Request Binding with Base Fields");
+        buildCfg["extend_field"] = 0;      
+    } else { 
+        console.log("Request Biding with Extended Fields");
         buildCfg["extend_field"] = 1;
         buildCfg["poly_Vec"] = toCppArray(polyVec) ;
     }

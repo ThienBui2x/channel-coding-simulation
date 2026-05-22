@@ -19,6 +19,7 @@ CXXFLAGS = \
 INCLUDES = \
   -I/home/thienbui/Desktop/wa_ws/cecco \
   -I$(ROOT) \
+  -I$(ROOT)/codes \
   -I$(ROOT)/cecco-golay-code \
   -I$(ROOT)/cecco-hamming-code \
   -I$(ROOT)/cecco-repetition-code
@@ -26,8 +27,8 @@ INCLUDES = \
 # Defined Macros for preprocessing - controlled by server!
 # For local test only
 DEFINES = \
-  -DEXTEND_FIELD=0	\
-  -DFIELD_ID=3		\
+  -DEXTEND_FIELD=1	\
+  -DFIELD_ID=2		\
   -DPOLY_VEC=std::array{1,1,1}
 
 # Flags
@@ -62,6 +63,8 @@ $(OUT_JS): $(SRC)
 # If not defined OUT_DIR, all data in output/ will be deleted
 clean-wasm:
 	rm -rf $(OUT_DIR)
+clean-codes:
+	rm -f codes/*.out
 
 clean-golay-code:
 	rm -f cecco-golay-code/*.out

@@ -20,6 +20,21 @@ using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
 using F = Fp<FIELD_ID>;
 #endif
 
+struct SimConfig {
+    int errorBitsGoal;
+    int maxTotalBits;
+};
+
+struct CodeConfig {
+    string type;
+    int param;
+    int decodingType;
+    /* bool isSimulation 
+     * 'true' -> run simulation with SimConfig
+     * 'false -> run calculated closed-form formular or Bhattacharya Bound
+     */
+    bool isSimulation;
+};
 
 template<typename T>
 struct Perr {

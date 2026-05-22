@@ -18,6 +18,4 @@ output/
 
 # All test .cpp files
 test_func.cpp
-cecco-golay-code/*.cpp
-cecco-hamming-code/*.cpp
-cecco-repetition-code/*.cpp
+codes/*.cpp
