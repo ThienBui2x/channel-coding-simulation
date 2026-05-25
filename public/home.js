@@ -10,21 +10,26 @@ mySimRequest.onmessage = (e) => {
     const msg = e.data;
     if(!msg.success) {
         UI.errOut.textContent = msg.errorMsg;
+        UI.polyButton.disabled = false;
+        UI.runButton.disabled = false;
         return;
     } else {
         switch (msg.type) {
             case "POLY_VEC_CALC":
                 UI.polyVec.value = msg.polyVec;
                 UI.polyOut.textContent = "Done ✔";
+                UI.polyButton.disabled = false;
                 break;
             case "POLY_DEG_CALC":
                 UI.polyDeg.value = msg.polyDec;
                 UI.polyOut.textContent = "Done ✔";
+                UI.polyButton.disabled = false;
                 break;
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
                 plotSelectedData(dataNew, updateCacheData());
                 UI.runOut.textContent = "Done ✔";
+                UI.runButton.disabled = false;
                 break;
         }
     } 
@@ -43,12 +48,15 @@ window.addEventListener("load", () => {
     let Module;    
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
-        
+
         /* Assertion input parameters */
         if (!isPrime(parseInt(UI.field.value))) {
             UI.polyOut.textContent = "Please Select Prime Field Number!";
             return;
         }
+        /* Avoid multiple Runs */
+        UI.polyButton.disabled = true;
+
         Config.code.fieldVal = parseInt(UI.field.value);
         Config.poly.deg = parseInt(UI.polyDeg.value);
         Config.poly.vec = UI.polyVec.value;
@@ -87,13 +95,10 @@ window.addEventListener("load", () => {
                 UI.runOut.textContent = "Calculation type is now only for Binary field!";
                 return;
             }
-        }
-        const dataCache = isCacheAvailable();
-        if (dataCache) {
-            plotSelectedData(dataCache, updateCacheData());
-            UI.runOut.textContent = "Done ✔";
-            return;
-        }          
+        } 
+        /* Avoid multiple Runs */
+        UI.runButton.disabled = true;
+
         const fieldVal = parseInt(UI.field.value);
         const polyDeg = parseInt(UI.polyDeg.value);
         const polyVec = UI.polyVec.value;
@@ -117,7 +122,15 @@ window.addEventListener("load", () => {
         }
 
         UI.runOut.textContent = "Plotting ...";
-  
+
+        const dataCache = isCacheAvailable();
+        if (dataCache) {
+            plotSelectedData(dataCache, updateCacheData());
+            UI.runButton.disabled = false;
+            UI.runOut.textContent = "Done ✔";
+            return;
+        }     
+
         mySimRequest.postMessage({
             type: "RUN_EVENT",
             isExtended: isExtended, 

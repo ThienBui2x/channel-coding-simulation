@@ -39,6 +39,8 @@ EM_FLAGS = \
   -s EXPORT_NAME="createModule" \
   -s NO_DISABLE_EXCEPTION_CATCHING \
   -s ASSERTIONS=2 \
+  -s ALLOW_MEMORY_GROWTH=1 \
+  -s INITIAL_MEMORY=64MB \
   -lembind \
   $(INCLUDES) \
   -s ENVIRONMENT=web,worker \
