@@ -27,6 +27,7 @@ export const UI = {
     },
     decode : document.getElementById("decoding-select"),
     typeRunning : document.getElementById("type-select"),
+    cacheData : document.getElementById('data-select'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
     exportButton : document.getElementById("export-btn"),
@@ -53,7 +54,8 @@ export const Type = {
     running: {
         "sim"   : 1,
         "calc"  : 0 
-    }
+    },
+    errors : ["bitErr", "wordErr"]
 }
 
 export const Config = {
@@ -67,6 +69,10 @@ export const Config = {
         paramVal: 3,
         decType: Type.decoding["ML_dec"],
         isSim: Type.running["sim"]
+    },
+    poly: {
+        deg: 2,
+        vec: "(1,1,1)"
     },
     EbNO: {
         min :   -2.0,

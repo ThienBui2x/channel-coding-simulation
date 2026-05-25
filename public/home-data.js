@@ -1,8 +1,75 @@
-import { dataCache } from './home-config.js'
+import { UI, Type, Config, dataCache } from './home-config.js'
 import { getPlotData } from './home-plot.js'
+import { getCodeColor } from './home-plot.js'
 
-export function updateCacheData() {
-    const dataCacheSelect = document.getElementById('data-select');
+let colorIndex = 1;     /* Global Color Index Counter */
+
+export function isCacheAvailable () {
+    /* Check the data availablity */ 
+    const key = getUniqueKey();
+    if (dataCache[key]) {
+        console.log("Using webpage cached data");
+        return dataCache[key];
+    }
+    return null;
+}
+
+export function getDataNew (res) {
+    const key = getUniqueKey();
+    const newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.typeRunning.value})`;
+
+    let dataNew = {
+        bitErr: {
+            name: "Bit-Err",
+            value: 0.0,
+            color: "",
+            lineType: "solid"
+        },
+        wordErr: {
+            name: "Word-Err",
+            value: 0.0,
+            color: "",
+            lineType: "dash"
+        },
+        codeLen: 0,
+        codeDim: 0,
+        decType: UI.decode.value
+    };
+
+    dataNew.bitErr.name = `Bit-Error ${newName}`;
+    dataNew.bitErr.value = res.bitErr;
+    /* Bhattacharyya Bound as wordErr in Binary field - ML Decoding */
+    if (Config.code.fieldVal === 2 && Config.code.decType === 0 && Boolean(Config.code.isSim) === false) {     
+        dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+    }
+    else dataNew.wordErr.name = `Word-Error ${newName}`;
+    dataNew.wordErr.value = res.wordErr;
+    dataNew.codeLen = res.codeLen;
+    dataNew.codeDim = res.codeDim;
+
+    /* Assign color for each dataset */
+    dataNew.bitErr.color = getCodeColor(colorIndex++);
+    dataNew.wordErr.color = getCodeColor(colorIndex++);
+
+    /* Store in dataCache */ 
+    dataCache[key] = structuredClone(dataNew);
+
+    return dataNew;    
+}
+
+function getUniqueKey() {
+    /* Construct unique key for each run */
+    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}>`;  
+    let key_infix = ``;
+    if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    const key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
+    const key = `${key_prefix} ${key_infix} ${key_posfix}`;
+    
+    return key;
+}
+
+export function updateCacheData () {
+    const dataCacheSelect = UI.cacheData;
     // Select Keys before the Dropdown rebuilds 
     const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     // rebuild dropdown from cache
@@ -20,7 +87,7 @@ export function updateCacheData() {
 }
 
 export function exportCacheDataToCSV() {
-    const dataCacheSelect = document.getElementById('data-select');
+    const dataCacheSelect = UI.cacheData;
     const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     const datasets = getSelectedCacheData(dataCacheKeys);
     const csvHandler = buildCSV(datasets);
@@ -30,11 +97,10 @@ export function exportCacheDataToCSV() {
 
 function getSelectedCacheData (dataCacheKeys) {
     const datasets = [];
-    // Add selected cached Data to traces (if available)
-    const ERR_KEYS = ["bitErr", "wordErr"];
+    /* Add selected cached Data to traces (if available) */
     if(dataCacheKeys.length != 0) {
         dataCacheKeys.forEach(key => {
-            for (const errKey of ERR_KEYS) {
+            for (const errKey of Type.errors) {
                 const p_err = dataCache[key][errKey];
 
                 if (p_err.value == null) return 0;
@@ -73,7 +139,7 @@ function buildCSV(datasets) {
 }
 
 export function exportCacheDataToPGF() {
-    const dataCacheSelect = document.getElementById('data-select');
+    const dataCacheSelect = UI.cacheData;
     const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     const datasets = getSelectedCacheData(dataCacheKeys);
     const texHandler = buildPgfTex(datasets);  

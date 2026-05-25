@@ -1,4 +1,4 @@
-import { Config, dataCache, currTrace } from './home-config.js'
+import { Type, Config, dataCache, currTrace } from './home-config.js'
 
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
@@ -23,8 +23,9 @@ export function updateCurrPlot(status) {
         t.visible = (status.wordErr === true) ? status.Shannon : false;
     }); 
     
-    // The '...' indicate a flat array [trace, trace, trace, trace]
-    // Otherwise, we receive with [ [trace, trace], [trace, trace] ]
+    /* The '...' indicate a flat array [trace, trace, trace, trace]
+     * Otherwise, we receive with [ [trace, trace], [trace, trace] ] 
+     */
     const traces = [
         ...currTrace.uncodedBitErr.traces,
         ...currTrace.ML_dec.bitErr.traces,
@@ -58,9 +59,8 @@ export function plotSelectedData(dataNew, dataCacheKeys) {
 function addToTraces(dataBase) {
     const traces = [];
 
-    /* Add Bit-Error and Word-Error */
-    const ERR_KEYS = ["bitErr", "wordErr"];
-    for (const errKey of ERR_KEYS) {
+    /* Add Bit-Error and Word-Error Curve */
+    for (const errKey of Type.errors) {
         const p_err = dataBase[errKey]; 
 
         if (p_err.value == null) continue;
@@ -70,11 +70,10 @@ function addToTraces(dataBase) {
         traces.push(trace);
 
         /* Overwrite the current Traces */
-        // currTrace[errKey].traces.push(trace);
         currTrace[dataBase.decType][errKey].traces.push(trace);
     }
 
-    // Add Shannon-Limit
+    /* Add Shannon-Limit Curve */
     const color = dataBase.wordErr.color;
     const {x, y} = getShannonLimit(dataBase);
     const trace = addPlotData(x, y, "", color, 'dashdot');
@@ -86,33 +85,30 @@ function addToTraces(dataBase) {
 
 function clearCurrTraces() {
     for (const key in currTrace) {
-        // currTrace[errKey].traces = [];
         const node = currTrace[key];
 
         for (const subKey in node) {
             if (node[subKey]?.traces) {
                 node[subKey].traces = [];
-            }
-            else {
+            } else {
                 currTrace[key].traces = [];
             }
         }
     }
 }
 
-export function getPlotData(p_err) {
+export function getPlotData(PerrArr) {
     const y = [];
     
-    // Extract valid y values
-    for (let i = 0; i < p_err.size(); i++) {
-        const v = p_err.get(i);
-        if (v === 0) break;
-        y.push(v);
+    /* Extract valid y values */
+    for (const perr of PerrArr) {
+        if (perr === 0) break;
+        y.push(perr);
     }
 
     const numPoints = y.length;
 
-    // Construct x-axis
+    /* Construct x-axis */
     const x = [];
     const step = (Config.EbNO.max - Config.EbNO.min) / Config.EbNO.steps;
 

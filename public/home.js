@@ -1,8 +1,42 @@
 import { UI, Type, Config } from './home-config.js'
-import { loadWasm, getWasmData } from './wasm-service.js'
 import { plotSelectedData } from './home-plot.js'
-import { updateCacheData, exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
-import { isPrime, polyVecToDeg } from './home-utils.js'
+import { isCacheAvailable, getDataNew, updateCacheData } from './home-data.js'
+import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
+import { isPrime } from './home-utils.js'
+
+const mySimRequest = new Worker("wasm-service.js", { type: "module" });
+
+mySimRequest.onmessage = (e) => {
+    const msg = e.data;
+    if(!msg.success) {
+        UI.errOut.textContent = msg.errorMsg;
+        return;
+    } else {
+        switch (msg.type) {
+            case "POLY_VEC_CALC":
+                UI.polyVec.value = msg.polyVec;
+                UI.polyOut.textContent = "Done ✔";
+                break;
+            case "POLY_DEG_CALC":
+                UI.polyDeg.value = msg.polyDec;
+                UI.polyOut.textContent = "Done ✔";
+                break;
+            case "RUN_EVENT":
+                const dataNew = getDataNew (msg.wasmData);
+                plotSelectedData(dataNew, updateCacheData());
+                UI.runOut.textContent = "Done ✔";
+                break;
+        }
+    } 
+};
+mySimRequest.onerror = (e) => {
+    console.error("Worker error event:");
+    console.error("message:", e.message);
+    console.error("filename:", e.filename);
+    console.error("lineno:", e.lineno);
+    console.error("colno:", e.colno);
+    console.error("error object:", e.error);
+};
 
 /* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
 window.addEventListener("load", () => {
@@ -15,25 +49,18 @@ window.addEventListener("load", () => {
             UI.polyOut.textContent = "Please Select Prime Field Number!";
             return;
         }
+        Config.code.fieldVal = parseInt(UI.field.value);
+        Config.poly.deg = parseInt(UI.polyDeg.value);
+        Config.poly.vec = UI.polyVec.value;
+        
         UI.polyOut.textContent = "Calculating...";
-        try {
-            if (UI.polyDegBox.checked === true) {
-                Module = await loadWasm(parseInt(UI.field.value), 1);   // Fixed polyDeg = 1
-                UI.polyVec.value = Module.get_irr_poly_coe(parseInt(UI.polyDeg.value));
-            }
-            /* Directly convert to polyDeg without loading Wasm module */
-            if (UI.polyVecBox.checked === true) {
-                UI.polyDeg.value = polyVecToDeg(UI.polyVec.value);
-            }
-            UI.polyOut.textContent = "Done ✔";
-        } catch (e) {
-            /* portion of error msg */
-            const shortMsg = (e.message || "")
-                .split("\n")
-                .slice(0, 5)
-                .join("\n");
-            UI.errOut.textContent = shortMsg;
-        }
+
+        mySimRequest.postMessage({
+            type: "POLY_CALC_EVENT",
+            isPolyDegBoxChecked : UI.polyDegBox.checked,
+            isPolyVecDecChecked : UI.polyVecBox.checked,
+            Config: Config
+        });
     });
 
     UI.runButton.addEventListener("click", async () => {        
@@ -64,6 +91,7 @@ window.addEventListener("load", () => {
         const fieldVal = parseInt(UI.field.value);
         const polyDeg = parseInt(UI.polyDeg.value);
         const polyVec = UI.polyVec.value;
+        const isExtended = UI.extFieldBox.checked ;
 
         Config.sim.goalVal = parseInt(UI.goal.value);
         Config.sim.maxVal = parseInt(UI.max.value);
@@ -71,35 +99,29 @@ window.addEventListener("load", () => {
         Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
         Config.code.decType = Type.decoding[UI.decode.value];
         Config.code.isSim = Type.running[UI.typeRunning.value];
-         
-        try {
-            /* 
-             * Assume the input Polynomal data is correct 
-             * Inpropriated data will trigger error msg from library 
-             */
-            UI.runOut.textContent = "Plotting ...";
-            if (UI.extFieldBox.checked  === true) {
-                /* Field now is extended */
-                UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
-                Config.code.fieldVal = fieldVal ** polyDeg;    
-                Module = await loadWasm(fieldVal, polyDeg, polyVec);  
-            } else {
-                UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
-                Config.code.fieldVal = fieldVal;
-                Module = await loadWasm(fieldVal, 1);  
-            }
-            /* "calledRun" - Internal Emscripten state flag, used to avoid double initialization */
-            console.log(Object.keys(Module));
-            const dataNew = getWasmData(Module);
-            const dataCacheKeys = updateCacheData();
-            plotSelectedData(dataNew, dataCacheKeys);
-
-            UI.runOut.textContent = "Done ✔";
-
-        } catch (e) {
-            /* full error msg */
-            UI.errOut.textContent = e.message;
+        Config.poly.deg = polyDeg;
+        Config.poly.vec = polyVec;
+        if (isExtended === true) {
+            /* Field now is extended */
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+            Config.code.fieldVal = fieldVal ** polyDeg;    
+        } else {
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+            Config.code.fieldVal = fieldVal;
         }
+
+        UI.runOut.textContent = "Plotting ...";
+        const dataCache = isCacheAvailable();
+        if (dataCache) {
+            plotSelectedData(dataCache, updateCacheData());
+            UI.runOut.textContent = "Done ✔";
+            return;
+        }    
+        mySimRequest.postMessage({
+            type: "RUN_EVENT",
+            isExtended: isExtended, 
+            Config:     Config
+        });
     });
 
     UI.exportButton.addEventListener("click", () => {

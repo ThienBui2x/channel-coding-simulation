@@ -41,7 +41,7 @@ EM_FLAGS = \
   -s ASSERTIONS=2 \
   -lembind \
   $(INCLUDES) \
-  -s ENVIRONMENT=web \
+  -s ENVIRONMENT=web,worker \
   ${DEFINES}
 
 ###################### EMSCRIPTEN BUILD RULE ######################
