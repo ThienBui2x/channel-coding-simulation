@@ -88,6 +88,12 @@ window.addEventListener("load", () => {
                 return;
             }
         }
+        const dataCache = isCacheAvailable();
+        if (dataCache) {
+            plotSelectedData(dataCache, updateCacheData());
+            UI.runOut.textContent = "Done ✔";
+            return;
+        }          
         const fieldVal = parseInt(UI.field.value);
         const polyDeg = parseInt(UI.polyDeg.value);
         const polyVec = UI.polyVec.value;
@@ -111,12 +117,7 @@ window.addEventListener("load", () => {
         }
 
         UI.runOut.textContent = "Plotting ...";
-        const dataCache = isCacheAvailable();
-        if (dataCache) {
-            plotSelectedData(dataCache, updateCacheData());
-            UI.runOut.textContent = "Done ✔";
-            return;
-        }    
+  
         mySimRequest.postMessage({
             type: "RUN_EVENT",
             isExtended: isExtended, 

@@ -83,12 +83,13 @@ onmessage = async (e) => {
 /* "async" - enable 'await' usage inside 
  *  => The function returns a Promise, not a specific data type
 */
-export async function loadWasm(fieldVal, polyDeg, polyVec = "0") {
+export async function loadWasm(extFieldVal, polyDeg, polyVec = "0") {
     const urlReqPrefix = `${SERVER}/wasm?`;
-    const fortmatPolyVec = toUnderscore(polyVec)
+    const fieldVal = extFieldVal ** (1/polyDeg);
+    console.log("Base fieldVal is: ", fieldVal);
+    const fortmatPolyVec = toUnderscore(polyVec);
     const urlReqStr = `${urlReqPrefix}fieldVal=${fieldVal}&polyDeg=${polyDeg}&polyVec=${fortmatPolyVec}`;
-    const extFieldVal = fieldVal ** polyDeg;
-
+    
     /* Locate the matching 'wasm-files' (a.k.a 'output') directory */
     const base = `${SERVER}/wasm-files/finiteField_${extFieldVal}/polyVector_${fortmatPolyVec}/`;
 
