@@ -19,16 +19,12 @@ const PORT = 3000;
 // =====================================================
 const ROOT = __dirname;
 
-/* C++ source file (used for WASM compilation later) */
-const SRC = path.join(ROOT, "app_bind.cpp");
-
 /* Output directory for compiled WASM modules */
 const OUT_BASE = path.join(ROOT, "output");
 
 /* FOR DEBUGGING via Server-Terminal */
 console.log("=== SERVER DEBUG INFO ===");
 console.log("ROOT:", __dirname);
-console.log("SRC:", SRC);
 console.log("OUT_BASE:", OUT_BASE);
 console.log("Current working dir:", process.cwd());
 console.log("=========================");
@@ -58,85 +54,26 @@ app.get("/", (req, res) => {
 // =====================================================
 // 📦 6. STATIC SERVER FOR COMPILED WASM FILES
 // =====================================================
-app.use("/wasm-files", express.static(path.join(ROOT, "output")));
+app.use("/output", express.static(path.join(ROOT, "output")));
 
 // =====================================================
 // ⚙️ 7. API ENDPOINT (WASM COMPILATION LOGIC)
 // =====================================================
-app.get("/wasm", (req, res) => {
-    // -----------------------------------------
-    // 📦 Query requesting parameters
-    // -----------------------------------------
-    const fieldVal = parseInt(req.query.fieldVal, 10);   
-    const polyDeg = parseInt(req.query.polyDeg, 10);
-    const polyVec = req.query.polyVec;
-    const extFieldVal = fieldVal ** polyDeg; // Calculate the ExtFieldVal
-
-    console.log("Our incoming PolyVec is: ", polyVec);
-
-    // -----------------------------------------
-    // 📦 Construct Clean Build Config Object
-    // -----------------------------------------
-    let buildCfg = {
-        field_Id: fieldVal
-    } 
-    if (polyVec === "0") {
-        /* Include also Polynominal Calculation */
-        console.log("Request Binding with Base Fields");
-        buildCfg["extend_field"] = 0;      
-    } else { 
-        console.log("Request Biding with Extended Fields");
-        buildCfg["extend_field"] = 1;
-        buildCfg["poly_Vec"] = toCppArray(polyVec) ;
-    }
-    const defines = toMakeDefines(buildCfg);
-
-    console.log("DEFINEs are: ", defines);
-
-    // -----------------------------------------
-    // 💾 Determine the target output directory
-    // -----------------------------------------
-    const key = `finiteField_${extFieldVal}`;
-    const subKey = `polyVector_${polyVec}`;
-    const outDir = path.join(OUT_BASE, key, subKey);
-    const jsPath = path.join(outDir, "module.js");
-
-    // -----------------------------------------
-    // 💾 CACHE CHECK
-    // -----------------------------------------
-    if (fs.existsSync(jsPath)) {
-    console.log(`Cache available for FIELD_ID=${extFieldVal} with POLY_VEC=${polyVec}`);
-    return res.sendFile(jsPath);
-    }
-
-    // -----------------------------------------
-    // 🛠️ COMPILATION STEP (EMCC)
-    // -----------------------------------------
-    fs.mkdirSync(outDir, { recursive: true });
+app.get("/job", (req, res) => {
+    const rx = getRequestData (req);
 
     try {
-    console.log(`Compiling for FIELD_ID=${extFieldVal} with POLY_VEC=${polyVec}`);
+        const outDir = getOutDir("wasm", rx);
+        const jsPath = emccCompilation(outDir, rx);
 
-    execSync(
-        `make SRC="${SRC}" ROOT="${ROOT}" OUT_DIR="${outDir}" DEFINES="${defines}"`,
-        { encoding: "utf-8", stdio: "pipe" }
-    );
-
-    console.log(`Done Compiling for FIELD_ID=${extFieldVal} with POLY_VEC=${polyVec}`);
-    return res.sendFile(jsPath);
-
-    } catch (e) {
-    const errorOutput = e.stdout?.toString() || "";
-    const errorStderr = e.stderr?.toString() || "";
-    console.error("Compile failed:");
-
-    // 👉 send useful part back to frontend
-    return res.status(500).json({
-        message: "Compilation failed",
-        error: errorStderr.slice(-3000) // truncate safely
-    });
+        return res.sendFile(jsPath);
+    } catch (err) {
+        return res.status(500).json({
+            message: "Compilation failed",
+            error: err.message
+        });        
     }
-});
+});    
 
 // =====================================================
 // 🚀 8. START SERVER
@@ -156,6 +93,76 @@ app.use((req, res, next) => {
 // =====================================================
 // 📦 10. ADD-ONs FUNCTIONs
 // =====================================================
+function getRequestData(req) {
+    let rx = {
+        fieldVal    : parseInt(req.query.fieldVal, 10),
+        polyDeg     : parseInt(req.query.polyDeg, 10),
+        polyVec     : req.query.polyVec,
+        extFieldVal : 2
+    };
+    rx.extFieldVal = rx.fieldVal ** rx.polyDeg;
+    console.log("Our incoming PolyVec is: ", rx.polyVec);   
+    return rx;
+}
+
+function getOutDir (type, rx) {
+    const key = `finiteField_${rx.extFieldVal}`;
+    const subKey = `polyVector_${rx.polyVec}`;
+    const outDir = path.join(OUT_BASE, type, key, subKey);
+    return outDir;
+}
+
+function emccCompilation (outDir, rx) {
+    const jsPath = path.join(outDir, "module.js");
+
+    if (fs.existsSync(jsPath)) {
+        console.log(`Cache available for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`);
+        return jsPath;
+    }
+
+    fs.mkdirSync(outDir, { recursive: true });
+
+    try {
+        console.log(`Compiling for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`);
+
+        const src = path.join(ROOT, "app_bind.cpp");
+        console.log("SRC:", src);
+        const defines = getBuildDefines(rx);
+
+        execSync(
+            `make SRC="${src}" ROOT="${ROOT}" OUT_DIR="${outDir}" DEFINES="${defines}"`,
+            { encoding: "utf-8", stdio: "pipe" }
+        );
+
+        console.log(`Done Compiling for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`);
+        return jsPath;
+
+    } catch (e) {
+        const errorStderr = e.stderr?.toString() || "";
+        console.error("Compile failed:", errorStderr);
+        
+        throw new Error (errorStderr.slice(-3000));
+    }    
+}
+
+function getBuildDefines(rx) {
+    let buildCfg = {
+        field_Id: rx.fieldVal
+    }; 
+    if (rx.polyVec === "0") {
+        /* Include also Polynominal Calculation */
+        console.log("Request Binding with Base Fields");
+        buildCfg["extend_field"] = 0;      
+    } else { 
+        console.log("Request Biding with Extended Fields");
+        buildCfg["extend_field"] = 1;
+        buildCfg["poly_Vec"] = toCppArray(rx.polyVec) ;
+    }
+    const defines = toMakeDefines(buildCfg);
+    console.log("DEFINEs are: ", defines);  
+    return defines; 
+}
+
 /* Convert to standard array for Polynomial Vector */
 function toCppArray(vecStr) {
     const nums = vecStr

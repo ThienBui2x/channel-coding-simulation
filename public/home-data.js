@@ -59,7 +59,7 @@ export function getDataNew (res) {
 
 function getUniqueKey() {
     /* Construct unique key for each run */
-    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}>`;  
+    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
     let key_infix = ``;
     if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
     const key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
