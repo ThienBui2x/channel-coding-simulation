@@ -3,8 +3,12 @@
 // 👉 DO NOT MODIFY (standard Node.js + Express setup)
 // =====================================================
 const express = require("express");
+const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+
+const { Queue, Worker } = require("bullmq");
+const IORedis = require("ioredis");
 
 // =====================================================
 // 🚀 2. APP INITIALIZATION
@@ -12,6 +16,16 @@ const path = require("path");
 // =====================================================
 const app = express();
 const PORT = 3000;
+
+const connection = new IORedis({
+    host: "127.0.0.1",
+    port: 6379,
+    maxRetriesPerRequest: null      /* Required by BullMQ */
+});
+
+const wasmQueue = new Queue("wasm-compile", {
+    connection
+});
 
 // =====================================================
 // 📁 3. PATH CONFIGURATION
@@ -38,6 +52,33 @@ app.use((req, res, next) => {
 });
 
 // =====================================================
+// ⚙️ 4. WORKER LOGIC
+// =====================================================
+const worker = new Worker(
+    "wasm-compile",
+    async job => {
+        const { rx } = job.data;
+        const jsPath = await emccCompilation(rx);
+        return {
+            success: true,
+            jsPath
+        };
+    },
+    {
+        connection,
+        concurrency: 4       // controls parallel jobs
+    }
+);
+worker.on("completed", job => {
+    console.log(`JOB ${job.id} COMPLETED`);
+});
+
+worker.on("failed", (job, err) => {
+    console.error(`JOB ${job.id} FAILED`);
+    console.error(err.message);
+});
+
+// =====================================================
 // 🌐 5. STATIC FILE SERVER (FRONTEND)
 // 👉 IMPORTANT: THIS ENABLES UI.HTML / INDEX.HTML
 // =====================================================
@@ -61,18 +102,59 @@ app.use("/output", express.static(path.join(ROOT, "output")));
 app.get("/job", async (req, res) => {
     const rx = getRequestData (req);
 
-    try {
-        const outDir = getOutDir("wasm", rx);
-        const jsPath = await emccCompilation(outDir, rx);
+    // try {
+    //     const jsPath = await emccCompilation(rx);
 
-        return res.sendFile(jsPath);
+    //     return res.sendFile(jsPath);
+    // } catch (err) {
+    //     return res.status(500).json({
+    //         message: `Compilation failed ${err.message}`
+    //     });        
+    // }
+
+    try {
+        /* prevents duplicate builds */
+        const jobKey = `${rx.fieldVal}-${rx.polyVec}`;
+        const job = await wasmQueue.add(
+            "compile",
+            { rx },
+            {
+                jobId: jobKey,
+                removeOnComplete: false,
+                removeOnFail: false
+            }
+        );
+        return res.json({
+            jobId: job.id
+        });
+
     } catch (err) {
         return res.status(500).json({
-            message: `Compilation failed ${err.message}`
-        });        
-    }
+            message: err.message
+        });
+    }    
 });    
 
+app.get("/job/:id", async (req, res) => {
+    const job = await wasmQueue.getJob(req.params.id);
+
+    if (!job) {
+        return res.status(404).json({
+            message: "Job not found"
+        });
+    }
+
+    const state = await job.getState();
+
+    if (state !== "completed") {
+
+        return res.json({
+            state
+        });
+    }
+
+    return res.sendFile(job.returnvalue.jsPath);
+});
 // =====================================================
 // 🚀 8. START SERVER
 // =====================================================
@@ -128,7 +210,8 @@ function getBuildDefines(rx) {
     return defines; 
 }
 
-async function emccCompilation (outDir, rx) {
+async function emccCompilation (rx) {
+    const outDir = getOutDir("wasm", rx);
     const jsPath = path.join(outDir, "module.js");
 
     if (fs.existsSync(jsPath)) {
@@ -162,15 +245,19 @@ async function emccCompilation (outDir, rx) {
 
 function runCommand(command, args) {
     return new Promise((resolve, reject) => {
-        const { spawn } = require("child_process");
         const options = {stdio: ["ignore", "pipe", "pipe"]};
         const proc = spawn(command, args, options);
 
         let stdout = "";
         let stderr = "";
 
-        proc.stdout.on("data", (d) => stdout += d);
-        proc.stderr.on("data", (d) => stderr += d);
+        proc.stdout.on("data", data => {
+            stdout += data.toString();
+        });
+
+        proc.stderr.on("data", data => {
+            stderr += data.toString();
+        });
 
         proc.on("close", (code) => {
             if (code === 0) {

@@ -90,12 +90,36 @@ export async function loadWasm(extFieldVal, polyDeg, polyVec = "0") {
     const fortmatPolyVec = toUnderscore(polyVec);
     const urlReqStr = `${urlReqPrefix}fieldVal=${fieldVal}&polyDeg=${polyDeg}&polyVec=${fortmatPolyVec}`;
     
+    /* 1st Fetch to create Job from server */
+    const reqJob = await fetch(urlReqStr);
+    const resJob = await reqJob.json();
+    const jobId = resJob.jobId;
+    
+    /* 2nd Fetch to poll Job's results from server */
+    let res;
+    while (true) {
+        res = await fetch(`${SERVER}/job/${jobId}`);
+        const contentType = res.headers.get("content-type") || "";
+        /* compilation finished -> got JS file */
+        if (contentType.includes("javascript")) {
+            break;
+        }
+        /* otherwise job state JSON */
+        const stateData = await res.json();
+        // console.log("Job state:", stateData.state);
+
+        /* Job failure capture */
+        if (stateData.state === "failed") {
+            throw new Error("Compilation failed" || stateData.error);
+        }
+        /* wait 1 second before polling again */
+        await new Promise(r => setTimeout(r, 1000));
+    }
+
     /* Locate the matching 'output' (a.k.a 'output') directory */
     const base = `${SERVER}/output/wasm/finiteField_${extFieldVal}/polyVector_${fortmatPolyVec}/`;
 
-    /* Fetch loader with forwarded error messages */
-    const res = await fetch(urlReqStr);
-
+    /* HTTP failure capture */
     if (!res.ok) {
         const errData = await res.json(); 
         /* Error is thrown to outer try..catch */
