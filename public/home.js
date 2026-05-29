@@ -4,7 +4,7 @@ import { isCacheAvailable, getDataNew, updateCacheData } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
-const mySimRequest = new Worker("wasm-service.js", { type: "module" });
+const mySimRequest = new Worker("home-services.js", { type: "module" });
 
 mySimRequest.onmessage = (e) => {
     const msg = e.data;
@@ -23,13 +23,18 @@ mySimRequest.onmessage = (e) => {
             case "POLY_DEG_CALC":
                 UI.polyDeg.value = msg.polyDec;
                 UI.polyOut.textContent = "Done ✔";
-                UI.polyButton.disabled = false;
+                UI.polyButton.disabled = false;                
                 break;
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
                 plotSelectedData(dataNew, updateCacheData());
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
+                break;
+            case "SCHEDULE_EVENT":
+                console.log("Scheduled with JobId: ", msg.jobId);
+                UI.runOut.textContent = "Scheduled ✔";
+                UI.runButton.disabled = false;             
                 break;
         }
     } 
@@ -129,13 +134,8 @@ window.addEventListener("load", () => {
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";
             return;
-        }     
-
-        mySimRequest.postMessage({
-            type: "RUN_EVENT",
-            isExtended: isExtended, 
-            Config:     Config
-        });
+        }    
+        openModal(isExtended, Config);
     });
 
     UI.exportButton.addEventListener("click", () => {
@@ -168,3 +168,39 @@ window.addEventListener("load", () => {
     });
 });
 
+function openModal(isExtended, Config) {
+    const modal = document.getElementById("runModal");
+    const emailInput = document.getElementById("emailInput");
+
+    modal.classList.remove("hidden");
+
+    document.getElementById("waitBtn").onclick = () => {
+        modal.classList.add("hidden");
+
+        mySimRequest.postMessage({
+            type: "RUN_EVENT",
+            isExtended: isExtended,
+            Config: Config
+        });
+    };
+
+    document.getElementById("scheduleBtn").onclick = () => {
+        const email = emailInput.value;
+
+        modal.classList.add("hidden");
+
+        mySimRequest.postMessage({
+            type: "SCHEDULE_EVENT",
+            isExtended: isExtended,
+            Config: Config,
+            email: email
+        });
+    };
+
+    document.getElementById("closeModalBtn").onclick = () => {
+        UI.runButton.disabled = false;
+        UI.runOut.textContent = "Ready";        
+
+        modal.classList.add("hidden");
+    };
+}
