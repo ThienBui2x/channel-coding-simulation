@@ -4,16 +4,17 @@ const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev";
 
 onmessage = async (e) => {
     const msg = e.data;
-    const fieldVal = msg.Config.code.fieldVal;
-    const polyDeg = msg.Config.poly.deg;
-    const polyVec = msg.Config.poly.vec; 
+    // const fieldVal = msg.Config.code.fieldVal;
+    // const polyDeg = msg.Config.poly.deg;
+    // const polyVec = msg.Config.poly.vec; 
     let Module;  
     try {
         switch (msg.type) {
             case "POLY_CALC_EVENT":
                 if (msg.isPolyDegBoxChecked === true) {
-                    Module = await loadWasm(fieldVal, 1); 
-                    const polyVec = Module.get_irr_poly_coe(polyDeg);
+                    /* Always run with non-extend mode */
+                    Module = await loadWasm(false, msg.Config); 
+                    const polyVec = Module.get_irr_poly_coe(msg.Config.poly.deg);
                     postMessage ({
                         type: "POLY_VEC_CALC",
                         success: true,
@@ -22,22 +23,17 @@ onmessage = async (e) => {
                 }
                 if (msg.isPolyVecDecChecked === true) {
                     /* Directly convert to polyDeg without loading Wasm module */
-                    const polyDec = polyVecToDeg(polyVec);
+                    const polyDeg = polyVecToDeg(msg.Config.poly.vec);
                     postMessage ({
                         type: "POLY_DEG_CALC",
                         success: true,
-                        polyDec
+                        polyDeg
                     }); 
                 }
                 break;
 
             case "RUN_EVENT":
-                if (msg.isExtended === true) {
-                    /* Field now is extended */  
-                    Module = await loadWasm(fieldVal, polyDeg, polyVec);  
-                } else {
-                    Module = await loadWasm(fieldVal, 1);  
-                }
+                Module = await loadWasm(msg.isExtended, msg.Config);  
                 /* "calledRun" - Internal Emscripten state flag, 
                  * used to avoid double initialization 
                  */
@@ -69,7 +65,16 @@ onmessage = async (e) => {
                     success: true,
                     wasmData
                 });  
-                break;          
+                break;  
+                
+            case "SCHEDULE_EVENT":
+                const jobId = await scheduleNative (msg.isExtended, msg.Config, msg.email);
+                postMessage ({
+                    type: "SCHEDULE_EVENT",
+                    success: true,
+                    jobId
+                });  
+                break;
         }
     } catch (err) {
         /* full error msg */
@@ -80,16 +85,17 @@ onmessage = async (e) => {
     }    
 };
 
-/* "async" - enable 'await' usage inside 
- *  => The function returns a Promise, not a specific data type
-*/
-export async function loadWasm(extFieldVal, polyDeg, polyVec = "0") {
-    const urlReqPrefix = `${SERVER}/job?`;
-    const fieldVal = extFieldVal ** (1/polyDeg);
-    console.log("Base fieldVal is: ", fieldVal);
-    const fortmatPolyVec = toUnderscore(polyVec);
-    const urlReqStr = `${urlReqPrefix}fieldVal=${fieldVal}&polyDeg=${polyDeg}&polyVec=${fortmatPolyVec}`;
-    
+async function loadWasm(isExtended, Config) {    
+    const urlReqPrefix = `${SERVER}/wasm?`;
+
+    let urlReqStr = `${urlReqPrefix}fieldVal=${Config.code.fieldVal}&polyDeg=${1}&polyVec=${"0"}`;
+    let fortmatPolyVec = toUnderscore("0");
+    if (isExtended === true) {
+        const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
+        fortmatPolyVec = toUnderscore(Config.poly.vec);
+        urlReqStr = `${urlReqPrefix}fieldVal=${baseFieldVal}&polyDeg=${Config.poly.deg}&polyVec=${fortmatPolyVec}`;
+    }
+   
     /* 1st Fetch to create Job from server */
     const reqJob = await fetch(urlReqStr);
     const resJob = await reqJob.json();
@@ -98,7 +104,7 @@ export async function loadWasm(extFieldVal, polyDeg, polyVec = "0") {
     /* 2nd Fetch to poll Job's results from server */
     let res;
     while (true) {
-        res = await fetch(`${SERVER}/job/${jobId}`);
+        res = await fetch(`${SERVER}/wasm/${jobId}`);
         const contentType = res.headers.get("content-type") || "";
         /* compilation finished -> got JS file */
         if (contentType.includes("javascript")) {
@@ -106,7 +112,7 @@ export async function loadWasm(extFieldVal, polyDeg, polyVec = "0") {
         }
         /* otherwise job state JSON */
         const stateData = await res.json();
-        // console.log("Job state:", stateData.state);
+        console.log("Job state:", stateData.state);
 
         /* Job failure capture */
         if (stateData.state === "failed") {
@@ -117,7 +123,7 @@ export async function loadWasm(extFieldVal, polyDeg, polyVec = "0") {
     }
 
     /* Locate the matching 'output' (a.k.a 'output') directory */
-    const base = `${SERVER}/output/wasm/finiteField_${extFieldVal}/polyVector_${fortmatPolyVec}/`;
+    const base = `${SERVER}/output/wasm/finiteField_${Config.code.fieldVal}/polyVector_${fortmatPolyVec}/`;
 
     /* HTTP failure capture */
     if (!res.ok) {
@@ -141,4 +147,48 @@ export async function loadWasm(extFieldVal, polyDeg, polyVec = "0") {
         }
     });
     return Module;
+}
+
+async function scheduleNative (isExtended, Config, email) {
+    const urlReqStr = `${SERVER}/native?`;
+    const simCfg = {
+        errorBitsGoal : Number(Config.sim.goalVal),
+        maxTotalBits : Number(Config.sim.maxVal)
+    };
+    const codeCfg = {
+        type : String(Config.code.type),
+        param: Number(Config.code.paramVal),
+        decType : Number(Config.code.decType),
+        isSim : Boolean(Config.code.isSim)
+    }; 
+    if (isExtended === false) {
+        Config.poly.deg = 1;
+        Config.poly.vec = "0";
+    }
+    const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
+    const fortmatPolyVec = toUnderscore(Config.poly.vec);
+    const req = {
+        fieldVal: baseFieldVal,
+        polyDeg: Config.poly.deg,
+        polyVec: fortmatPolyVec,
+        extFieldVal : Config.code.fieldVal,
+        simCfg: simCfg,
+        codeCfg: codeCfg,
+        email: email
+    }
+    /* 1st Fetch -> Create Job */
+    /* Header indicates JSON fortmat is requested */
+    const reqJob = await fetch (
+        urlReqStr, 
+        {
+            method: "POST",
+            headers: {"content-type": "application/json"},
+            body: JSON.stringify(req)
+        }
+    );
+    if (!reqJob.ok) {
+        throw new Error(`Native job creation failed: HTTP ${reqJob.status}`);
+    }
+    const resJob = await reqJob.json();
+    return resJob.jobId;
 }
