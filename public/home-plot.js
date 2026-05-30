@@ -70,7 +70,8 @@ function addToTraces(dataBase) {
         traces.push(trace);
 
         /* Overwrite the current Traces */
-        currTrace[dataBase.decType][errKey].traces.push(trace);
+        const subKey = `${dataBase.decType}_${dataBase.simType}`;
+        currTrace[subKey][errKey].traces.push(trace);
     }
 
     /* Add Shannon-Limit Curve */

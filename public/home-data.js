@@ -16,7 +16,7 @@ export function isCacheAvailable () {
 
 export function getDataNew (res) {
     const key = getUniqueKey();
-    const newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.typeRunning.value})`;
+    const newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value}_${UI.type.value} (${UI.typeRunning.value})`;
 
     let dataNew = {
         bitErr: {
@@ -33,6 +33,7 @@ export function getDataNew (res) {
         },
         codeLen: 0,
         codeDim: 0,
+        simType: UI.type.value,
         decType: UI.decode.value
     };
 
@@ -62,7 +63,7 @@ function getUniqueKey() {
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}>`;  
     let key_infix = ``;
     if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
-    const key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
+    const key_posfix = `(${UI.decode.value}_${UI.type.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
     const key = `${key_prefix} ${key_infix} ${key_posfix}`;
     
     return key;

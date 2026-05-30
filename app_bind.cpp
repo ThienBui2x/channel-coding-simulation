@@ -18,6 +18,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
     emscripten::value_object<CodeConfig>("CodeConfig")
         .field("type",          &CodeConfig::type)
         .field("param",         &CodeConfig::param)
+        .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
         .field("isSim",         &CodeConfig::isSimulation);
     emscripten::value_object<Perr<double>>("PerrDouble")

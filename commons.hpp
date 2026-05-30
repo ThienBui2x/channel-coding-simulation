@@ -28,6 +28,7 @@ struct SimConfig {
 struct CodeConfig {
     string type;
     int param;
+    int simType;
     int decodingType;
     /* bool isSimulation 
      * 'true' -> run simulation with SimConfig
@@ -42,6 +43,11 @@ struct Perr {
     size_t k;
     std::vector<T> bitErr;
     std::vector<T> wordErr;
+};
+
+enum SimType {
+    HARD = 0,
+    SOFT = 1
 };
 
 enum DecType {

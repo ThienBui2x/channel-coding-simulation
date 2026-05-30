@@ -50,6 +50,7 @@ onmessage = async (e) => {
                 const codeCfg = {
                     type : String(msg.Config.code.type),
                     param: Number(msg.Config.code.paramVal),
+                    simType: Number(msg.Config.code.simType),
                     decType : Number(msg.Config.code.decType),
                     isSim : Boolean(msg.Config.code.isSim)
                 };   

@@ -85,6 +85,12 @@ window.addEventListener("load", () => {
             UI.runOut.textContent = "Please Select Prime Field Number!";
             return;
         }
+        if (UI.type.value === "soft") {
+            if (parseInt(UI.field.value) !== 2 || UI.extFieldBox.checked === true) {
+                UI.runOut.textContent = "Soft decoding is ONLY available for Binary Field";
+                return;
+            }
+        }
         if (UI.decode.value === "") {
             UI.runOut.textContent = "Please Select Decoding Type!";
             return;
@@ -101,6 +107,7 @@ window.addEventListener("load", () => {
         Config.sim.maxVal = parseInt(UI.max.value);
         Config.code.type = UI.code.value;
         Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+        Config.code.simType = Type.types[UI.type.value];
         Config.code.decType = Type.decoding[UI.decode.value];
         Config.code.isSim = Type.running[UI.typeRunning.value];
         Config.poly.deg = polyDeg;

@@ -74,6 +74,22 @@ UI.field.addEventListener("change", updateConstraintsForGolayCode);
 UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 /* ----------------------- End of Showing Option for Golay Code ------------------------ */
 
+/* --------------------------- Showing Option for Decoding ----------------------------- */
+function updateDecodingOptions() {
+    const BD_DecOption = UI.decode.querySelector('option[value="BD_dec"]');
+    if (UI.type.value === "soft") {
+        BD_DecOption.disabled = true;
+        /* In case BD_Dec is currently selected */
+        if (UI.decode.value === "BD_dec") {
+            UI.decode.value = "";
+        }
+    } else {
+        BD_DecOption.disabled = false;
+    }
+}
+UI.type.addEventListener("change", updateDecodingOptions);
+/* ----------------------- End of Showing Option for Decoding -------------------------- */
+
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {
     return {

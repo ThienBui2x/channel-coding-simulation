@@ -25,6 +25,7 @@ export const UI = {
         Ham : document.getElementById("code-param"),
         Gol : 0
     },
+    type : document.getElementById("type-select"),
     decode : document.getElementById("decoding-select"),
     typeRunning : document.getElementById("run-select"),
     cacheData : document.getElementById('data-select'),
@@ -47,6 +48,10 @@ export const UI = {
 }
 
 export const Type = {
+    types: {
+        "hard": 0,
+        "soft": 1
+    },
     decoding: {
         "VI_dec": 0,
         "BD_dec": 1
@@ -67,6 +72,7 @@ export const Config = {
         type: "Rep",
         fieldVal: 2,
         paramVal: 3,
+        simType: Type.types["hard"],
         decType: Type.decoding["VI_dec"],
         isSim: Type.running["sim"]
     },
@@ -86,7 +92,7 @@ export const dataCache = {};
 
 export const currTrace = {
     // Key should be matched with errKey in database
-    VI_dec: {
+    VI_dec_hard: {
         bitErr: {             
             traces: []
         },
@@ -94,7 +100,15 @@ export const currTrace = {
             traces: []
         } 
     },
-    BD_dec: {
+    VI_dec_soft: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        } 
+    },
+    BD_dec_hard: {
         bitErr: {             
             traces: []
         },

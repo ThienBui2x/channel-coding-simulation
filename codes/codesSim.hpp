@@ -67,18 +67,35 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 auto r = channel(c);  
                 Vector <F> c_hat;
                 
-                switch (codeCfg.decodingType) {
-                    case VI_DECODING: {
-                        c_hat = code->dec_Viterbi(r);
-                        break;
-                    }
-                    case BD_DECODING: {
-                        c_hat = code->dec_BD(r);
-                        break;
-                    }
-                    default:
-                        break;
+                if (codeCfg.simType == HARD) {
+                    switch (codeCfg.decodingType) {
+                        case VI_DECODING: {
+                            c_hat = code->dec_Viterbi(r);
+                            break;
+                        }
+                        case BD_DECODING: {
+                            c_hat = code->dec_BD(r);
+                            break;
+                        }
+                        default:
+                            break;
+                    }                    
                 }
+                else {  /* simType == SOFT */
+                    /* For Binary case only */
+                    BI_AWGN channel_bin(i);
+                    auto r_bin = channel_bin(c);
+                    auto LLRs = LLRCalculator(channel_bin)(r_bin);                    
+                    switch (codeCfg.decodingType) {
+                        case VI_DECODING: {
+                            c_hat = code->dec_Viterbi_soft(LLRs);
+                            break;
+                        }
+                        default:
+                            break;
+                    }                    
+                }
+
                 auto u_hat = code->encinv(c_hat); 
 
                 /* Evaluation bit-error */
