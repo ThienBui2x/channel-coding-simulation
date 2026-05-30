@@ -2,8 +2,8 @@ import { Type, Config, dataCache, currTrace } from './home-config.js'
 
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
-    currTrace.ML_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.MLdec && status.bitErr);
+    currTrace.VI_dec.bitErr.traces.forEach(t => {
+        t.visible = (status.VIdec && status.bitErr);
     }); 
     currTrace.BD_dec.bitErr.traces.forEach(t => {
         t.visible = (status.BDdec && status.bitErr);
@@ -12,11 +12,11 @@ export function updateCurrPlot(status) {
     currTrace.uncodedBitErr.traces.forEach(t => {
         t.visible = (status.bitErr === true) ? status.uncoded : false;
     });  
-    currTrace.ML_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.MLdec && status.wordErr);
+    currTrace.VI_dec.wordErr.traces.forEach(t => {
+        t.visible = (status.VIdec && status.wordErr);
     }); 
     currTrace.BD_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.BDdec && status.wordErr);
+        t.visible = (status.VIdec && status.wordErr);
     }); 
     /* Shannon Limit is only applicable  when Word-Error is selected */
     currTrace.ShannonLimit.traces.forEach(t => {
@@ -28,9 +28,9 @@ export function updateCurrPlot(status) {
      */
     const traces = [
         ...currTrace.uncodedBitErr.traces,
-        ...currTrace.ML_dec.bitErr.traces,
+        ...currTrace.VI_dec.bitErr.traces,
         ...currTrace.BD_dec.bitErr.traces,
-        ...currTrace.ML_dec.wordErr.traces,
+        ...currTrace.VI_dec.wordErr.traces,
         ...currTrace.BD_dec.wordErr.traces,
         ...currTrace.ShannonLimit.traces
     ];

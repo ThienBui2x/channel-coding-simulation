@@ -36,7 +36,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
         if (codeCfg.isSimulation == false) {
             switch (codeCfg.decodingType) {
                 /* Calculate Bhattacharyya Bound (stored in word-error)*/
-                case ML_DECODING: {
+                case VI_DECODING: {
                     auto gamma = channel.get_Bhattacharyya_param();
                     errorArr.wordErr.push_back(code->Bhattacharyya_bound(gamma)); 
                     break;
@@ -68,8 +68,8 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 Vector <F> c_hat;
                 
                 switch (codeCfg.decodingType) {
-                    case ML_DECODING: {
-                        c_hat = code->dec_ML(r);
+                    case VI_DECODING: {
+                        c_hat = code->dec_Viterbi(r);
                         break;
                     }
                     case BD_DECODING: {

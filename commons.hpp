@@ -45,7 +45,7 @@ struct Perr {
 };
 
 enum DecType {
-    ML_DECODING = 0,
+    VI_DECODING = 0,
     BD_DECODING
 };
 

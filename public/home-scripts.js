@@ -77,7 +77,7 @@ UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {
     return {
-        MLdec:      UI.MLDecBox.checked,
+        VIdec:      UI.VIDecBox.checked,
         BDdec:      UI.BDDecBox.checked,
         bitErr:     UI.bitErrBox.checked,
         wordErr:    UI.wordErrBox.checked,
@@ -104,7 +104,7 @@ function updatePlottingCheckBoxes(selected) {
     }
 }
 
-UI.MLDecBox.addEventListener("change", () => {
+UI.VIDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });

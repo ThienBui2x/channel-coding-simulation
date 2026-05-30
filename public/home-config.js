@@ -26,7 +26,7 @@ export const UI = {
         Gol : 0
     },
     decode : document.getElementById("decoding-select"),
-    typeRunning : document.getElementById("type-select"),
+    typeRunning : document.getElementById("run-select"),
     cacheData : document.getElementById('data-select'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
@@ -38,7 +38,7 @@ export const UI = {
     fileOut : document.getElementById("file-output"),
     errOut : document.getElementById("error-output"),
 
-    MLDecBox : document.getElementById("MLDecBox"),
+    VIDecBox : document.getElementById("VIDecBox"),
     BDDecBox : document.getElementById("BDDecBox"),
     bitErrBox : document.getElementById("bitErrBox"),
     wordErrBox : document.getElementById("wordErrBox"),
@@ -48,7 +48,7 @@ export const UI = {
 
 export const Type = {
     decoding: {
-        "ML_dec": 0,
+        "VI_dec": 0,
         "BD_dec": 1
     },
     running: {
@@ -67,7 +67,7 @@ export const Config = {
         type: "Rep",
         fieldVal: 2,
         paramVal: 3,
-        decType: Type.decoding["ML_dec"],
+        decType: Type.decoding["VI_dec"],
         isSim: Type.running["sim"]
     },
     poly: {
@@ -86,7 +86,7 @@ export const dataCache = {};
 
 export const currTrace = {
     // Key should be matched with errKey in database
-    ML_dec: {
+    VI_dec: {
         bitErr: {             
             traces: []
         },
