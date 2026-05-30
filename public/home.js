@@ -89,13 +89,6 @@ window.addEventListener("load", () => {
             UI.runOut.textContent = "Please Select Decoding Type!";
             return;
         }
-        if (UI.typeRunning.value === "calc")  {
-            /* Calc type for only F2 */
-            if (UI.extFieldBox.checked === true || UI.field.value != 2) {
-                UI.runOut.textContent = "Calculation type is now only for Binary field!";
-                return;
-            }
-        } 
         /* Avoid multiple Runs */
         UI.runButton.disabled = true;
 

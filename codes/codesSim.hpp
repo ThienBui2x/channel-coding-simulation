@@ -30,15 +30,14 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
         /* Eb per msg bit (Eb constituent) - in dB */
         double EbNOdB = (double)(EbNOdB_MIN + i*(EbNOdB_MAX-EbNOdB_MIN)/EBNOdB_STEP); 
         AWGN awgn (EbNOdB, 0.0, 2.0);
-        auto pe = awgn.get_pe();      
+        auto pe = awgn.get_pe();     
+        SDMC<F> channel(pe);   
         
         if (codeCfg.isSimulation == false) {
             switch (codeCfg.decodingType) {
                 /* Calculate Bhattacharyya Bound (stored in word-error)*/
                 case ML_DECODING: {
-                    /* The Bhattacharyya bound is now only available for Binary field */
-                    BI_AWGN bi_awgn (EbNOdB);   
-                    auto gamma = bi_awgn.get_Bhattacharyya_param();
+                    auto gamma = channel.get_Bhattacharyya_param();
                     errorArr.wordErr.push_back(code->Bhattacharyya_bound(gamma)); 
                     break;
                 }
@@ -56,8 +55,6 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
             int totalBits = 0;
             int errorWords = 0;
             int totalWords = 0;
-
-            SDMC<F> channel(pe);  
 
             while (errorBits < sim.errorBitsGoal) {
                 if (totalBits >= sim.maxTotalBits) {

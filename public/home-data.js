@@ -38,8 +38,8 @@ export function getDataNew (res) {
 
     dataNew.bitErr.name = `Bit-Error ${newName}`;
     dataNew.bitErr.value = res.bitErr;
-    /* Bhattacharyya Bound as wordErr in Binary field - ML Decoding */
-    if (Config.code.fieldVal === 2 && Config.code.decType === 0 && Boolean(Config.code.isSim) === false) {     
+    /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
+    if (Config.code.decType === Type.decoding.ML_dec && Boolean(Config.code.isSim) === false) {     
         dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
     }
     else dataNew.wordErr.name = `Word-Error ${newName}`;
