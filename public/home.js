@@ -90,6 +90,10 @@ window.addEventListener("load", () => {
                 UI.runOut.textContent = "Soft decoding is ONLY available for Binary Field";
                 return;
             }
+        } 
+        else if (UI.type.value === "") {
+            UI.runOut.textContent = "Please Select Simulation Type!";
+            return;            
         }
         if (UI.decode.value === "") {
             UI.runOut.textContent = "Please Select Decoding Type!";

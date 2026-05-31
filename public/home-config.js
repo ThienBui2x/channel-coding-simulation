@@ -41,6 +41,7 @@ export const UI = {
 
     VIDecBox : document.getElementById("VIDecBox"),
     BDDecBox : document.getElementById("BDDecBox"),
+    BCJRDecBox : document.getElementById("BCJRDecBox"),
     bitErrBox : document.getElementById("bitErrBox"),
     wordErrBox : document.getElementById("wordErrBox"),
     uncodedBox : document.getElementById("uncodedBox"),
@@ -54,7 +55,8 @@ export const Type = {
     },
     decoding: {
         "VI_dec": 0,
-        "BD_dec": 1
+        "BD_dec": 1,
+        "BCJR_dec": 2
     },
     running: {
         "sim"   : 1,
@@ -92,7 +94,7 @@ export const dataCache = {};
 
 export const currTrace = {
     // Key should be matched with errKey in database
-    VI_dec_hard: {
+    VI_dec: {
         bitErr: {             
             traces: []
         },
@@ -100,22 +102,22 @@ export const currTrace = {
             traces: []
         } 
     },
-    VI_dec_soft: {
+    BD_dec: {
         bitErr: {             
             traces: []
         },
         wordErr: {
             traces: []
         } 
-    },
-    BD_dec_hard: {
+    }, 
+    BCJR_dec: {
         bitErr: {             
             traces: []
         },
         wordErr: {
             traces: []
-        } 
-    },    
+        }         
+    },   
     uncodedBitErr: {    // Only for bitErr
         traces: []
     },  

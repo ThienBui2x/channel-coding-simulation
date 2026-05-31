@@ -52,7 +52,8 @@ enum SimType {
 
 enum DecType {
     VI_DECODING = 0,
-    BD_DECODING
+    BD_DECODING,
+    BCJR_DECODING
 };
 
 #endif

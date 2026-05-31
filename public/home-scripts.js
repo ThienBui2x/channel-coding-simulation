@@ -76,29 +76,67 @@ UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 
 /* --------------------------- Showing Option for Decoding ----------------------------- */
 function updateDecodingOptions() {
-    const BD_DecOption = UI.decode.querySelector('option[value="BD_dec"]');
-    if (UI.type.value === "soft") {
-        BD_DecOption.disabled = true;
-        /* In case BD_Dec is currently selected */
-        if (UI.decode.value === "BD_dec") {
-            UI.decode.value = "";
-        }
-    } else {
-        BD_DecOption.disabled = false;
+    const decodeOptions = {
+        VI_dec : UI.decode.querySelector('option[value="VI_dec"]'),
+        BD_dec : UI.decode.querySelector('option[value="BD_dec"]'),
+        BCJR_dec : UI.decode.querySelector('option[value="BCJR_dec"]')
+    };  
+    if (UI.type.value === "hard") {
+        decodeOptions["VI_dec"].disabled = false;
+        decodeOptions["BD_dec"].disabled = false;
+        decodeOptions["BCJR_dec"].disabled = true;        
     }
+    else if (UI.type.value === "soft") {
+        decodeOptions["VI_dec"].disabled = false;
+        decodeOptions["BD_dec"].disabled = false;
+        decodeOptions["BCJR_dec"].disabled = false;  
+    } else {
+        decodeOptions["VI_dec"].disabled = true;
+        decodeOptions["BD_dec"].disabled = true;
+        decodeOptions["BCJR_dec"].disabled = true;           
+    }
+    if (UI.typeRunning.value === "calc") {
+        decodeOptions["VI_dec"].disabled = false;
+        decodeOptions["BD_dec"].disabled = false;
+        decodeOptions["BCJR_dec"].disabled = true;
+
+        UI.type.value = "";
+        UI.type.disabled = true;
+    } 
+    else {
+        if (UI.type.value === "") {
+            decodeOptions["VI_dec"].disabled = true;
+            decodeOptions["BD_dec"].disabled = true;
+            decodeOptions["BCJR_dec"].disabled = true; 
+        } else {
+            decodeOptions["VI_dec"].disabled = false;
+            decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
+            decodeOptions["BCJR_dec"].disabled = (UI.type.value === "hard");
+        }
+        UI.type.disabled = false;
+    }
+    /* Reset decoding selection if currently disabled */
+    for (const key in decodeOptions) {
+        if (decodeOptions[key].disabled && UI.decode.value === key) {
+            decodeSelect.value = "";
+        }
+    }    
 }
 UI.type.addEventListener("change", updateDecodingOptions);
+UI.decode.addEventListener("change", updateDecodingOptions);
+UI.typeRunning.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {
     return {
-        VIdec:      UI.VIDecBox.checked,
-        BDdec:      UI.BDDecBox.checked,
-        bitErr:     UI.bitErrBox.checked,
-        wordErr:    UI.wordErrBox.checked,
-        uncoded:    UI.uncodedBox.checked,
-        Shannon:    UI.ShannonBox.checked
+        VIdec   :   UI.VIDecBox.checked,
+        BDdec   :   UI.BDDecBox.checked,
+        BCJRdec :   UI.BCJRDecBox.checked,
+        bitErr  :   UI.bitErrBox.checked,
+        wordErr :   UI.wordErrBox.checked,
+        uncoded :   UI.uncodedBox.checked,
+        Shannon :   UI.ShannonBox.checked
     };
 }
 function updatePlottingCheckBoxes(selected) {
@@ -125,6 +163,10 @@ UI.VIDecBox.addEventListener("change", () => {
     updateCurrPlot(status);
 });
 UI.BDDecBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+});
+UI.BCJRDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });

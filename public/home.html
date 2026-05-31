@@ -105,14 +105,16 @@
                     <div id="shared-fields" style="display:none;">
                         <label class="form-label">Types:</label>
                         <select id="type-select" class="form-input" style="width: auto;">
+                            <option value="">----</option>
                             <option value="hard">Hard</option>
                             <option value="soft">Soft</option>
                         </select>
                         <label class="form-label">Decoding:</label>
                         <select id="decoding-select" class="form-input" style="width: auto;">
-                            <option value="">--Select Dec--</option>
-                            <option value="VI_dec">VI Decoding</option>
-                            <option value="BD_dec">BD Decoding</option>
+                            <option value="">-- Select Dec --</option>
+                            <option value="VI_dec" disabled>VI Decoding</option>
+                            <option value="BD_dec" disabled>BD Decoding</option>
+                            <option value="BCJR_dec" disabled>BCJR Decoding</option>
                         </select>
                         <label class="form-label"
                                 line1="Simulation: Acquire data points from simulation"
@@ -169,7 +171,7 @@
                         </div>
                     </div>
                     <div class="form-col-group">
-                            <div class="form-group">
+                        <div class="form-group">
                             <input type="checkbox" id="BDDecBox" checked>
                             <label class="form-label" style="font-size: 16px;">BD Decoding</label>
                         </div>
@@ -180,6 +182,12 @@
                         <div class="form-group">
                             <input type="checkbox" id="ShannonBox" checked>
                             <label class="form-label" style="font-size: 16px;">Shannon Limit</label>  
+                        </div>
+                    </div>
+                    <div class="form-col-group">
+                        <div class="form-group">
+                            <input type="checkbox" id="BCJRDecBox" checked>
+                            <label class="form-label" style="font-size: 16px;">BCJR Decoding</label>
                         </div>
                     </div>
                 </div>

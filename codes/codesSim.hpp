@@ -65,7 +65,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 auto u = Vector <F>(errorArr.k).randomize();
                 auto c = code->enc(u);
                 auto r = channel(c);  
-                Vector <F> c_hat;
+                Vector <F> c_hat, u_hat;
                 
                 if (codeCfg.simType == HARD) {
                     switch (codeCfg.decodingType) {
@@ -79,9 +79,9 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                         }
                         default:
                             break;
-                    }                    
-                }
-                else {  /* simType == SOFT */
+                    } 
+                    u_hat = code->encinv(c_hat);                    
+                } else {  /* simType == SOFT */
                     /* For Binary case only */
                     BI_AWGN channel_bin(i);
                     auto r_bin = channel_bin(c);
@@ -89,15 +89,17 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                     switch (codeCfg.decodingType) {
                         case VI_DECODING: {
                             c_hat = code->dec_Viterbi_soft(LLRs);
+                            u_hat = code->encinv(c_hat); 
                             break;
+                        }
+                        case BCJR_DECODING: {
+                            c_hat = code->dec_BCJR(LLRs);
+                            u_hat = c_hat.get_subvector(0, errorArr.k); 
                         }
                         default:
                             break;
                     }                    
                 }
-
-                auto u_hat = code->encinv(c_hat); 
-
                 /* Evaluation bit-error */
                 auto u_diff = u - u_hat; 
                 errorBits += u_diff.wH(); 
