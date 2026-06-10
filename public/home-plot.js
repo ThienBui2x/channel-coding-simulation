@@ -136,7 +136,7 @@ function addPlotData(x, y, name, color, lineType) {
         name: name || "",
         line: {
             color: color,
-            dash: lineType,     // 'solid', 'dash', 'dot', 'longdash' ...
+            dash: lineType,     // 'solid', 'dash', 'dashdot', 'longdash' ...
             width: 2
         },
         showlegend: !!name

@@ -62,6 +62,12 @@ export const Type = {
         "sim"   : 1,
         "calc"  : 0 
     },
+    lineStyle: {
+        solid   : '',  // PGFPlot default is solid
+        dash    : 'dashed',
+        dashdot : 'dash dot',
+        longdash: 'densely dashed'
+    },
     errors : ["bitErr", "wordErr"]
 }
 

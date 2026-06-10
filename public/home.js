@@ -1,7 +1,7 @@
 import { UI, Type, Config } from './home-config.js'
 import { plotSelectedData } from './home-plot.js'
 import { isCacheAvailable, getDataNew, updateCacheData } from './home-data.js'
-import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
+import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
 const mySimRequest = new Worker("wasm-service.js", { type: "module" });
@@ -142,10 +142,8 @@ window.addEventListener("load", () => {
         });
     });
 
-    UI.exportButton.addEventListener("click", () => {
+    UI.exportButton.addEventListener("click", async () => {
         const fileName = UI.fileName.value;
-        let fileHandler;
-        let fileHandlerTypeFormat = "";
 
         UI.fileOut.textContent = "";
         /* Assertion for name file */
@@ -154,21 +152,22 @@ window.addEventListener("load", () => {
         }
 
         if (fileName.endsWith(".csv")) {
-            fileHandler = exportCacheDataToCSV();
-            fileHandlerTypeFormat = "text/csv";
-        } else if (fileName.endsWith(".tex")) {
-            fileHandler = exportCacheDataToPGF();
-            fileHandlerTypeFormat = "text/x-tex";
+            const csvPlot = exportCacheDataToCSV();
+
+            const blob = new Blob([csvPlot], { type: "text/csv" }); 
+
+            downloadBlob(blob, fileName);
+        }  
+        if (fileName.endsWith(".tex")) {
+            const { graph, layout } = exportCacheDataToPGF();
+
+            const zip = new JSZip();
+            zip.file("graph.tex", graph);
+            zip.file("pgf_layout.tex", layout);
+            const zipBlob = await zip.generateAsync({ type: "blob" });
+
+            downloadBlob(zipBlob, fileName.replace(".tex", ".zip"));
         }
-        const blob = new Blob([fileHandler], { type: fileHandlerTypeFormat });    
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
     });
 });
 

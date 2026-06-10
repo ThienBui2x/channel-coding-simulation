@@ -101,9 +101,9 @@ export function exportCacheDataToCSV() {
     const dataCacheSelect = UI.cacheData;
     const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     const datasets = getSelectedCacheData(dataCacheKeys);
-    const csvHandler = buildCSV(datasets);
+    const csvHandle = buildCSV(datasets);
 
-    return csvHandler;
+    return csvHandle;
 }
 
 function getSelectedCacheData (dataCacheKeys) {
@@ -117,7 +117,9 @@ function getSelectedCacheData (dataCacheKeys) {
                 if (p_err.value == null) return 0;
 
                 const {x, y} = getPlotData(p_err.value);
-                datasets.push({ name: p_err.name, x, y });
+                datasets.push({ name: p_err.name, 
+                                style: p_err.lineType,  
+                                x, y });
             }
         });        
     }
@@ -153,22 +155,46 @@ export function exportCacheDataToPGF() {
     const dataCacheSelect = UI.cacheData;
     const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     const datasets = getSelectedCacheData(dataCacheKeys);
-    const texHandler = buildPgfTex(datasets);  
+    const plotHandle = buildPgfPlot(datasets);  
+    const layoutHandle = buildPgfLayout();
 
-    return texHandler;
+    return {
+        graph: buildPgfPlot(datasets),
+        layout: buildPgfLayout()
+    };
 }
 
-function buildPgfTex(datasets) {
+function buildPgfLayout() {
+    return `
+\\begin{axis}[
+    xlabel={$E_b/N_0$ (dB)},
+    ylabel={BER},
+    ymode=log,
+    grid=major,
+    legend pos=north west,
+    width=12cm,
+    height=8cm
+]
+`;
+}
 
-    const plots = datasets.map(ds => {
+function buildPgfPlot(datasets) {
 
+    const plots = datasets.map((ds, index) => {
         const coordinates = ds.x
             .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
             .join('\n');
+        const lineStyle = Type.lineStyle[ds.style];
+        const options = [
+            `color=${getPgfColor(index)}`,
+            lineStyle,
+            'thick'
+        ].filter(Boolean)   // Remove the empty string in case of default ('solid')
+         .join(',\n');
 
         return `
 \\addplot[
-    thick
+${options}
 ]
 coordinates {
 ${coordinates}
@@ -183,13 +209,7 @@ ${coordinates}
 
 \\begin{tikzpicture}
 
-\\begin{axis}[
-    xlabel={$x$},
-    ylabel={$y$},
-    ymode=log,
-    grid=major,
-    legend pos=north west
-]
+\\input{pgf_layout.tex}
 
 ${plots}
 
@@ -211,4 +231,33 @@ function escapeLatex(str) {
         .replace(/}/g, '\\}')
         .replace(/~/g, '\\textasciitilde ')
         .replace(/\^/g, '\\textasciicircum ');
+}
+
+function getPgfColor(index) {
+    const colors = [
+        'red',
+        'blue',
+        'green',
+        'orange',
+        'purple',
+        'cyan',
+        'magenta'
+    ];
+
+    return colors[index % colors.length];
+}
+
+export function downloadBlob(blob, fileName) {
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+
+    document.body.appendChild(a);
+    a.click();
+
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
