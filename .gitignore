@@ -18,3 +18,4 @@ output/
 
 # All test .cpp files
 test_func.cpp
+codes/codesSim.cpp
