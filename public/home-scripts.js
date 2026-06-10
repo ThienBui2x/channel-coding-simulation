@@ -118,7 +118,7 @@ function updateDecodingOptions() {
     /* Reset decoding selection if currently disabled */
     for (const key in decodeOptions) {
         if (decodeOptions[key].disabled && UI.decode.value === key) {
-            decodeSelect.value = "";
+            UI.decode.value = "";
         }
     }    
 }
