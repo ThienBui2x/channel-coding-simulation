@@ -1,0 +1,25 @@
+{
+  "name": "web-assembly-test",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ThienBui2x/web-assembly-test.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ThienBui2x/web-assembly-test/issues"
+  },
+  "homepage": "https://github.com/ThienBui2x/web-assembly-test#readme",
+  "dependencies": {
+    "express": "^5.2.1",
+    "nodemailer": "^8.0.10"
+  }
+}

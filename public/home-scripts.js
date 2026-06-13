@@ -1,0 +1,135 @@
+import { UI, currTrace } from './home-config.js'
+import { updateCurrPlot } from './home-plot.js'
+
+/* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
+UI.extFieldBox.addEventListener("change", (e) => {
+    UI.polyButton.disabled = !e.target.checked;
+});
+
+function updatePolynomialCheckBoxes(selected) {
+    if (selected === "deg") {
+        UI.polyDegBox.checked = true;
+        UI.polyVecBox.checked = false;
+
+        UI.polyDeg.disabled = false;
+        UI.polyVec.disabled = true;
+    } 
+    else if (selected === "vec") {
+        UI.polyDegBox.checked = false;
+        UI.polyVecBox.checked = true;
+        
+        UI.polyDeg.disabled = true;
+        UI.polyVec.disabled = false;  
+    }
+    else {
+        UI.polyDegBox.checked = false;
+        UI.polyVecBox.checked = false;
+
+        UI.polyDeg.disabled = true;
+        UI.polyVec.disabled = true;
+    }
+}
+
+// click handlers
+UI.polyDegBox.addEventListener("change", () => {
+    updatePolynomialCheckBoxes(UI.polyDegBox.checked ? "deg" : "none");
+});
+
+UI.polyVecBox.addEventListener("change", () => {
+    updatePolynomialCheckBoxes(UI.polyVecBox.checked ? "vec" : "none");
+});
+/* ----------------- End of Polynomial Vector/ Degree for Extended Field --------------- */
+
+/* --------------------- Channel Coding with Parameters Selection ---------------------- */
+UI.code.addEventListener("change", function () {
+    const value = this.value;
+
+    /* Hide all code sections */
+    Object.values(UI.codeSections).forEach(sec => sec.style.display = "none");
+    UI.sharedSection.style.display = "none";
+
+    if (!value) return;
+
+    // Show selected section
+    if (UI.codeSections[value]) {
+        UI.codeSections[value].style.display = "block";
+    }
+    /* Show shared fields */
+    UI.sharedSection.style.display = "block";
+});
+/* ------------------- End of Channel Coding with Parameters Selection ----------------- */
+
+/* -------------------------- Showing Option for Golay Code ---------------------------- */
+function updateConstraintsForGolayCode() {
+    const fieldVal = parseInt(UI.field.value);
+    const isBinaryOrTernary = (fieldVal === 2 || fieldVal === 3);
+    const isExtFieldDisabled = (UI.extFieldBox.checked === false);
+    const enableGolay = isBinaryOrTernary && isExtFieldDisabled;
+
+    // Golay Code Visibility
+    const golayOption = [...UI.code.options].find(opt => opt.value === "Gol");
+    golayOption.disabled = !enableGolay;
+}
+UI.field.addEventListener("change", updateConstraintsForGolayCode);
+UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
+/* ----------------------- End of Showing Option for Golay Code ------------------------ */
+
+/* -------------------------- Plotting Show-Data Customization  ------------------------ */
+function getPlottingCheckBoxStates () {
+    return {
+        MLdec:      UI.MLDecBox.checked,
+        BDdec:      UI.BDDecBox.checked,
+        bitErr:     UI.bitErrBox.checked,
+        wordErr:    UI.wordErrBox.checked,
+        uncoded:    UI.uncodedBox.checked,
+        Shannon:    UI.ShannonBox.checked
+    };
+}
+function updatePlottingCheckBoxes(selected) {
+    switch (selected) {
+        case "uncoded-en":
+            UI.uncodedBox.disabled = false;
+            break;
+        case "uncoded-dis":
+            UI.uncodedBox.disabled = true;
+            break;
+        case "Shannon-en":
+            UI.ShannonBox.disabled = false;
+            break;
+        case "Shannon-dis":
+            UI.ShannonBox.disabled = true;
+            break;
+        default:
+            break;
+    }
+}
+
+UI.MLDecBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+});
+UI.BDDecBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+});
+UI.bitErrBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+    /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
+    updatePlottingCheckBoxes(UI.bitErrBox.checked ? "uncoded-en" : "uncoded-dis");
+});
+UI.wordErrBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+    /* Shannon Limit is only applicable  when Word-Error is selected */
+    updatePlottingCheckBoxes(UI.wordErrBox.checked ? "Shannon-en" : "Shannon-dis");
+});
+UI.uncodedBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+});
+UI.ShannonBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+});
+/* ------------------------ End of Plotting Show-Data Customization  ------------------- */

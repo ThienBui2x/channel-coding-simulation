@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Channal Code Demo</title>
+</head>
+<body>
+    <h1>Coding Channel Demo</h1>
+
+    <div class="container">
+        <div class="main-section">
+            <div class="input-section">
+                <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Field Information -----</label>
+                </div>
+                <div class="form-group">
+                    <div class="form-col-group">
+                        <div class="form-group">
+                            <label class="form-label" 
+                                line1 ="Please choose base prime numbers, for power of prime numbers, please use the Polynomial-Calc">                                                                   
+                                Finite Field:
+                            </label>
+                            <input type="number" id="field-select" class="form-input" value="2" min="2">
+                        </div>
+                        <div class="form-group">
+                            <input type="checkbox" id="enExtField">
+                            <label class="form-label" style="font-size: 16px;">Enable Extend Field</label>
+                        </div>
+                    </div>
+            
+                    <div class="form-col-group">
+                        <div class="form-group">
+                            <input type="checkbox" id="polyDegBox" checked>
+                            <label class="form-label">Polynomial Degree (m):</label>
+                            <input type="number" id="polyDeg-select" class="form-input" value="2" min="1"> 
+                        </div>
+
+                        <div class="form-group">
+                            <input type="checkbox" id="polyVecBox">
+                            <label class="form-label">Polynomial Vector:</label>
+                            <input type="text" id="polyVec-select" class="form-input" value="(1,1,1)" disabled>
+                        </div>
+                    </div>
+
+                    <div class="form-col-group">
+                        <button id="poly-btn" class="form-button" disabled>Calc Polynomial Vec/Deg</button>
+                        <p id="poly-output">Ready</p>
+                    </div>
+                </div>
+                <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Simulation Information -----</label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" 
+                            line1="Target number of error bits">
+                        Goal:
+                    </label>
+                    <select id="goal-select" class="form-input" style="width: auto;">
+                        <option value="200">200</option>
+                        <option value="500">500</option>
+                        <option value="1000">1000</option>
+                        <option value="5000">5000</option>
+                    </select>  
+                    <label class="form-label" 
+                            line1="Maximum number of bits transimission">
+                        Maximum:
+                    </label>
+                    <select id="max-select" class="form-input" style="width: auto;">
+                        <option value="1000000">10⁶</option>
+                        <option value="10000000">10⁷</option>
+                        <option value="100000000">10⁸</option>
+                    </select>                                   
+                </div>
+                <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Codes Information -----</label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Code:</label>
+                    <select id="code-select" class="form-input" style="width: auto;">
+                        <option value="">--Select Code--</option>
+                        <option value="Rep">Repetition Code</option>
+                        <option value="Ham">Hamming Code</option>
+                        <option value="Gol">Golay Code</option>
+                    </select>
+
+                    <!-- Repetition -->
+                    <div id="repetition-fields" style="display:none;">
+                        <label class="form-label">Code Length:</label>
+                        <input type="number" id="code-length" class="form-input" value="3" min="3">
+                    </div>
+                    <!-- Hamming -->
+                    <div id="hamming-fields" style="display:none;">
+                        <label class="form-label">Code Parameter:</label>
+                        <input type="number" id="code-param" class="form-input" value="3" min="3">
+                    </div>
+                    <!-- Golay -->
+                    <div id="golay-fields" style="display:none;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div id="shared-fields" style="display:none;">
+                        <label class="form-label">Decoding:</label>
+                        <select id="decoding-select" class="form-input" style="width: auto;">
+                            <option value="">--Select Dec--</option>
+                            <option value="ML_dec">ML Decoding</option>
+                            <option value="BD_dec">BD Decoding</option>
+                        </select>
+                        <label class="form-label"
+                                line1="Simulation: Acquire data points from simulation"
+                                line2="Calculation: Acquire data points from closed-form formular">
+                            Types:
+                        </label>
+                        <select id="type-select" class="form-input" style="width: auto;">
+                            <option value="sim">Simulation</option>
+                            <option value="calc">Calculation</option>
+                        </select>                        
+                    </div>
+                </div>
+
+                <!-------------------------------------------------------------------------->
+                <div class="form-group">
+                    <label class="form-label">Select cached dataset:</label>
+                </div>
+                <div id="cache-data">
+                    <select id="data-select" multiple size="6"></select>
+                    <br><br>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">File Name:</label>
+                    <input type="text" id="file-name" class="form-input" style="width: 150px;" value="data.tex">
+                    <button id="export-btn" class="form-button">Export Data</button>
+                    <p id="file-output">Please choose data to export!</p>
+                </div>
+
+                <div class="form-group">
+                    <button id="run-btn" class="form-button">Run</button>
+                    <p id="run-output">Ready</p>
+                    <p id="msg-output" style="color: #16b911"></p>
+                </div>
+            </div>
+            <!-------------------------------------------------------------------------->
+            <div class="plot-section">
+                <div class="form-group">
+                    <label class="form-label">Plotting Area</label>
+                </div>
+                <div class="form-group">
+                    <div class="form-col-group">
+                        <div class="form-group">
+                            <input type="checkbox" id="MLDecBox" checked>
+                            <label class="form-label" style="font-size: 16px;">ML Decoding</label>
+                        </div>
+                        <div class="form-group">
+                            <input type="checkbox" id="bitErrBox" checked>
+                            <label class="form-label" style="font-size: 16px;">Bit Error</label>
+                        </div>
+                        <div class="form-group">
+                            <input type="checkbox" id="uncodedBox" checked>
+                            <label class="form-label" style="font-size: 16px;">Uncoded Bit Error</label>
+                        </div>
+                    </div>
+                    <div class="form-col-group">
+                            <div class="form-group">
+                            <input type="checkbox" id="BDDecBox" checked>
+                            <label class="form-label" style="font-size: 16px;">BD Decoding</label>
+                        </div>
+                        <div class="form-group">
+                            <input type="checkbox" id="wordErrBox" checked>
+                            <label class="form-label" style="font-size: 16px;">Word Error</label>  
+                        </div>
+                        <div class="form-group">
+                            <input type="checkbox" id="ShannonBox" checked>
+                            <label class="form-label" style="font-size: 16px;">Shannon Limit</label>  
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="graph"></div>
+
+            </div>
+        </div>
+        <!-------------------------------------------------------------------------->
+        <div class="log-section">
+            <div class="form-col-group">
+                <label class="form-label">Error Message</label>
+                <p id="error-output" style="color: #e76b6b"></p>
+            </div>
+        </div>
+    </div>
+    <!-------------------------------------------------------------------------->
+    <div id="runModal" class="modal hidden">
+        <div class="modal-content">
+
+            <h3>Choose Execution Mode</h3>
+
+            <p>How would you like to run the simulation?</p>
+
+            <!-- email input (hidden unless schedule selected) -->
+            <input
+            id="emailInput"
+            type="email"
+            placeholder="example@gmail.com"
+            />
+
+            <div class="modal-actions">
+            <button id="waitBtn">Yes, wait for the simulation</button>
+            <button id="scheduleBtn">No, schedule the simulation</button>
+            </div>
+
+            <button id="closeModalBtn">Cancel</button>
+
+        </div>
+    </div>    
+    <!-------------------------------------------------------------------------->
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
+    <script type="module" src="home-scripts.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</body>
+</html>
+
+<link rel="icon" type="image/png" href="/cecco.png">
+
+<!-------------------------------------------------------------------------->

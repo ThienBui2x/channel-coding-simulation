@@ -1,0 +1,203 @@
+import { UI, Type, Config, dataCache } from './home-config.js'
+import { getPlotData } from './home-plot.js'
+import { getCodeColor } from './home-plot.js'
+
+let colorIndex = 1;     /* Global Color Index Counter */
+
+export function isCacheAvailable () {
+    /* Check the data availablity */ 
+    const key = getUniqueKey();
+    if (dataCache[key]) {
+        console.log("Using webpage cached data");
+        return dataCache[key];
+    }
+    return null;
+}
+
+export function getDataNew (res) {
+    const key = getUniqueKey();
+    const newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.typeRunning.value})`;
+
+    let dataNew = {
+        bitErr: {
+            name: "Bit-Err",
+            value: 0.0,
+            color: "",
+            lineType: "solid"
+        },
+        wordErr: {
+            name: "Word-Err",
+            value: 0.0,
+            color: "",
+            lineType: "dash"
+        },
+        codeLen: 0,
+        codeDim: 0,
+        decType: UI.decode.value
+    };
+
+    dataNew.bitErr.name = `Bit-Error ${newName}`;
+    dataNew.bitErr.value = res.bitErr;
+    /* Bhattacharyya Bound as wordErr in Binary field - ML Decoding */
+    if (Config.code.fieldVal === 2 && Config.code.decType === 0 && Boolean(Config.code.isSim) === false) {     
+        dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+    }
+    else dataNew.wordErr.name = `Word-Error ${newName}`;
+    dataNew.wordErr.value = res.wordErr;
+    dataNew.codeLen = res.codeLen;
+    dataNew.codeDim = res.codeDim;
+
+    /* Assign color for each dataset */
+    dataNew.bitErr.color = getCodeColor(colorIndex++);
+    dataNew.wordErr.color = getCodeColor(colorIndex++);
+
+    /* Store in dataCache */ 
+    dataCache[key] = structuredClone(dataNew);
+
+    return dataNew;    
+}
+
+function getUniqueKey() {
+    /* Construct unique key for each run */
+    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
+    let key_infix = ``;
+    if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    const key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
+    const key = `${key_prefix} ${key_infix} ${key_posfix}`;
+    
+    return key;
+}
+
+export function updateCacheData () {
+    const dataCacheSelect = UI.cacheData;
+    // Select Keys before the Dropdown rebuilds 
+    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
+    // rebuild dropdown from cache
+    dataCacheSelect.innerHTML = "";
+
+    // Update the available data list if needed
+    Object.keys(dataCache).forEach(key => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = key;
+        dataCacheSelect.appendChild(opt);
+    });
+
+    return dataCacheKeys;
+}
+
+export function exportCacheDataToCSV() {
+    const dataCacheSelect = UI.cacheData;
+    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
+    const datasets = getSelectedCacheData(dataCacheKeys);
+    const csvHandler = buildCSV(datasets);
+
+    return csvHandler;
+}
+
+function getSelectedCacheData (dataCacheKeys) {
+    const datasets = [];
+    /* Add selected cached Data to traces (if available) */
+    if(dataCacheKeys.length != 0) {
+        dataCacheKeys.forEach(key => {
+            for (const errKey of Type.errors) {
+                const p_err = dataCache[key][errKey];
+
+                if (p_err.value == null) return 0;
+
+                const {x, y} = getPlotData(p_err.value);
+                datasets.push({ name: p_err.name, x, y });
+            }
+        });        
+    }
+    return datasets;    
+}
+
+function buildCSV(datasets) {
+    const maxLen = Math.max(...datasets.map(d => d.x.length));
+
+    // header
+    const header = datasets
+        .map(d => [`x_${d.name}`, `y_${d.name}`])
+        .flat()
+        .join(",");
+
+    const rows = [header];
+
+    for (let i = 0; i < maxLen; i++) {
+        const row = datasets.map(d => {
+            return [
+                d.x[i] ?? "",
+                d.y[i] ?? ""
+            ];
+        }).flat();
+
+        rows.push(row.join(","));
+    }
+
+    return rows.join("\n");
+}
+
+export function exportCacheDataToPGF() {
+    const dataCacheSelect = UI.cacheData;
+    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
+    const datasets = getSelectedCacheData(dataCacheKeys);
+    const texHandler = buildPgfTex(datasets);  
+
+    return texHandler;
+}
+
+function buildPgfTex(datasets) {
+
+    const plots = datasets.map(ds => {
+
+        const coordinates = ds.x
+            .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
+            .join('\n');
+
+        return `
+\\addplot[
+    thick
+]
+coordinates {
+${coordinates}
+};
+
+\\addlegendentry{${escapeLatex(ds.name)}}
+`;
+    }).join('\n');
+
+    return `
+\\pgfplotsset{compat=1.18}
+
+\\begin{tikzpicture}
+
+\\begin{axis}[
+    xlabel={$x$},
+    ylabel={$y$},
+    ymode=log,
+    grid=major,
+    legend pos=north west
+]
+
+${plots}
+
+\\end{axis}
+
+\\end{tikzpicture}
+`;
+}
+
+function escapeLatex(str) {
+    return str
+        .replace(/\\/g, '\\textbackslash ')
+        .replace(/&/g, '\\&')
+        .replace(/%/g, '\\%')
+        .replace(/\$/g, '\\$')
+        .replace(/#/g, '\\#')
+        .replace(/_/g, '\\_')
+        .replace(/{/g, '\\{')
+        .replace(/}/g, '\\}')
+        .replace(/~/g, '\\textasciitilde ')
+        .replace(/\^/g, '\\textasciicircum ');
+}

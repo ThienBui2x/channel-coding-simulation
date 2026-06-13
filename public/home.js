@@ -1,0 +1,206 @@
+import { UI, Type, Config } from './home-config.js'
+import { plotSelectedData } from './home-plot.js'
+import { isCacheAvailable, getDataNew, updateCacheData } from './home-data.js'
+import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
+import { isPrime } from './home-utils.js'
+
+const mySimRequest = new Worker("home-services.js", { type: "module" });
+
+mySimRequest.onmessage = (e) => {
+    const msg = e.data;
+    if(!msg.success) {
+        UI.errOut.textContent = msg.errorMsg;
+        UI.polyButton.disabled = false;
+        UI.runButton.disabled = false;
+        return;
+    } else {
+        switch (msg.type) {
+            case "POLY_VEC_CALC":
+                UI.polyVec.value = msg.polyVec;
+                UI.polyOut.textContent = "Done ✔";
+                UI.polyButton.disabled = false;
+                break;
+            case "POLY_DEG_CALC":
+                UI.polyDeg.value = msg.polyDec;
+                UI.polyOut.textContent = "Done ✔";
+                UI.polyButton.disabled = false;                
+                break;
+            case "RUN_EVENT":
+                const dataNew = getDataNew (msg.wasmData);
+                plotSelectedData(dataNew, updateCacheData());
+                UI.runOut.textContent = "Done ✔";
+                UI.runButton.disabled = false;
+                break;
+            case "SCHEDULE_EVENT":
+                console.log("Scheduled with JobId: ", msg.jobId);
+                UI.runOut.textContent = "Scheduled ✔";
+                UI.runButton.disabled = false;             
+                break;
+        }
+    } 
+};
+mySimRequest.onerror = (e) => {
+    console.error("Worker error event:");
+    console.error("message:", e.message);
+    console.error("filename:", e.filename);
+    console.error("lineno:", e.lineno);
+    console.error("colno:", e.colno);
+    console.error("error object:", e.error);
+};
+
+/* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
+window.addEventListener("load", () => {
+    let Module;    
+    UI.polyButton.addEventListener("click", async () => {
+        UI.polyOut.textContent = "";
+
+        /* Assertion input parameters */
+        if (!isPrime(parseInt(UI.field.value))) {
+            UI.polyOut.textContent = "Please Select Prime Field Number!";
+            return;
+        }
+        /* Avoid multiple Runs */
+        UI.polyButton.disabled = true;
+
+        Config.code.fieldVal = parseInt(UI.field.value);
+        Config.poly.deg = parseInt(UI.polyDeg.value);
+        Config.poly.vec = UI.polyVec.value;
+        
+        UI.polyOut.textContent = "Calculating...";
+
+        mySimRequest.postMessage({
+            type: "POLY_CALC_EVENT",
+            isPolyDegBoxChecked : UI.polyDegBox.checked,
+            isPolyVecDecChecked : UI.polyVecBox.checked,
+            Config: Config
+        });
+    });
+
+    UI.runButton.addEventListener("click", async () => {        
+        UI.msgOut.textContent = "";
+        UI.runOut.textContent = "";
+        UI.errOut.textContent = "";
+
+        /* Assertion input parameters */
+        if (UI.code.value === "") {
+            UI.runOut.textContent = "Please Select Code!";
+            return;
+        }
+        if (!isPrime(parseInt(UI.field.value))) {
+            UI.runOut.textContent = "Please Select Prime Field Number!";
+            return;
+        }
+        if (UI.decode.value === "") {
+            UI.runOut.textContent = "Please Select Decoding Type!";
+            return;
+        }
+        if (UI.typeRunning.value === "calc")  {
+            /* Calc type for only F2 */
+            if (UI.extFieldBox.checked === true || UI.field.value != 2) {
+                UI.runOut.textContent = "Calculation type is now only for Binary field!";
+                return;
+            }
+        } 
+        /* Avoid multiple Runs */
+        UI.runButton.disabled = true;
+
+        const fieldVal = parseInt(UI.field.value);
+        const polyDeg = parseInt(UI.polyDeg.value);
+        const polyVec = UI.polyVec.value;
+        const isExtended = UI.extFieldBox.checked ;
+
+        Config.sim.goalVal = parseInt(UI.goal.value);
+        Config.sim.maxVal = parseInt(UI.max.value);
+        Config.code.type = UI.code.value;
+        Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+        Config.code.decType = Type.decoding[UI.decode.value];
+        Config.code.isSim = Type.running[UI.typeRunning.value];
+        Config.poly.deg = polyDeg;
+        Config.poly.vec = polyVec;
+        if (isExtended === true) {
+            /* Field now is extended */
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+            Config.code.fieldVal = fieldVal ** polyDeg;    
+        } else {
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+            Config.code.fieldVal = fieldVal;
+        }
+
+        UI.runOut.textContent = "Plotting ...";
+
+        const dataCache = isCacheAvailable();
+        if (dataCache) {
+            plotSelectedData(dataCache, updateCacheData());
+            UI.runButton.disabled = false;
+            UI.runOut.textContent = "Done ✔";
+            return;
+        }    
+        openModal(isExtended, Config);
+    });
+
+    UI.exportButton.addEventListener("click", () => {
+        const fileName = UI.fileName.value;
+        let fileHandler;
+        let fileHandlerTypeFormat = "";
+
+        UI.fileOut.textContent = "";
+        /* Assertion for name file */
+        if (!fileName.endsWith(".csv") && !fileName.endsWith(".tex")) {
+            UI.fileOut.textContent = "Please rename with format .csv or .tex";
+        }
+
+        if (fileName.endsWith(".csv")) {
+            fileHandler = exportCacheDataToCSV();
+            fileHandlerTypeFormat = "text/csv";
+        } else if (fileName.endsWith(".tex")) {
+            fileHandler = exportCacheDataToPGF();
+            fileHandlerTypeFormat = "text/x-tex";
+        }
+        const blob = new Blob([fileHandler], { type: fileHandlerTypeFormat });    
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+});
+
+function openModal(isExtended, Config) {
+    const modal = document.getElementById("runModal");
+    const emailInput = document.getElementById("emailInput");
+
+    modal.classList.remove("hidden");
+
+    document.getElementById("waitBtn").onclick = () => {
+        modal.classList.add("hidden");
+
+        mySimRequest.postMessage({
+            type: "RUN_EVENT",
+            isExtended: isExtended,
+            Config: Config
+        });
+    };
+
+    document.getElementById("scheduleBtn").onclick = () => {
+        const email = emailInput.value;
+
+        modal.classList.add("hidden");
+
+        mySimRequest.postMessage({
+            type: "SCHEDULE_EVENT",
+            isExtended: isExtended,
+            Config: Config,
+            email: email
+        });
+    };
+
+    document.getElementById("closeModalBtn").onclick = () => {
+        UI.runButton.disabled = false;
+        UI.runOut.textContent = "Ready";        
+
+        modal.classList.add("hidden");
+    };
+}

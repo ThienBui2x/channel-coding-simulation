@@ -1,0 +1,125 @@
+#ifndef CODES_SIM_H
+#define CODES_SIM_H
+
+#pragma once
+#include "commons.hpp"
+
+inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
+    /* Required definition of Finite Field during compile-time */
+    unique_ptr<LinearCode<F>> code;
+    if      (codeCfg.type == "Rep")
+        code = make_unique<RepetitionCode<F>>(codeCfg.param);    
+    else if (codeCfg.type == "Ham")
+        code = make_unique<HammingCode<F>>(codeCfg.param); 
+    else if (codeCfg.type == "Gol") {
+        #if (!EXTEND_FIELD && (!FIELD_ID==2 || !FIELD_ID==3))
+            code = make_unique<GolayCode<F>>();
+        #else
+            cerr << "Golay not supported for extended field.\n";
+            code = nullptr;
+        #endif
+    }
+    else    cerr << codeCfg.type << " is not supported!" << endl;
+
+    Perr<double> errorArr;
+
+    errorArr.k = code->get_k();
+    errorArr.n = code->get_n();
+
+    for (int i = 0; i <= EBNOdB_STEP; i++)  {
+        /* Eb per msg bit (Eb constituent) - in dB */
+        double EbNOdB = (double)(EbNOdB_MIN + i*(EbNOdB_MAX-EbNOdB_MIN)/EBNOdB_STEP); 
+        AWGN awgn (EbNOdB, 0.0, 2.0);
+        auto pe = awgn.get_pe();      
+        
+        if (codeCfg.isSimulation == false) {
+            switch (codeCfg.decodingType) {
+                /* Calculate Bhattacharyya Bound (stored in word-error)*/
+                case ML_DECODING: {
+                    /* The Bhattacharyya bound is now only available for Binary field */
+                    BI_AWGN bi_awgn (EbNOdB);   
+                    auto gamma = bi_awgn.get_Bhattacharyya_param();
+                    errorArr.wordErr.push_back(code->Bhattacharyya_bound(gamma)); 
+                    break;
+                }
+                /* Calculate word-error by closed form formular */
+                case BD_DECODING: {  
+                    errorArr.wordErr.push_back(code->P_word(pe)); 
+                    break;
+                }
+                default:
+                    break;
+            }
+            errorArr.bitErr.push_back(0);
+        } else {
+            int errorBits = 0;
+            int totalBits = 0;
+            int errorWords = 0;
+            int totalWords = 0;
+
+            SDMC<F> channel(pe);  
+
+            while (errorBits < sim.errorBitsGoal) {
+                if (totalBits >= sim.maxTotalBits) {
+                    cout << "WARNINGs: Max bits simulation is reached " << MAX_BITS;
+                    cout << " with EBNOdB = " << i << endl;
+                    break;
+                }
+                auto u = Vector <F>(errorArr.k).randomize();
+                auto c = code->enc(u);
+                auto r = channel(c);  
+                Vector <F> c_hat;
+                
+                switch (codeCfg.decodingType) {
+                    case ML_DECODING: {
+                        c_hat = code->dec_ML(r);
+                        break;
+                    }
+                    case BD_DECODING: {
+                        c_hat = code->dec_BD(r);
+                        break;
+                    }
+                    default:
+                        break;
+                }
+                auto u_hat = code->encinv(c_hat); 
+
+                /* Evaluation bit-error */
+                auto u_diff = u - u_hat; 
+                errorBits += u_diff.wH(); 
+                totalBits += errorArr.k;  
+
+                /* Evaluation word-error */
+                if (u != u_hat) errorWords++;
+                totalWords++;
+            }
+            double bitErr = (double)errorBits / totalBits;  
+            double wordErr = (double)errorWords/ totalWords; 
+            errorArr.bitErr.push_back(bitErr);
+            errorArr.wordErr.push_back(wordErr);              
+        }
+    }
+    return errorArr;
+}
+
+/* get-irreducible-polynomial-coefficients */
+std::string get_irr_poly_coe(size_t m) {
+    cout << "Finite Field is " << FIELD_ID << endl;
+
+    auto P = find_irreducible<F>(m);
+
+    /* Convert to standard string type */
+    std::ostringstream oss;
+    oss << P.get_coefficients();
+    std::string s = oss.str();
+
+    /* Remove extra spaces */
+    s.erase(
+        std::remove_if(s.begin(), s.end(),
+            [](unsigned char c) { return std::isspace(c); }
+        ),
+        s.end()
+    );
+    return s;    
+}
+#endif

@@ -1,0 +1,185 @@
+body {
+    background: #f5f6f0;
+}
+
+.container {
+    display: flex;
+    max-width: auto; 
+    flex-direction: column;
+    font-family: "Inter", system-ui, sans-serif;
+    margin-left: 20px; 
+    padding: 0x;
+    gap: 20px;
+}
+
+/* -------------------------------------------------------------------- */
+.main-section {
+    display: flex;  
+}
+
+.log-section {
+    display: flex; 
+    max-width: 1600px; 
+    padding: 16px; 
+}
+
+/* -------------------------------------------------------------------- */
+.input-section {
+    display: flex;  
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px; 
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fafafa;
+}
+.plot-section {   
+    min-height: 300px;
+    padding: 16px; 
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+/* -------------------------------------------------------------------- */
+.form-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;    
+    margin-bottom: 10px;
+}
+
+.form-col-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;   
+}
+
+.form-label-h1 {
+    font-size: 24px;
+    font-weight: 650;
+    color: #18c8c8;
+}
+
+.form-label {
+    font-size: 20px;
+    font-weight: 650;
+    color: #2891cd;
+    position: relative; /* required for tooltip positioning */
+}
+/* tooltip */
+.form-label::after {
+    content: attr(line1) "\A" attr(line2);
+    position: absolute;
+    left: 0;            /* anchor to left edge of label */
+    bottom: 125%;
+
+    background: rgba(0, 0, 0, 0.85);
+    color: white;
+    padding: 6px 8px;
+    border-radius: 4px;
+
+    font-size: 12px;
+    white-space: pre;   /* New line but No-wrap */
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease-in-out;
+}
+
+/* show on hover */
+.form-label:hover::after {
+    opacity: 1;
+}
+
+.form-input {
+    width: 60px;
+    padding: 8px 8px;
+    font-size: 16px;
+    border: 2px solid #1b3baf;
+    border-radius: 10px;
+    /* transition: border-color 0.2s, box-shadow 0.2s; */
+}
+
+.form-button {
+    width: auto;
+    padding: 8px 8px;
+    font-size: 16px;
+    font-weight: 550;
+    border: 2px solid #1b3baf;
+    border-radius: 10px;
+    background: #ebf0f6;
+    color: #2891cd;
+    transition: background 0.2s, transform 0.05s;
+}
+/* hover only when NOT disabled */
+.form-button:not(:disabled):hover { 
+    background: #d5dadf; 
+    color: #28cd8b;
+}
+/* active only when NOT disabled */
+.form-button:not(:disabled):active {   
+    transform: scale(0.98); 
+}
+
+.custom-line {
+  border: none;
+  height: 2px;
+  background-color: #1b3baf;
+}
+
+/* -------------------------------------------------------------------- */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  min-width: 300px;
+}
+
+.hidden {
+  display: none;
+}
+
+.modal-actions {
+  margin-top: 15px;
+  display: flex;
+  gap: 10px;
+}
+
+/* -------------------------------------------------------------------- */
+#polyVec-select {
+    width: 100px;
+}
+
+#data-select {
+    width: 700px;
+    height: auto;
+    padding: 8px 8px;
+    font-size: 16px;
+    border: 2px solid #1b3baf;
+    border-radius: 6px;
+    background: #fafafa;
+}
+
+#graph {
+    display: flex;
+    width: 800px;
+    height: 500px;
+
+    border-radius: 10px;
+    background: #fafafa;
+    border: 2px solid #1b3baf;
+}

@@ -1,1 +1,21 @@
 # Add rules when necessary
+
+# Express and its dependencies
+node_modules/
+
+# .wasm and its loader.js files
+output/
+
+# All output files
+*.out
+*.log
+
+# All latex output files
+*.tex
+*.aux
+*.gz
+*.pdf
+
+# All test .cpp files
+test_func.cpp
+codes/codesSim.cpp

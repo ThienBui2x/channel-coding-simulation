@@ -1,0 +1,111 @@
+
+export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
+
+export const UI = {
+    field : document.getElementById("field-select"),
+    extFieldBox: document.getElementById("enExtField"),
+    polyDeg : document.getElementById("polyDeg-select"),
+    polyDegBox : document.getElementById("polyDegBox"),
+    polyVec : document.getElementById("polyVec-select"),
+    polyVecBox : document.getElementById("polyVecBox"),
+    polyButton : document.getElementById("poly-btn"),
+    goal : document.getElementById("goal-select"),
+    max : document.getElementById("max-select"),
+    code : document.getElementById("code-select"),
+    /* Keys of 'codeSections' are values from "code-select" */
+    codeSections: {
+        Rep : document.getElementById("repetition-fields"),
+        Ham : document.getElementById("hamming-fields"),
+        Gol : document.getElementById("golay-fields")
+    },
+    sharedSection : document.getElementById("shared-fields"),
+    /* Keys of 'codeParam' are values from "code-select" */
+    param: {
+        Rep : document.getElementById("code-length"),
+        Ham : document.getElementById("code-param"),
+        Gol : 0
+    },
+    decode : document.getElementById("decoding-select"),
+    typeRunning : document.getElementById("type-select"),
+    cacheData : document.getElementById('data-select'),
+    fileName : document.getElementById("file-name"),
+    runButton : document.getElementById("run-btn"),
+    exportButton : document.getElementById("export-btn"),
+
+    polyOut : document.getElementById("poly-output"),
+    runOut : document.getElementById("run-output"),
+    msgOut : document.getElementById("msg-output"),
+    fileOut : document.getElementById("file-output"),
+    errOut : document.getElementById("error-output"),
+
+    MLDecBox : document.getElementById("MLDecBox"),
+    BDDecBox : document.getElementById("BDDecBox"),
+    bitErrBox : document.getElementById("bitErrBox"),
+    wordErrBox : document.getElementById("wordErrBox"),
+    uncodedBox : document.getElementById("uncodedBox"),
+    ShannonBox : document.getElementById("ShannonBox")
+}
+
+export const Type = {
+    decoding: {
+        "ML_dec": 0,
+        "BD_dec": 1
+    },
+    running: {
+        "sim"   : 1,
+        "calc"  : 0 
+    },
+    errors : ["bitErr", "wordErr"]
+}
+
+export const Config = {
+    sim: {
+        goalVal: 10,
+        maxVal: 1e6
+    },
+    code: {
+        type: "Rep",
+        fieldVal: 2,
+        paramVal: 3,
+        decType: Type.decoding["ML_dec"],
+        isSim: Type.running["sim"]
+    },
+    poly: {
+        deg: 2,
+        vec: "(1,1,1)"
+    },
+    EbNO: {
+        min :   -2.0,
+        max :   8.0,
+        steps:  10         
+    }
+
+}
+
+export const dataCache = {};
+
+export const currTrace = {
+    // Key should be matched with errKey in database
+    ML_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        } 
+    },
+    BD_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        } 
+    },    
+    uncodedBitErr: {    // Only for bitErr
+        traces: []
+    },  
+    ShannonLimit: {     // Only for wordErr
+        traces: []
+    }
+};

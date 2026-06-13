@@ -1,0 +1,29 @@
+#include <emscripten/bind.h>
+#include "commons.hpp"
+#include "codesSim.hpp"
+
+#if !EXTEND_FIELD
+EMSCRIPTEN_BINDINGS(my_polynomials) {
+    emscripten::function("get_irr_poly_coe", &get_irr_poly_coe);
+}
+#endif
+
+EMSCRIPTEN_BINDINGS(my_codes) {
+    /* Standard vector datatype need to be explicitly registered */
+    emscripten::register_vector<double>("VectorDouble");
+    /* Self-defined structures need to be explicitly registered */
+    emscripten::value_object<SimConfig>("SimConfig")
+        .field("errorBitsGoal", &SimConfig::errorBitsGoal)
+        .field("maxTotalBits",  &SimConfig::maxTotalBits);
+    emscripten::value_object<CodeConfig>("CodeConfig")
+        .field("type",          &CodeConfig::type)
+        .field("param",         &CodeConfig::param)
+        .field("decType",       &CodeConfig::decodingType)
+        .field("isSim",         &CodeConfig::isSimulation);
+    emscripten::value_object<Perr<double>>("PerrDouble")
+        .field("codeLen",       &Perr<double>::n)
+        .field("codeDim",       &Perr<double>::k)
+        .field("bitErr",        &Perr<double>::bitErr)
+        .field("wordErr",       &Perr<double>::wordErr);
+    emscripten::function("getBERData",  &getBERData);
+}
