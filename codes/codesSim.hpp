@@ -12,7 +12,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
     else if (codeCfg.type == "Ham")
         code = make_unique<HammingCode<F>>(codeCfg.param); 
     else if (codeCfg.type == "Gol") {
-        #if !EXTEND_FIELD
+        #if (!EXTEND_FIELD && (!FIELD_ID==2 || !FIELD_ID==3))
             code = make_unique<GolayCode<F>>();
         #else
             cerr << "Golay not supported for extended field.\n";

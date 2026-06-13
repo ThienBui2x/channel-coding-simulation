@@ -19,6 +19,7 @@
   },
   "homepage": "https://github.com/ThienBui2x/web-assembly-test#readme",
   "dependencies": {
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "nodemailer": "^8.0.10"
   }
 }

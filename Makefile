@@ -4,11 +4,15 @@ CXX = clang++-18
 
 # Inputs (can be overridden from CLI)
 ROOT ?= /home/thienbui/Desktop/wa_ws/web-assembly-test
-SRC = $(ROOT)/app_bind.cpp
+SRC_JS ?= $(ROOT)/app_bind.cpp
+SRC_BIN ?= $(ROOT)/codes/build.cpp
 OUT_DIR ?= $(ROOT)/output
 
 # Output
 OUT_JS = $(OUT_DIR)/module.js
+OUT_BIN = $(OUT_DIR)/build.out
+LOG_BIN = $(OUT_DIR)/build.log
+RES_BIN = $(OUT_DIR)/result.json
 
 # Compiling Flags
 CXXFLAGS = \
@@ -20,9 +24,6 @@ INCLUDES = \
   -I/home/thienbui/Desktop/wa_ws/cecco \
   -I$(ROOT) \
   -I$(ROOT)/codes \
-  -I$(ROOT)/cecco-golay-code \
-  -I$(ROOT)/cecco-hamming-code \
-  -I$(ROOT)/cecco-repetition-code
 
 # Defined Macros for preprocessing - controlled by server!
 # For local test only
@@ -46,10 +47,21 @@ EM_FLAGS = \
   -s ENVIRONMENT=web,worker \
   ${DEFINES}
 
+# Make rules
+.PHONY: wasm native
+wasm: 	${OUT_JS}
+native: ${OUT_BIN}
+
 ###################### EMSCRIPTEN BUILD RULE ######################
-$(OUT_JS): $(SRC)
+$(OUT_JS): $(SRC_JS)
 	@mkdir -p $(OUT_DIR)
-	$(EMCC) $(SRC) $(EM_FLAGS) -o $(OUT_JS)
+	$(EMCC) $(SRC_JS) $(EM_FLAGS) -o $(OUT_JS)
+###################################################################
+
+###################### NATIVE BUILD RULE ######################
+$(OUT_BIN): $(SRC_BIN)
+	@mkdir -p $(OUT_DIR)
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) -DRESULT_PATH=\"${RES_BIN}\" $< -o $@ 2> $(LOG_BIN)
 ###################################################################
 
 ###################### TEST .CPP BUILD RULE #######################
@@ -63,18 +75,6 @@ $(OUT_JS): $(SRC)
 
 ########################## CLEANING RULE ##########################
 # If not defined OUT_DIR, all data in output/ will be deleted
-clean-wasm:
+clean-all:
 	rm -rf $(OUT_DIR)
-clean-codes:
-	rm -f codes/*.out
-
-clean-golay-code:
-	rm -f cecco-golay-code/*.out
-
-clean-hamming-code:
-	rm -f cecco-hamming-code/*.out
-
-clean-repetition-code:
-	rm -f cecco-repetition-code/*.out
-
 ###################################################################
