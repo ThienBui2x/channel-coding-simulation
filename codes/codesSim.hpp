@@ -30,15 +30,14 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
         /* Eb per msg bit (Eb constituent) - in dB */
         double EbNOdB = (double)(EbNOdB_MIN + i*(EbNOdB_MAX-EbNOdB_MIN)/EBNOdB_STEP); 
         AWGN awgn (EbNOdB, 0.0, 2.0);
-        auto pe = awgn.get_pe();      
+        auto pe = awgn.get_pe();     
+        SDMC<F> channel(pe);   
         
         if (codeCfg.isSimulation == false) {
             switch (codeCfg.decodingType) {
                 /* Calculate Bhattacharyya Bound (stored in word-error)*/
-                case ML_DECODING: {
-                    /* The Bhattacharyya bound is now only available for Binary field */
-                    BI_AWGN bi_awgn (EbNOdB);   
-                    auto gamma = bi_awgn.get_Bhattacharyya_param();
+                case VI_DECODING: {
+                    auto gamma = channel.get_Bhattacharyya_param();
                     errorArr.wordErr.push_back(code->Bhattacharyya_bound(gamma)); 
                     break;
                 }
@@ -57,8 +56,6 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
             int errorWords = 0;
             int totalWords = 0;
 
-            SDMC<F> channel(pe);  
-
             while (errorBits < sim.errorBitsGoal) {
                 if (totalBits >= sim.maxTotalBits) {
                     cout << "WARNINGs: Max bits simulation is reached " << MAX_BITS;
@@ -68,22 +65,41 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 auto u = Vector <F>(errorArr.k).randomize();
                 auto c = code->enc(u);
                 auto r = channel(c);  
-                Vector <F> c_hat;
+                Vector <F> c_hat, u_hat;
                 
-                switch (codeCfg.decodingType) {
-                    case ML_DECODING: {
-                        c_hat = code->dec_ML(r);
-                        break;
-                    }
-                    case BD_DECODING: {
-                        c_hat = code->dec_BD(r);
-                        break;
-                    }
-                    default:
-                        break;
+                if (codeCfg.simType == HARD) {
+                    switch (codeCfg.decodingType) {
+                        case VI_DECODING: {
+                            c_hat = code->dec_Viterbi(r);
+                            break;
+                        }
+                        case BD_DECODING: {
+                            c_hat = code->dec_BD(r);
+                            break;
+                        }
+                        default:
+                            break;
+                    } 
+                    u_hat = code->encinv(c_hat);                    
+                } else {  /* simType == SOFT */
+                    /* For Binary case only */
+                    BI_AWGN channel_bin(i);
+                    auto r_bin = channel_bin(c);
+                    auto LLRs = LLRCalculator(channel_bin)(r_bin);                    
+                    switch (codeCfg.decodingType) {
+                        case VI_DECODING: {
+                            c_hat = code->dec_Viterbi_soft(LLRs);
+                            u_hat = code->encinv(c_hat); 
+                            break;
+                        }
+                        case BCJR_DECODING: {
+                            c_hat = code->dec_BCJR(LLRs);
+                            u_hat = c_hat.get_subvector(0, errorArr.k); 
+                        }
+                        default:
+                            break;
+                    }                    
                 }
-                auto u_hat = code->encinv(c_hat); 
-
                 /* Evaluation bit-error */
                 auto u_diff = u - u_hat; 
                 errorBits += u_diff.wH(); 

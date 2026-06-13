@@ -25,8 +25,9 @@ export const UI = {
         Ham : document.getElementById("code-param"),
         Gol : 0
     },
+    type : document.getElementById("type-select"),
     decode : document.getElementById("decoding-select"),
-    typeRunning : document.getElementById("type-select"),
+    typeRunning : document.getElementById("run-select"),
     cacheData : document.getElementById('data-select'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
@@ -38,8 +39,9 @@ export const UI = {
     fileOut : document.getElementById("file-output"),
     errOut : document.getElementById("error-output"),
 
-    MLDecBox : document.getElementById("MLDecBox"),
+    VIDecBox : document.getElementById("VIDecBox"),
     BDDecBox : document.getElementById("BDDecBox"),
+    BCJRDecBox : document.getElementById("BCJRDecBox"),
     bitErrBox : document.getElementById("bitErrBox"),
     wordErrBox : document.getElementById("wordErrBox"),
     uncodedBox : document.getElementById("uncodedBox"),
@@ -47,13 +49,24 @@ export const UI = {
 }
 
 export const Type = {
+    types: {
+        "hard": 0,
+        "soft": 1
+    },
     decoding: {
-        "ML_dec": 0,
-        "BD_dec": 1
+        "VI_dec": 0,
+        "BD_dec": 1,
+        "BCJR_dec": 2
     },
     running: {
         "sim"   : 1,
         "calc"  : 0 
+    },
+    lineStyle: {
+        solid   : '',  // PGFPlot default is solid
+        dash    : 'dashed',
+        dashdot : 'dash dot',
+        longdash: 'densely dashed'
     },
     errors : ["bitErr", "wordErr"]
 }
@@ -67,7 +80,8 @@ export const Config = {
         type: "Rep",
         fieldVal: 2,
         paramVal: 3,
-        decType: Type.decoding["ML_dec"],
+        simType: Type.types["hard"],
+        decType: Type.decoding["VI_dec"],
         isSim: Type.running["sim"]
     },
     poly: {
@@ -86,7 +100,7 @@ export const dataCache = {};
 
 export const currTrace = {
     // Key should be matched with errKey in database
-    ML_dec: {
+    VI_dec: {
         bitErr: {             
             traces: []
         },
@@ -101,7 +115,15 @@ export const currTrace = {
         wordErr: {
             traces: []
         } 
-    },    
+    }, 
+    BCJR_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        }         
+    },   
     uncodedBitErr: {    // Only for bitErr
         traces: []
     },  

@@ -2,23 +2,29 @@ import { Type, Config, dataCache, currTrace } from './home-config.js'
 
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
-    currTrace.ML_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.MLdec && status.bitErr);
+    currTrace.VI_dec.bitErr.traces.forEach(t => {
+        t.visible = (status.VIdec && status.bitErr);
     }); 
     currTrace.BD_dec.bitErr.traces.forEach(t => {
         t.visible = (status.BDdec && status.bitErr);
     }); 
-    /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
+    currTrace.BCJR_dec.bitErr.traces.forEach(t => {
+        t.visible = (status.BCJRdec && status.bitErr);
+    });     
+    /* Uncoded Bit-Error is only applicable when Bit-Error is selected */
     currTrace.uncodedBitErr.traces.forEach(t => {
         t.visible = (status.bitErr === true) ? status.uncoded : false;
     });  
-    currTrace.ML_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.MLdec && status.wordErr);
+    currTrace.VI_dec.wordErr.traces.forEach(t => {
+        t.visible = (status.VIdec && status.wordErr);
     }); 
     currTrace.BD_dec.wordErr.traces.forEach(t => {
         t.visible = (status.BDdec && status.wordErr);
     }); 
-    /* Shannon Limit is only applicable  when Word-Error is selected */
+    currTrace.BCJR_dec.wordErr.traces.forEach(t => {
+        t.visible = (status.BCJRdec && status.wordErr);
+    }); 
+    /* Shannon Limit is only applicable when Word-Error is selected */
     currTrace.ShannonLimit.traces.forEach(t => {
         t.visible = (status.wordErr === true) ? status.Shannon : false;
     }); 
@@ -28,10 +34,12 @@ export function updateCurrPlot(status) {
      */
     const traces = [
         ...currTrace.uncodedBitErr.traces,
-        ...currTrace.ML_dec.bitErr.traces,
+        ...currTrace.VI_dec.bitErr.traces,
         ...currTrace.BD_dec.bitErr.traces,
-        ...currTrace.ML_dec.wordErr.traces,
+        ...currTrace.BCJR_dec.bitErr.traces,        
+        ...currTrace.VI_dec.wordErr.traces,
         ...currTrace.BD_dec.wordErr.traces,
+        ...currTrace.BCJR_dec.wordErr.traces,        
         ...currTrace.ShannonLimit.traces
     ];
     Plotly.react("graph", traces, getPlotLayout());
@@ -128,7 +136,7 @@ function addPlotData(x, y, name, color, lineType) {
         name: name || "",
         line: {
             color: color,
-            dash: lineType,     // 'solid', 'dash', 'dot', 'longdash' ...
+            dash: lineType,     // 'solid', 'dash', 'dashdot', 'longdash' ...
             width: 2
         },
         showlegend: !!name
