@@ -22,12 +22,12 @@ export const UI = {
     /* Keys of 'codeParam' are values from "code-select" */
     param: {
         Rep : document.getElementById("code-length"),
-        Ham : document.getElementById("code-param"),
-        Gol : 0
+        Ham : document.getElementById("code-param")
     },
     type : document.getElementById("type-select"),
     decode : document.getElementById("decoding-select"),
     typeRunning : document.getElementById("run-select"),
+    systematicBox : document.getElementById("systematicBox"),
     cacheData : document.getElementById('data-select'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
@@ -50,6 +50,7 @@ export const UI = {
 
 export const Type = {
     types: {
+        ""    : -1,     // Dummy value
         "hard": 0,
         "soft": 1
     },
@@ -82,6 +83,7 @@ export const Config = {
         paramVal: 3,
         simType: Type.types["hard"],
         decType: Type.decoding["VI_dec"],
+        isSys: false,
         isSim: Type.running["sim"]
     },
     poly: {

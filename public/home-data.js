@@ -67,9 +67,12 @@ function getUniqueKey() {
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
     let key_infix = ``;
     if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+
+    let isSys = "";
+    if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
     if (UI.typeRunning.value === "sim") {
-        key_posfix = `(${UI.decode.value}) (${UI.type.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
+        key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}(Goal ${Config.sim.goalVal}-Bit-errors)`;
     }
     else {
         key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;

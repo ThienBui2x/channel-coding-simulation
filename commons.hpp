@@ -25,15 +25,16 @@ struct SimConfig {
     int maxTotalBits;
 };
 
+/* bool isSimulation 
+ *  'true' -> run simulation with SimConfig
+ *  'false -> run calculated closed-form formular or Bhattacharya Bound
+ */
 struct CodeConfig {
     string type;
     int param;
     int simType;
     int decodingType;
-    /* bool isSimulation 
-     * 'true' -> run simulation with SimConfig
-     * 'false -> run calculated closed-form formular or Bhattacharya Bound
-     */
+    bool isSystematic;
     bool isSimulation;
 };
 

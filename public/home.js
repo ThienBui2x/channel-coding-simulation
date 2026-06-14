@@ -115,9 +115,11 @@ window.addEventListener("load", () => {
         Config.sim.goalVal = parseInt(UI.goal.value);
         Config.sim.maxVal = parseInt(UI.max.value);
         Config.code.type = UI.code.value;
-        Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+        if (UI.code.value === "Gol") Config.code.paramVal = 0;
+        else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
         Config.code.simType = Type.types[UI.type.value];
         Config.code.decType = Type.decoding[UI.decode.value];
+        Config.code.isSys = UI.systematicBox.checked;
         Config.code.isSim = Type.running[UI.typeRunning.value];
         Config.poly.deg = polyDeg;
         Config.poly.vec = polyVec;

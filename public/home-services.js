@@ -46,9 +46,11 @@ onmessage = async (e) => {
                 const codeCfg = {
                     type : String(msg.Config.code.type),
                     param: Number(msg.Config.code.paramVal),
+                    simType: Number(msg.Config.code.simType),
                     decType : Number(msg.Config.code.decType),
+                    isSys: Boolean(msg.Config.code.isSys),
                     isSim : Boolean(msg.Config.code.isSim)
-                };   
+                };  
 
                 const wasmRaw = Module.getBERData(simCfg, codeCfg);  
                 
@@ -158,9 +160,12 @@ async function scheduleNative (isExtended, Config, email) {
     const codeCfg = {
         type : String(Config.code.type),
         param: Number(Config.code.paramVal),
+        simType : Number(Config.code.simType),
         decType : Number(Config.code.decType),
+        isSys: Boolean(Config.code.isSys),
         isSim : Boolean(Config.code.isSim)
     }; 
+    console.log("Code Param is: ", codeCfg.param);
     if (isExtended === false) {
         Config.poly.deg = 1;
         Config.poly.vec = "0";

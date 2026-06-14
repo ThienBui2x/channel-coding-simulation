@@ -6,20 +6,28 @@
 
 inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
     /* Required definition of Finite Field during compile-time */
-    unique_ptr<LinearCode<F>> code;
+    unique_ptr<LinearCode<F>> code_raw;
     if      (codeCfg.type == "Rep")
-        code = make_unique<RepetitionCode<F>>(codeCfg.param);    
+        code_raw = make_unique<RepetitionCode<F>>(codeCfg.param);    
     else if (codeCfg.type == "Ham")
-        code = make_unique<HammingCode<F>>(codeCfg.param); 
+        code_raw = make_unique<HammingCode<F>>(codeCfg.param); 
     else if (codeCfg.type == "Gol") {
-        #if (!EXTEND_FIELD && (!FIELD_ID==2 || !FIELD_ID==3))
-            code = make_unique<GolayCode<F>>();
+        #if (!EXTEND_FIELD && (FIELD_ID==2 || FIELD_ID==3))
+            code_raw = make_unique<GolayCode<F>>();
         #else
             cerr << "Golay not supported for extended field.\n";
-            code = nullptr;
+            code_raw = nullptr;
         #endif
     }
-    else    cerr << codeCfg.type << " is not supported!" << endl;
+    else {
+        // TODO
+    }
+
+    LinearCode<F> *code = code_raw.get();
+    auto code_sys = code_raw->get_equivalent_code_in_standard_form();
+    if (codeCfg.isSystematic) {  
+        code = &code_sys;
+    }
 
     Perr<double> errorArr;
 
@@ -93,7 +101,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                             break;
                         }
                         case BCJR_DECODING: {
-                            c_hat = code->dec_BCJR(LLRs);
+                            c_hat = code->dec_BCJR(LLRs);  
                             u_hat = c_hat.get_subvector(0, errorArr.k); 
                         }
                         default:

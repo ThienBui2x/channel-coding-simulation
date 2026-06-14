@@ -175,11 +175,12 @@ app.get("/wasm", async (req, res) => {
     try {
         /* prevents duplicate builds */
         const jobKey = `${rx.fieldVal}-${rx.polyVec}`;
+        const timeInfo = new Date(Date.now()).toISOString();
         const job = await wasmQueue.add(
             "compile",
             { rx },
             {
-                jobId: jobKey,
+                jobId: `${jobKey} (${timeInfo})`,
                 removeOnComplete: false,
                 removeOnFail: true
             }
@@ -333,9 +334,11 @@ function getNativeRequestData(body) {
     console.log("   * ErrorBitsGoal is: ", rx.simCfg.errorBitsGoal);
     console.log("   * MaxTotalBits is: ", rx.simCfg.maxTotalBits);
     console.log(" + CodeCfg is:");
-    console.log("   * Type is: ", rx.codeCfg.type);
+    console.log("   * CodeType is: ", rx.codeCfg.type);
     console.log("   * Param is: ", rx.codeCfg.param);
+    console.log("   * SimType is: ", rx.codeCfg.simType);
     console.log("   * DecType is: ", rx.codeCfg.decType);
+    console.log("   * IsSystematic ? ", rx.codeCfg.isSys);
     console.log("   * IsSimulation ? ", rx.codeCfg.isSim);
     console.log(" + Unique SimKey is: ", rx.simKey);
     console.log(" + Response Email is: ", rx.email);
@@ -519,10 +522,20 @@ function getUniqueSimKey (body) {
     let decType = "";
     if      (body.codeCfg.decType === 0) decType = "ML_dec";
     else if (body.codeCfg.decType === 1) decType = "BD_dec";
+    else if (body.codeCfg.decType === 2) decType = "BCJR_dec";
+    let simType = "hard";
+    if (body.codeCfg.simType === 1) simType = "soft";
     let runType = "sim";
     if (body.codeCfg.isSim === false) runType = "calc";
+    let isSys = "";
+    if (body.codeCfg.isSys === true) isSys = "(sys) ";
 
-    const key_posfix = `(${decType}) (${runType}) (Goal ${body.simCfg.errorBitsGoal}-Bit-errors)`;
+    let key_posfix = ``;
+    if (runType === "sim") {
+        key_posfix = `(${decType}) (${simType}) ${isSys}(Goal ${body.simCfg.errorBitsGoal}-Bit-errors)`;
+    } else {
+        key_posfix = `(${decType}) (${runType}) (Goal ${body.simCfg.errorBitsGoal}-Bit-errors)`;
+    }
 
     return`${key_prefix} ${key_infix} ${key_posfix}`;
 }
