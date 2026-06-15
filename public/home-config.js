@@ -16,8 +16,13 @@ export const UI = {
     codeSections: {
         Rep : document.getElementById("repetition-fields"),
         Ham : document.getElementById("hamming-fields"),
-        Gol : document.getElementById("golay-fields")
+        Gol : document.getElementById("golay-fields"),
+        Lin : document.getElementById("linear-fields")
     },
+    GMatBox : document.getElementById("GMatBox"),
+    HMatBox : document.getElementById("HMatBox"),
+    matrix  : document.getElementById("matrix-input"),
+
     sharedSection : document.getElementById("shared-fields"),
     /* Keys of 'codeParam' are values from "code-select" */
     param: {
@@ -81,6 +86,11 @@ export const Config = {
         type: "Rep",
         fieldVal: 2,
         paramVal: 3,
+        matrix: {
+            type: "G",
+            hash: "default",
+            value: "[1 0 1 1; 0 1 1 0]"
+        },
         simType: Type.types["hard"],
         decType: Type.decoding["VI_dec"],
         isSys: false,

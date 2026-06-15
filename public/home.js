@@ -1,6 +1,6 @@
 import { UI, Type, Config } from './home-config.js'
 import { plotSelectedData } from './home-plot.js'
-import { isCacheAvailable, getDataNew, updateCacheData } from './home-data.js'
+import { isCacheAvailable, getDataNew, getMatrix, getHashMatrix, updateCacheData } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
@@ -115,8 +115,23 @@ window.addEventListener("load", () => {
         Config.sim.goalVal = parseInt(UI.goal.value);
         Config.sim.maxVal = parseInt(UI.max.value);
         Config.code.type = UI.code.value;
-        if (UI.code.value === "Gol") Config.code.paramVal = 0;
-        else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+        if (UI.code.value === "Lin") {
+            if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
+            else {
+                if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
+                else {
+                    UI.runOut.textContent = "Please choose Matrix Type";
+                    return;
+                }
+            }
+            Config.code.matrix.value = getMatrix(UI.matrix.value);
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix.value);
+            // console.log("Received matrix: ", Config.code.matrix.value);
+            console.log("Received matrix hash : ", Config.code.matrix.hash);
+        } else {
+            if (UI.code.value === "Gol") Config.code.paramVal = 0;
+            else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+        }
         Config.code.simType = Type.types[UI.type.value];
         Config.code.decType = Type.decoding[UI.decode.value];
         Config.code.isSys = UI.systematicBox.checked;

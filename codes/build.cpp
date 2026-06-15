@@ -31,6 +31,8 @@ int main() {
     CodeConfig code;
     code.type          = req["codeCfg"]["type"];
     code.param         = req["codeCfg"]["param"];
+    code.matType       = req["codeCfg"]["matType"];
+    code.matrix        = req["codeCfg"]["matrix"];
     code.simType       = req["codeCfg"]["simType"];
     code.decodingType  = req["codeCfg"]["decType"];
     code.isSystematic  = req["codeCfg"]["isSys"];

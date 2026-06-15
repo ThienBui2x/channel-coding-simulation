@@ -84,6 +84,7 @@
                         <option value="Rep">Repetition Code</option>
                         <option value="Ham">Hamming Code</option>
                         <option value="Gol">Golay Code</option>
+                        <option value="Lin">Linear Code</option>
                     </select>
 
                     <!-- Repetition -->
@@ -101,6 +102,19 @@
                     </div>
                 </div>
 
+                <!-- General Linear Code -->
+                <div id="linear-fields" style="display:none;">
+                    <div class="form-group">
+                        <input type="checkbox" id="GMatBox" checked>
+                        <label class="form-label" style="font-size: 16px;">G Matrix</label>
+                        <input type="checkbox" id="HMatBox">
+                        <label class="form-label" style="font-size: 16px;">H Matrix</label>
+                    </div>  
+                    <textarea id="matrix-input" class="form-box"
+                        rows="6" placeholder="[1 0 1 1; 0 1 1 0]"
+                        style="resize:vertical;"></textarea>             
+                </div>
+              
                 <div class="form-group">
                     <div id="shared-fields" style="display:none;">
                         <label class="form-label">Types:</label>
@@ -135,7 +149,7 @@
                     <label class="form-label">Select cached dataset:</label>
                 </div>
                 <div id="cache-data">
-                    <select id="data-select" multiple size="6"></select>
+                    <select id="data-select" class="form-box" multiple size="6"></select>
                     <br><br>
                 </div>
 

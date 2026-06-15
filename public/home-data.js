@@ -66,7 +66,8 @@ function getUniqueKey() {
     /* Construct unique key for each run */
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
     let key_infix = ``;
-    if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
+    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
 
     let isSys = "";
     if (Config.code.isSys === true) isSys = "(sys) ";
@@ -80,6 +81,40 @@ function getUniqueKey() {
     const key = `${key_prefix} ${key_infix} ${key_posfix}`;
     
     return key;
+}
+
+export function getMatrix(input) {
+    return `{{${input
+        .replace(/[\[\]{}]/g, '')     // remove all brackets
+        .replace(/\r/g, '')           // remove CR
+        .trim()
+        .split(/\n|;/)                // rows separated by newline OR ;
+        .map(row =>
+            row.trim()
+               .split(/[\s,]+/)       // split by spaces OR commas
+               .filter(x => x.length)
+               .join(',')
+        )
+        .filter(row => row.length)
+        .join('},{')}}}`;
+}
+
+export function getHashMatrix(matStr) {
+    const mat = matStr
+        .replace(/^\{\{|\}\}$/g, '')   // remove outer {{}}
+        .split('},{')                  // split rows
+        .map(row =>
+            row.split(',')
+               .map(Number)
+        );
+    const canonical = mat
+        .map(row => row.join(','))
+        .join(';');
+    let hash = 0;
+    for (let i = 0; i < canonical.length; i++) {
+        hash = (hash * 31 + canonical.charCodeAt(i)) >>> 0;
+    }
+    return hash.toString(16);
 }
 
 export function updateCacheData () {

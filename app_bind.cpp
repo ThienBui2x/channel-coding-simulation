@@ -18,6 +18,8 @@ EMSCRIPTEN_BINDINGS(my_codes) {
     emscripten::value_object<CodeConfig>("CodeConfig")
         .field("type",          &CodeConfig::type)
         .field("param",         &CodeConfig::param)
+        .field("matType",       &CodeConfig::matType)
+        .field("matrix",        &CodeConfig::matrix)
         .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
         .field("isSys",         &CodeConfig::isSystematic)

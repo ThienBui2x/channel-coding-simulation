@@ -57,6 +57,27 @@ UI.code.addEventListener("change", function () {
     /* Show shared fields */
     UI.sharedSection.style.display = "block";
 });
+
+function updateMatrixTypeInput(type) {
+    if (type === "generator") {
+        UI.GMatBox.checked = true;
+        UI.HMatBox.checked = false;
+    }
+    else if (type === "parity") {
+        UI.GMatBox.checked = false;
+        UI.HMatBox.checked = true;
+    }
+    else {
+        UI.GMatBox.checked = false;
+        UI.HMatBox.checked = false;
+    }
+}
+UI.GMatBox.addEventListener("change", () => {
+    updateMatrixTypeInput(UI.GMatBox.checked ? "generator" : "none");
+});
+UI.HMatBox.addEventListener("change", () => {
+    updateMatrixTypeInput(UI.HMatBox.checked ? "parity" : "none");
+});
 /* ------------------- End of Channel Coding with Parameters Selection ----------------- */
 
 /* -------------------------- Showing Option for Golay Code ---------------------------- */

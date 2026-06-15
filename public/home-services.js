@@ -46,12 +46,13 @@ onmessage = async (e) => {
                 const codeCfg = {
                     type : String(msg.Config.code.type),
                     param: Number(msg.Config.code.paramVal),
+                    matType: String(msg.Config.code.matrix.type),
+                    matrix: String(msg.Config.code.matrix.value),                    
                     simType: Number(msg.Config.code.simType),
                     decType : Number(msg.Config.code.decType),
                     isSys: Boolean(msg.Config.code.isSys),
                     isSim : Boolean(msg.Config.code.isSim)
                 };  
-
                 const wasmRaw = Module.getBERData(simCfg, codeCfg);  
                 
                 /* Convert to JS Array to be properly copied by Worker */
@@ -160,12 +161,13 @@ async function scheduleNative (isExtended, Config, email) {
     const codeCfg = {
         type : String(Config.code.type),
         param: Number(Config.code.paramVal),
+        matType: String(Config.code.matrix.type),
+        matrix: String(Config.code.matrix.value),
         simType : Number(Config.code.simType),
         decType : Number(Config.code.decType),
         isSys: Boolean(Config.code.isSys),
         isSim : Boolean(Config.code.isSim)
     }; 
-    console.log("Code Param is: ", codeCfg.param);
     if (isExtended === false) {
         Config.poly.deg = 1;
         Config.poly.vec = "0";
@@ -177,6 +179,7 @@ async function scheduleNative (isExtended, Config, email) {
         polyDeg: Config.poly.deg,
         polyVec: fortmatPolyVec,
         extFieldVal : Config.code.fieldVal,
+        matrixHash : Config.code.matrix.hash,
         simCfg: simCfg,
         codeCfg: codeCfg,
         email: email

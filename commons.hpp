@@ -32,6 +32,8 @@ struct SimConfig {
 struct CodeConfig {
     string type;
     int param;
+    string matType;
+    string matrix;
     int simType;
     int decodingType;
     bool isSystematic;

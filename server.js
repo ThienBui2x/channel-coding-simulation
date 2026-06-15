@@ -321,6 +321,7 @@ function getNativeRequestData(body) {
         polyDeg     : body.polyDeg,
         polyVec     : body.polyVec,
         extFieldVal : body.extFieldVal,
+        matrixHash  : body.matrixHash,
         simCfg      : body.simCfg,
         codeCfg     : body.codeCfg,
         simKey      : simKey,
@@ -336,6 +337,9 @@ function getNativeRequestData(body) {
     console.log(" + CodeCfg is:");
     console.log("   * CodeType is: ", rx.codeCfg.type);
     console.log("   * Param is: ", rx.codeCfg.param);
+    console.log("   * MatType is: ", rx.codeCfg.matrix.type);
+    console.log("   * Matrix is: ", rx.codeCfg.matrix.value);
+    console.log("   * MatHash is: ", rx.matrixHash);
     console.log("   * SimType is: ", rx.codeCfg.simType);
     console.log("   * DecType is: ", rx.codeCfg.decType);
     console.log("   * IsSystematic ? ", rx.codeCfg.isSys);
@@ -517,7 +521,8 @@ function getUniqueSimKey (body) {
     const key_prefix = `${body.codeCfg.type}<F${body.extFieldVal}> (PolyVec ${body.polyVec})`;  
 
     let key_infix = "";
-    if (body.codeCfg.type != "Gol") key_infix = `(Param: ${body.codeCfg.param})`;
+    if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
+    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
 
     let decType = "";
     if      (body.codeCfg.decType === 0) decType = "ML_dec";
