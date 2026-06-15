@@ -4,6 +4,41 @@
 #pragma once
 #include "commons.hpp"
 
+inline LinearCode<F> buildLinearCode (const std::string &input) {
+    std::vector<std::vector<int>> rows;
+    std::vector<int> row;
+    std::string num;
+    for (char c : input) {
+        if (std::isdigit(c)) num += c;
+        else {
+            /* End of a number */
+            if (!num.empty()) {
+                row.push_back(std::stoi(num));
+                num.clear();
+            }
+            /* End of row */
+            if (c == '}') {
+                if (!row.empty()) {
+                    rows.push_back(row);
+                    row.clear();
+                }
+            }
+        }
+    } 
+    const size_t k = rows.size();
+    const size_t n = rows[0].size();
+
+    Matrix<F> X(k, n);
+    for (size_t i = 0; i < k; ++i) {
+        for (size_t j = 0; j < n; ++j) {
+            X.set_component(i, j, F(rows[i][j]));
+        }
+    }
+
+    LinearCode<F> C(n, k, X);
+    return C;    
+}
+
 inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
     /* Required definition of Finite Field during compile-time */
     unique_ptr<LinearCode<F>> code_raw;
@@ -19,16 +54,17 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
             code_raw = nullptr;
         #endif
     }
-    else {
-        // TODO
+    else {  // Linear Code 
+        code_raw = make_unique<LinearCode<F>>(buildLinearCode(codeCfg.matrix));
     }
 
     LinearCode<F> *code = code_raw.get();
+    // cout << showall << *code << endl;
     auto code_sys = code_raw->get_equivalent_code_in_standard_form();
     if (codeCfg.isSystematic) {  
         code = &code_sys;
     }
-
+    // cout << showall << *code << endl;
     Perr<double> errorArr;
 
     errorArr.k = code->get_k();
@@ -127,7 +163,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
 }
 
 /* get-irreducible-polynomial-coefficients */
-std::string get_irr_poly_coe(size_t m) {
+inline std::string get_irr_poly_coe(size_t m) {
     cout << "Finite Field is " << FIELD_ID << endl;
 
     auto P = find_irreducible<F>(m);
@@ -146,4 +182,5 @@ std::string get_irr_poly_coe(size_t m) {
     );
     return s;    
 }
+
 #endif
