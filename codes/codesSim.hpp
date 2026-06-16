@@ -153,8 +153,8 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                     LLRCalculator LLRs(bi_awgn);
                     #if EXTEND_FIELD
                         DEMUX<F, Fp<2>> demux;
-                        Matrix<Fp<2>> M = c >> demux; 
-                        Matrix<double> L = c >> demux >> bi_awgn >> LLRs;    
+                        Matrix<F2> M = c.as_matrix<F2>();  
+                        Matrix<double> L = LLRs(M);   
                     #else
                         auto y = bi_awgn(c);
                         auto L = LLRs(y);
