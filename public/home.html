@@ -71,7 +71,7 @@
                         <option value="1000000">10⁶</option>
                         <option value="10000000">10⁷</option>
                         <option value="100000000">10⁸</option>
-                    </select>                                   
+                    </select>                                                     
                 </div>
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
@@ -109,7 +109,6 @@
                         <input type="number" id="code-rlength" class="form-input" value="4">                        
                     </div>                    
                 </div>
-
                 <!-- General Linear Code -->
                 <div id="linear-fields" style="display:none;">
                     <div class="form-group">
@@ -118,13 +117,21 @@
                         <input type="checkbox" id="HMatBox">
                         <label class="form-label" style="font-size: 16px;">H Matrix</label>
                     </div>  
-                    <textarea id="matrix-input" class="form-box"
-                        rows="6" placeholder="[1 0 1 1; 0 1 1 0]"
-                        style="resize:vertical;"></textarea>             
+                    <div class="form-group">
+                        <textarea id="matrix-input" class="form-box"
+                            rows="6" placeholder="[1 0 1 1; 0 1 1 0]"></textarea> 
+                    </div>
                 </div>
               
-                <div class="form-group">
-                    <div id="shared-fields" style="display:none;">
+                <div id="shared-fields" style="display:none;">
+                    <div class="form-group">
+                        <input type="checkbox" id="systematicBox">
+                        <label class="form-label" style="font-size: 16px;">Use Systematic Form</label>                          
+                        <button id="gen-btn" class="form-button">Generate Code Info</button>
+                        <p id="gen-output">Ready</p> 
+                    </div>  
+                    <div class="custom-line"></div>                 
+                    <div class="form-group">
                         <label class="form-label">Types:</label>
                         <select id="type-select" class="form-input" style="width: auto;">
                             <option value="">----</option>
@@ -147,9 +154,7 @@
                         <select id="run-select" class="form-input" style="width: auto;">
                             <option value="sim">Simulation</option>
                             <option value="calc">Calculation</option>
-                        </select>  
-                        <input type="checkbox" id="systematicBox">
-                        <label class="form-label" style="font-size: 16px;">Use Systematic Form</label>                                              
+                        </select>                                              
                     </div>
                 </div>
 
@@ -223,9 +228,18 @@
                         </div>
                     </div>
                 </div>
-                
                 <div id="graph"></div>
-
+                <div class="custom-line"></div> 
+                <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Generated Code Informations -----</label>
+                </div>
+                <div class="form-group">
+                    <textarea id="code-output" class="form-box" readonly spellcheck="false"
+                        style="height: 100px;">
+                        Your generated code will appear here...
+                    </textarea>
+                </div>
             </div>
         </div>
         <!-------------------------------------------------------------------------->

@@ -14,7 +14,8 @@ EMSCRIPTEN_BINDINGS(my_codes) {
     /* Self-defined structures need to be explicitly registered */
     emscripten::value_object<SimConfig>("SimConfig")
         .field("errorBitsGoal", &SimConfig::errorBitsGoal)
-        .field("maxTotalBits",  &SimConfig::maxTotalBits);
+        .field("maxTotalBits",  &SimConfig::maxTotalBits)
+        .field("isInfoOnly",    &SimConfig::isInfoOnly);
     emscripten::value_object<CodeConfig>("CodeConfig")
         .field("type",          &CodeConfig::type)
         .field("param",         &CodeConfig::param)
@@ -29,6 +30,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("codeLen",       &Perr<double>::n)
         .field("codeDim",       &Perr<double>::k)
         .field("bitErr",        &Perr<double>::bitErr)
-        .field("wordErr",       &Perr<double>::wordErr);
+        .field("wordErr",       &Perr<double>::wordErr)
+        .field("infoMsg",       &Perr<double>::infoMsg);
     emscripten::function("getBERData",  &getBERData);
 }

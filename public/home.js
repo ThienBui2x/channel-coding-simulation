@@ -25,6 +25,11 @@ mySimRequest.onmessage = (e) => {
                 UI.polyOut.textContent = "Done ✔";
                 UI.polyButton.disabled = false;                
                 break;
+            case "GEN_INFO_EVENT":
+                UI.genOut.textContent = "Done ✔";
+                UI.genButton.disabled = false;
+                UI.codeOut.textContent = msg.infoData;
+                break;
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
                 plotSelectedData(dataNew, updateCacheData());
@@ -49,8 +54,7 @@ mySimRequest.onerror = (e) => {
 };
 
 /* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
-window.addEventListener("load", () => {
-    let Module;    
+window.addEventListener("load", () => { 
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
 
@@ -75,6 +79,57 @@ window.addEventListener("load", () => {
             Config: Config
         });
     });
+
+    UI.genButton.addEventListener("click", async () => {  
+        UI.genOut.textContent = "";
+
+        /* Avoid multiple Runs */
+        UI.genButton.disabled = true;
+
+        const fieldVal = parseInt(UI.field.value);
+        const polyDeg = parseInt(UI.polyDeg.value);
+        const polyVec = UI.polyVec.value;
+        const isExtended = UI.extFieldBox.checked ;
+        if (isExtended === true) {
+            /* Field now is extended */
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+            Config.code.fieldVal = fieldVal ** polyDeg;    
+        } else {
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+            Config.code.fieldVal = fieldVal;
+        }
+        Config.poly.deg = polyDeg;
+        Config.poly.vec = polyVec;  
+
+        Config.sim.isInfoOnly = true;
+
+        Config.code.type = UI.code.value;
+        if (UI.code.value === "Lin") {
+            if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
+            else {
+                if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
+                else {
+                    UI.runOut.textContent = "Please choose Matrix Type";
+                    return;
+                }
+            }
+            Config.code.matrix.value = getMatrix(UI.matrix.value);
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix.value);
+        } else {
+            if (UI.code.value === "Gol") Config.code.paramVal = 0;
+            else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+        }
+        if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
+        Config.code.isSys = UI.systematicBox.checked;
+
+        UI.genOut.textContent = "Generating...";
+
+        mySimRequest.postMessage({
+            type: "GEN_INFO_EVENT",
+            isExtended: isExtended,
+            Config: Config
+        });
+    });    
 
     UI.runButton.addEventListener("click", async () => {        
         UI.msgOut.textContent = "";
@@ -111,9 +166,21 @@ window.addEventListener("load", () => {
         const polyDeg = parseInt(UI.polyDeg.value);
         const polyVec = UI.polyVec.value;
         const isExtended = UI.extFieldBox.checked ;
+        if (isExtended === true) {
+            /* Field now is extended */
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+            Config.code.fieldVal = fieldVal ** polyDeg;    
+        } else {
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+            Config.code.fieldVal = fieldVal;
+        }
+        Config.poly.deg = polyDeg;
+        Config.poly.vec = polyVec;        
 
         Config.sim.goalVal = parseInt(UI.goal.value);
         Config.sim.maxVal = parseInt(UI.max.value);
+        Config.sim.isInfoOnly = false;
+
         Config.code.type = UI.code.value;
         if (UI.code.value === "Lin") {
             if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
@@ -126,27 +193,16 @@ window.addEventListener("load", () => {
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
             Config.code.matrix.hash = getHashMatrix(Config.code.matrix.value);
-            // console.log("Received matrix: ", Config.code.matrix.value);
-            console.log("Received matrix hash : ", Config.code.matrix.hash);
         } else {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
         }
         if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);
+        Config.code.isSys = UI.systematicBox.checked;
+
         Config.code.simType = Type.types[UI.type.value];
         Config.code.decType = Type.decoding[UI.decode.value];
-        Config.code.isSys = UI.systematicBox.checked;
         Config.code.isSim = Type.running[UI.typeRunning.value];
-        Config.poly.deg = polyDeg;
-        Config.poly.vec = polyVec;
-        if (isExtended === true) {
-            /* Field now is extended */
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
-            Config.code.fieldVal = fieldVal ** polyDeg;    
-        } else {
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
-            Config.code.fieldVal = fieldVal;
-        }
 
         UI.runOut.textContent = "Plotting ...";
 

@@ -41,6 +41,7 @@ inline LinearCode<F> buildLinearCode (const std::string &input) {
 
 inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
     /* Required definition of Finite Field during compile-time */
+    Perr<double> berData;
     unique_ptr<LinearCode<F>> code_raw;
     if      (codeCfg.type == "Rep")
         code_raw = make_unique<RepetitionCode<F>>(codeCfg.param);    
@@ -66,7 +67,9 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
         code_raw = make_unique<LinearCode<F>>(buildLinearCode(codeCfg.matrix));
     }
 
-    /* Borrow raw base-class pointer from unique_ptr for polymorphic access (no ownership transfer) */
+    /* Borrow raw base-class pointer from unique_ptr for polymorphic access 
+     * (no ownership transfer - code_raw still hold it)  
+     */
     LinearCode<F> *code = code_raw.get();
     // cout << showall << *code << endl;
     auto code_sys = code_raw->get_equivalent_code_in_standard_form();
@@ -74,10 +77,16 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
         code = &code_sys;
     }
     // cout << showall << *code << endl;
-    Perr<double> errorArr;
 
-    errorArr.k = code->get_k();
-    errorArr.n = code->get_n();
+    if (sim.isInfoOnly) {
+        std::ostringstream buffer;
+        buffer << showall << *code << "\n";
+        berData.infoMsg = buffer.str();
+        return berData;
+    }
+
+    berData.k = code->get_k();
+    berData.n = code->get_n();
 
     for (int i = 0; i <= EBNOdB_STEP; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
@@ -91,18 +100,18 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 /* Calculate Bhattacharyya Bound (stored in word-error)*/
                 case VI_DECODING: {
                     auto gamma = channel.get_Bhattacharyya_param();
-                    errorArr.wordErr.push_back(code->Bhattacharyya_bound(gamma)); 
+                    berData.wordErr.push_back(code->Bhattacharyya_bound(gamma)); 
                     break;
                 }
                 /* Calculate word-error by closed form formular */
                 case BD_DECODING: {  
-                    errorArr.wordErr.push_back(code->P_word(pe)); 
+                    berData.wordErr.push_back(code->P_word(pe)); 
                     break;
                 }
                 default:
                     break;
             }
-            errorArr.bitErr.push_back(0);
+            berData.bitErr.push_back(0);
         } else {
             int errorBits = 0;
             int totalBits = 0;
@@ -115,7 +124,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                     cout << " with EBNOdB = " << i << endl;
                     break;
                 }
-                auto u = Vector <F>(errorArr.k).randomize();
+                auto u = Vector <F>(berData.k).randomize();
                 auto c = code->enc(u);
                 
                 Vector <F> c_hat, u_hat;
@@ -158,7 +167,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                         }
                         case BCJR_DECODING: {
                             c_hat = code->dec_BCJR(L);  
-                            u_hat = c_hat.get_subvector(0, errorArr.k); 
+                            u_hat = c_hat.get_subvector(0, berData.k); 
                         }
                         default:
                             break;
@@ -167,7 +176,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 /* Evaluation bit-error */
                 auto u_diff = u - u_hat; 
                 errorBits += u_diff.wH(); 
-                totalBits += errorArr.k;  
+                totalBits += berData.k;  
 
                 /* Evaluation word-error */
                 if (u != u_hat) errorWords++;
@@ -175,11 +184,11 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
             }
             double bitErr = (double)errorBits / totalBits;  
             double wordErr = (double)errorWords/ totalWords; 
-            errorArr.bitErr.push_back(bitErr);
-            errorArr.wordErr.push_back(wordErr);              
+            berData.bitErr.push_back(bitErr);
+            berData.wordErr.push_back(wordErr);              
         }
     }
-    return errorArr;
+    return berData;
 }
 
 /* get-irreducible-polynomial-coefficients */

@@ -27,6 +27,7 @@ int main() {
     SimConfig sim;
     sim.errorBitsGoal = req["simCfg"]["errorBitsGoal"];
     sim.maxTotalBits  = req["simCfg"]["maxTotalBits"];
+    sim.isInfoOnly    = false;
 
     CodeConfig code;
     code.type          = req["codeCfg"]["type"];

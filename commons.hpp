@@ -23,6 +23,7 @@ using F = Fp<FIELD_ID>;
 struct SimConfig {
     int errorBitsGoal;
     int maxTotalBits;
+    bool isInfoOnly;
 };
 
 /* bool isSimulation 
@@ -47,6 +48,7 @@ struct Perr {
     size_t k;
     std::vector<T> bitErr;
     std::vector<T> wordErr;
+    std::string infoMsg;
 };
 
 enum SimType {

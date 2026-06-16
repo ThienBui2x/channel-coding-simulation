@@ -86,18 +86,19 @@ function getUniqueKey() {
 
 export function getMatrix(input) {
     return `{{${input
-        .replace(/[\[\]{}]/g, '')     // remove all brackets
-        .replace(/\r/g, '')           // remove CR
-        .trim()
-        .split(/\n|;/)                // rows separated by newline OR ;
+        .replace(/[\[\]{}]/g, '')     // remove brackets
+        .replace(/\r/g, '')           // remove carriage return
+        .trim()                       // trim whitespace
+        .split(/\n|;/)                // split into rows
         .map(row =>
-            row.trim()
-               .split(/[\s,]+/)       // split by spaces OR commas
-               .filter(x => x.length)
-               .join(',')
+            row.trim()                // trim row
+               .split(/[\s,]+/)       // split numbers
+               .filter(x => x.length) // remove empty tokens
+               .join(',')             // join row values
         )
-        .filter(row => row.length)
-        .join('},{')}}}`;
+        .filter(row => row.length)   // remove empty rows
+        .join('},{')                 // join matrix rows
+    }}}`;
 }
 
 export function getHashMatrix(matStr) {

@@ -23,6 +23,7 @@ export const UI = {
     GMatBox : document.getElementById("GMatBox"),
     HMatBox : document.getElementById("HMatBox"),
     matrix  : document.getElementById("matrix-input"),
+    genButton : document.getElementById("gen-btn"),
 
     sharedSection : document.getElementById("shared-fields"),
     /* Keys of 'codeParam' are values from "code-select" */
@@ -42,10 +43,12 @@ export const UI = {
     exportButton : document.getElementById("export-btn"),
 
     polyOut : document.getElementById("poly-output"),
+    genOut : document.getElementById("gen-output"),
     runOut : document.getElementById("run-output"),
     msgOut : document.getElementById("msg-output"),
     fileOut : document.getElementById("file-output"),
     errOut : document.getElementById("error-output"),
+    codeOut: document.getElementById("code-output"),
 
     VIDecBox : document.getElementById("VIDecBox"),
     BDDecBox : document.getElementById("BDDecBox"),
@@ -86,7 +89,8 @@ export const Type = {
 export const Config = {
     sim: {
         goalVal: 10,
-        maxVal: 1e6
+        maxVal: 1e6,
+        isInfoOnly: false,
     },
     code: {
         type: "Rep",

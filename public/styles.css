@@ -103,7 +103,7 @@ body {
 }
 
 .form-box {
-    width: 700px;
+    width: 100%;
     height: auto;
     padding: 8px 8px;
     font-size: 16px;
@@ -134,9 +134,10 @@ body {
 }
 
 .custom-line {
-  border: none;
+  border-top: 1px dashed #3276ce;
   height: 2px;
-  background-color: #1b3baf;
+  margin-top: 10px;
+  margin-bottom: 10px;
 }
 
 /* -------------------------------------------------------------------- */
