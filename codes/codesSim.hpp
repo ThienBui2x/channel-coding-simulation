@@ -54,10 +54,19 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
             code_raw = nullptr;
         #endif
     }
-    else {  // Linear Code 
+    else if (codeCfg.type == "RM") {
+        #if (!EXTEND_FIELD && (FIELD_ID==2))
+            code_raw = make_unique<RMCode>(codeCfg.order, codeCfg.param);
+        #else
+            cerr << "Reed-Muller not supported for non-binary field.\n";
+            code_raw = nullptr;
+        #endif    
+    }
+    else {  /*Linear Code */
         code_raw = make_unique<LinearCode<F>>(buildLinearCode(codeCfg.matrix));
     }
 
+    /* Borrow raw base-class pointer from unique_ptr for polymorphic access (no ownership transfer) */
     LinearCode<F> *code = code_raw.get();
     // cout << showall << *code << endl;
     auto code_sys = code_raw->get_equivalent_code_in_standard_form();
@@ -121,15 +130,19 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                             c_hat = code->dec_BD(r);
                             break;
                         }
+                        case REC_DECODING: {                        
+                            c_hat = code->dec_recursive(r);
+                            break;
+                        }
                         default:
                             break;
                     } 
                     u_hat = code->encinv(c_hat);                    
                 } else {  /* simType == SOFT */
                     /* For Binary case only */
-                    BI_AWGN channel_bin(i);
-                    auto r_bin = channel_bin(c);
-                    auto LLRs = LLRCalculator(channel_bin)(r_bin);                    
+                    BI_AWGN bi_awgn(EbNOdB);
+                    auto y = bi_awgn(c);
+                    auto LLRs = LLRCalculator(bi_awgn)(y);                    
                     switch (codeCfg.decodingType) {
                         case VI_DECODING: {
                             c_hat = code->dec_Viterbi_soft(LLRs);

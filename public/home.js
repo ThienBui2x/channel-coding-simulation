@@ -132,6 +132,7 @@ window.addEventListener("load", () => {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
         }
+        if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);
         Config.code.simType = Type.types[UI.type.value];
         Config.code.decType = Type.decoding[UI.decode.value];
         Config.code.isSys = UI.systematicBox.checked;

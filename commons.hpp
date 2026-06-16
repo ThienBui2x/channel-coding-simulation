@@ -32,6 +32,7 @@ struct SimConfig {
 struct CodeConfig {
     string type;
     int param;
+    int order;
     string matType;
     string matrix;
     int simType;
@@ -56,7 +57,8 @@ enum SimType {
 enum DecType {
     VI_DECODING = 0,
     BD_DECODING,
-    BCJR_DECODING
+    BCJR_DECODING,
+    REC_DECODING
 };
 
 #endif

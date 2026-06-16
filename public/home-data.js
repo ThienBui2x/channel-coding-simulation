@@ -68,6 +68,7 @@ function getUniqueKey() {
     let key_infix = ``;
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
 
     let isSys = "";
     if (Config.code.isSys === true) isSys = "(sys) ";

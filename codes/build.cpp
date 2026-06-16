@@ -31,6 +31,7 @@ int main() {
     CodeConfig code;
     code.type          = req["codeCfg"]["type"];
     code.param         = req["codeCfg"]["param"];
+    code.order         = req["codeCfg"]["order"];
     code.matType       = req["codeCfg"]["matType"];
     code.matrix        = req["codeCfg"]["matrix"];
     code.simType       = req["codeCfg"]["simType"];

@@ -232,7 +232,7 @@ app.post("/native", async (req, res) => {
         /* Distinct JobKeys to prevent duplicating compile and run */
         const keyPrefix = `${rx.fieldVal}-${rx.polyVec}`;
         const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}`;
-        const keyCodeCfg = `${rx.codeCfg.type}-${rx.codeCfg.param}-${rx.codeCfg.decType}-${rx.codeCfg.isSim}`;    
+        const keyCodeCfg = `${rx.codeCfg.type}-${rx.codeCfg.param}-${rx.codeCfg.order}-${rx.codeCfg.decType}-${rx.codeCfg.isSim}`;    
         const jobKey = `${keyPrefix}-${keySimCfg}-${keyCodeCfg}`;
         const timeInfo = new Date(Date.now()).toISOString();
 
@@ -337,6 +337,7 @@ function getNativeRequestData(body) {
     console.log(" + CodeCfg is:");
     console.log("   * CodeType is: ", rx.codeCfg.type);
     console.log("   * Param is: ", rx.codeCfg.param);
+    console.log("   * Order is: ", rx.codeCfg.order);
     console.log("   * MatType is: ", rx.codeCfg.matrix.type);
     console.log("   * Matrix is: ", rx.codeCfg.matrix.value);
     console.log("   * MatHash is: ", rx.matrixHash);
@@ -523,11 +524,13 @@ function getUniqueSimKey (body) {
     let key_infix = "";
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
 
     let decType = "";
     if      (body.codeCfg.decType === 0) decType = "ML_dec";
     else if (body.codeCfg.decType === 1) decType = "BD_dec";
     else if (body.codeCfg.decType === 2) decType = "BCJR_dec";
+    else if (body.codeCfg.decType === 3) decType = "RM_dec";
     let simType = "hard";
     if (body.codeCfg.simType === 1) simType = "soft";
     let runType = "sim";

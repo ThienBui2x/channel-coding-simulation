@@ -5,7 +5,7 @@
     <title>Channal Code Demo</title>
 </head>
 <body>
-    <h1>Coding Channel Demo</h1>
+    <h1 style="text-align: center;">Coding Channel Demo</h1>
 
     <div class="container">
         <div class="main-section">
@@ -84,6 +84,7 @@
                         <option value="Rep">Repetition Code</option>
                         <option value="Ham">Hamming Code</option>
                         <option value="Gol">Golay Code</option>
+                        <option value="RM">Reed-Muller Code</option>
                         <option value="Lin">Linear Code</option>
                     </select>
 
@@ -100,6 +101,13 @@
                     <!-- Golay -->
                     <div id="golay-fields" style="display:none;">
                     </div>
+                    <!-- Reed Muller -->
+                    <div id="rmuller-fields" style="display:none;">
+                        <label class="form-label">Order:</label>
+                        <input type="number" id="code-order" class="form-input" value="2">
+                        <label class="form-label">Length:</label>
+                        <input type="number" id="code-rlength" class="form-input" value="4">                        
+                    </div>                    
                 </div>
 
                 <!-- General Linear Code -->
@@ -129,6 +137,7 @@
                             <option value="VI_dec" disabled>VI Decoding</option>
                             <option value="BD_dec" disabled>BD Decoding</option>
                             <option value="BCJR_dec" disabled>BCJR Decoding</option>
+                            <option value="RM_dec" disabled>Recursive Decoding</option>
                         </select>
                         <label class="form-label"
                                 line1="Simulation: Acquire data points from simulation"
@@ -168,8 +177,11 @@
             </div>
             <!-------------------------------------------------------------------------->
             <div class="plot-section">
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Plotting Area -----</label>
+                </div>
                 <div class="form-group">
-                    <label class="form-label">Plotting Area</label>
+                    <label class="form-label">Showing Options:</label>
                 </div>
                 <div class="form-group">
                     <div class="form-col-group">
@@ -184,7 +196,11 @@
                         <div class="form-group">
                             <input type="checkbox" id="BCJRDecBox" checked>
                             <label class="form-label" style="font-size: 16px;">BCJR Decoding</label>
-                        </div>                                          
+                        </div>  
+                        <div class="form-group">
+                            <input type="checkbox" id="RMDecBox" checked>
+                            <label class="form-label" style="font-size: 16px;">RM Decoding</label>
+                        </div>                                                                 
                     </div>
                     <div class="form-col-group">
                         <div class="form-group">

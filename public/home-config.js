@@ -17,6 +17,7 @@ export const UI = {
         Rep : document.getElementById("repetition-fields"),
         Ham : document.getElementById("hamming-fields"),
         Gol : document.getElementById("golay-fields"),
+        RM  : document.getElementById("rmuller-fields"),
         Lin : document.getElementById("linear-fields")
     },
     GMatBox : document.getElementById("GMatBox"),
@@ -27,8 +28,10 @@ export const UI = {
     /* Keys of 'codeParam' are values from "code-select" */
     param: {
         Rep : document.getElementById("code-length"),
-        Ham : document.getElementById("code-param")
+        Ham : document.getElementById("code-param"),
+        RM  : document.getElementById("code-rlength"),
     },
+    order : document.getElementById("code-order"),
     type : document.getElementById("type-select"),
     decode : document.getElementById("decoding-select"),
     typeRunning : document.getElementById("run-select"),
@@ -47,6 +50,8 @@ export const UI = {
     VIDecBox : document.getElementById("VIDecBox"),
     BDDecBox : document.getElementById("BDDecBox"),
     BCJRDecBox : document.getElementById("BCJRDecBox"),
+    RMDecBox : document.getElementById("RMDecBox"),
+
     bitErrBox : document.getElementById("bitErrBox"),
     wordErrBox : document.getElementById("wordErrBox"),
     uncodedBox : document.getElementById("uncodedBox"),
@@ -62,7 +67,8 @@ export const Type = {
     decoding: {
         "VI_dec": 0,
         "BD_dec": 1,
-        "BCJR_dec": 2
+        "BCJR_dec": 2,
+        "RM_dec" : 3
     },
     running: {
         "sim"   : 1,
@@ -86,6 +92,7 @@ export const Config = {
         type: "Rep",
         fieldVal: 2,
         paramVal: 3,
+        orderVal: 2,
         matrix: {
             type: "G",
             hash: "default",
@@ -105,7 +112,6 @@ export const Config = {
         max :   8.0,
         steps:  10         
     }
-
 }
 
 export const dataCache = {};
@@ -135,7 +141,15 @@ export const currTrace = {
         wordErr: {
             traces: []
         }         
-    },   
+    }, 
+    RM_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        }         
+    },       
     uncodedBitErr: {    // Only for bitErr
         traces: []
     },  

@@ -10,7 +10,10 @@ export function updateCurrPlot(status) {
     }); 
     currTrace.BCJR_dec.bitErr.traces.forEach(t => {
         t.visible = (status.BCJRdec && status.bitErr);
-    });     
+    });  
+    currTrace.RM_dec.bitErr.traces.forEach(t => {
+        t.visible = (status.RMdec && status.bitErr);
+    });          
     /* Uncoded Bit-Error is only applicable when Bit-Error is selected */
     currTrace.uncodedBitErr.traces.forEach(t => {
         t.visible = (status.bitErr === true) ? status.uncoded : false;
@@ -24,6 +27,9 @@ export function updateCurrPlot(status) {
     currTrace.BCJR_dec.wordErr.traces.forEach(t => {
         t.visible = (status.BCJRdec && status.wordErr);
     }); 
+    currTrace.RM_dec.wordErr.traces.forEach(t => {
+        t.visible = (status.RMdec && status.wordErr);
+    });     
     /* Shannon Limit is only applicable when Word-Error is selected */
     currTrace.ShannonLimit.traces.forEach(t => {
         t.visible = (status.wordErr === true) ? status.Shannon : false;
@@ -36,10 +42,12 @@ export function updateCurrPlot(status) {
         ...currTrace.uncodedBitErr.traces,
         ...currTrace.VI_dec.bitErr.traces,
         ...currTrace.BD_dec.bitErr.traces,
-        ...currTrace.BCJR_dec.bitErr.traces,        
+        ...currTrace.BCJR_dec.bitErr.traces,   
+        ...currTrace.RM_dec.bitErr.traces,      
         ...currTrace.VI_dec.wordErr.traces,
         ...currTrace.BD_dec.wordErr.traces,
-        ...currTrace.BCJR_dec.wordErr.traces,        
+        ...currTrace.BCJR_dec.wordErr.traces,  
+        ...currTrace.RM_dec.wordErr.traces,      
         ...currTrace.ShannonLimit.traces
     ];
     Plotly.react("graph", traces, getPlotLayout());

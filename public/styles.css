@@ -4,6 +4,7 @@ body {
 
 .container {
     display: flex;
+    align-items: center;
     max-width: auto; 
     flex-direction: column;
     font-family: "Inter", system-ui, sans-serif;

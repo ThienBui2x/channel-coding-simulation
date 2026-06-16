@@ -46,6 +46,7 @@ onmessage = async (e) => {
                 const codeCfg = {
                     type : String(msg.Config.code.type),
                     param: Number(msg.Config.code.paramVal),
+                    order: Number(msg.Config.code.orderVal),
                     matType: String(msg.Config.code.matrix.type),
                     matrix: String(msg.Config.code.matrix.value),                    
                     simType: Number(msg.Config.code.simType),
@@ -161,6 +162,7 @@ async function scheduleNative (isExtended, Config, email) {
     const codeCfg = {
         type : String(Config.code.type),
         param: Number(Config.code.paramVal),
+        order: Number(Config.code.orderVal),
         matType: String(Config.code.matrix.type),
         matrix: String(Config.code.matrix.value),
         simType : Number(Config.code.simType),
