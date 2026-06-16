@@ -91,8 +91,8 @@ window.addEventListener("load", () => {
             return;
         }
         if (UI.type.value === "soft") {
-            if (parseInt(UI.field.value) !== 2 || UI.extFieldBox.checked === true) {
-                UI.runOut.textContent = "Soft decoding is ONLY available for Binary Field";
+            if (parseInt(UI.field.value) !== 2) {
+                UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
                 return;
             }
         } 

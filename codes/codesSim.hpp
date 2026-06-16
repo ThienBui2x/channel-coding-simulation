@@ -117,10 +117,10 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 }
                 auto u = Vector <F>(errorArr.k).randomize();
                 auto c = code->enc(u);
-                auto r = channel(c);  
-                Vector <F> c_hat, u_hat;
                 
+                Vector <F> c_hat, u_hat;
                 if (codeCfg.simType == HARD) {
+                    auto r = channel(c);  
                     switch (codeCfg.decodingType) {
                         case VI_DECODING: {
                             c_hat = code->dec_Viterbi(r);
@@ -139,18 +139,25 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                     } 
                     u_hat = code->encinv(c_hat);                    
                 } else {  /* simType == SOFT */
-                    /* For Binary case only */
+                    /* Expanded to FiniteField of [2^m] */
                     BI_AWGN bi_awgn(EbNOdB);
-                    auto y = bi_awgn(c);
-                    auto LLRs = LLRCalculator(bi_awgn)(y);                    
+                    LLRCalculator LLRs(bi_awgn);
+                    #if EXTEND_FIELD
+                        DEMUX<F, Fp<2>> demux;
+                        Matrix<Fp<2>> M = c >> demux; 
+                        Matrix<double> L = c >> demux >> bi_awgn >> LLRs;    
+                    #else
+                        auto y = bi_awgn(c);
+                        auto L = LLRs(y);
+                    #endif         
                     switch (codeCfg.decodingType) {
                         case VI_DECODING: {
-                            c_hat = code->dec_Viterbi_soft(LLRs);
+                            c_hat = code->dec_Viterbi_soft(L);
                             u_hat = code->encinv(c_hat); 
                             break;
                         }
                         case BCJR_DECODING: {
-                            c_hat = code->dec_BCJR(LLRs);  
+                            c_hat = code->dec_BCJR(L);  
                             u_hat = c_hat.get_subvector(0, errorArr.k); 
                         }
                         default:
