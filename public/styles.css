@@ -4,6 +4,7 @@ body {
 
 .container {
     display: flex;
+    align-items: center;
     max-width: auto; 
     flex-direction: column;
     font-family: "Inter", system-ui, sans-serif;
@@ -101,6 +102,16 @@ body {
     /* transition: border-color 0.2s, box-shadow 0.2s; */
 }
 
+.form-box {
+    width: 100%;
+    height: auto;
+    padding: 8px 8px;
+    font-size: 16px;
+    border: 2px solid #1b3baf;
+    border-radius: 6px;
+    background: #fafafa;    
+}
+
 .form-button {
     width: auto;
     padding: 8px 8px;
@@ -123,9 +134,10 @@ body {
 }
 
 .custom-line {
-  border: none;
+  border-top: 1px dashed #3276ce;
   height: 2px;
-  background-color: #1b3baf;
+  margin-top: 10px;
+  margin-bottom: 10px;
 }
 
 /* -------------------------------------------------------------------- */
@@ -162,16 +174,6 @@ body {
 /* -------------------------------------------------------------------- */
 #polyVec-select {
     width: 100px;
-}
-
-#data-select {
-    width: 700px;
-    height: auto;
-    padding: 8px 8px;
-    font-size: 16px;
-    border: 2px solid #1b3baf;
-    border-radius: 6px;
-    background: #fafafa;
 }
 
 #graph {

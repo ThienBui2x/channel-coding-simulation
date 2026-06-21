@@ -57,6 +57,27 @@ UI.code.addEventListener("change", function () {
     /* Show shared fields */
     UI.sharedSection.style.display = "block";
 });
+
+function updateMatrixTypeInput(type) {
+    if (type === "generator") {
+        UI.GMatBox.checked = true;
+        UI.HMatBox.checked = false;
+    }
+    else if (type === "parity") {
+        UI.GMatBox.checked = false;
+        UI.HMatBox.checked = true;
+    }
+    else {
+        UI.GMatBox.checked = false;
+        UI.HMatBox.checked = false;
+    }
+}
+UI.GMatBox.addEventListener("change", () => {
+    updateMatrixTypeInput(UI.GMatBox.checked ? "generator" : "none");
+});
+UI.HMatBox.addEventListener("change", () => {
+    updateMatrixTypeInput(UI.HMatBox.checked ? "parity" : "none");
+});
 /* ------------------- End of Channel Coding with Parameters Selection ----------------- */
 
 /* -------------------------- Showing Option for Golay Code ---------------------------- */
@@ -79,26 +100,31 @@ function updateDecodingOptions() {
     const decodeOptions = {
         VI_dec : UI.decode.querySelector('option[value="VI_dec"]'),
         BD_dec : UI.decode.querySelector('option[value="BD_dec"]'),
-        BCJR_dec : UI.decode.querySelector('option[value="BCJR_dec"]')
+        BCJR_dec : UI.decode.querySelector('option[value="BCJR_dec"]'),
+        RM_dec : UI.decode.querySelector('option[value="RM_dec"]')
     };  
     if (UI.type.value === "hard") {
         decodeOptions["VI_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
-        decodeOptions["BCJR_dec"].disabled = true;        
+        decodeOptions["BCJR_dec"].disabled = true;  
+        decodeOptions["RM_dec"].disabled = false;       
     }
     else if (UI.type.value === "soft") {
         decodeOptions["VI_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
         decodeOptions["BCJR_dec"].disabled = false;  
+        decodeOptions["RM_dec"].disabled = true; 
     } else {
         decodeOptions["VI_dec"].disabled = true;
         decodeOptions["BD_dec"].disabled = true;
-        decodeOptions["BCJR_dec"].disabled = true;           
+        decodeOptions["BCJR_dec"].disabled = true; 
+        decodeOptions["RM_dec"].disabled = true;           
     }
     if (UI.typeRunning.value === "calc") {
         decodeOptions["VI_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
         decodeOptions["BCJR_dec"].disabled = true;
+        decodeOptions["RM_dec"].disabled = true; 
 
         UI.type.value = "";
         UI.type.disabled = true;
@@ -133,6 +159,7 @@ function getPlottingCheckBoxStates () {
         VIdec   :   UI.VIDecBox.checked,
         BDdec   :   UI.BDDecBox.checked,
         BCJRdec :   UI.BCJRDecBox.checked,
+        RMdec  :   UI.RMDecBox.checked,
         bitErr  :   UI.bitErrBox.checked,
         wordErr :   UI.wordErrBox.checked,
         uncoded :   UI.uncodedBox.checked,
@@ -167,6 +194,10 @@ UI.BDDecBox.addEventListener("change", () => {
     updateCurrPlot(status);
 });
 UI.BCJRDecBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+});
+UI.RMDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });

@@ -23,17 +23,22 @@ using F = Fp<FIELD_ID>;
 struct SimConfig {
     int errorBitsGoal;
     int maxTotalBits;
+    bool isInfoOnly;
 };
 
+/* bool isSimulation 
+ *  'true' -> run simulation with SimConfig
+ *  'false -> run calculated closed-form formular or Bhattacharya Bound
+ */
 struct CodeConfig {
     string type;
     int param;
+    int order;
+    string matType;
+    string matrix;
     int simType;
     int decodingType;
-    /* bool isSimulation 
-     * 'true' -> run simulation with SimConfig
-     * 'false -> run calculated closed-form formular or Bhattacharya Bound
-     */
+    bool isSystematic;
     bool isSimulation;
 };
 
@@ -43,6 +48,7 @@ struct Perr {
     size_t k;
     std::vector<T> bitErr;
     std::vector<T> wordErr;
+    std::string infoMsg;
 };
 
 enum SimType {
@@ -53,7 +59,8 @@ enum SimType {
 enum DecType {
     VI_DECODING = 0,
     BD_DECODING,
-    BCJR_DECODING
+    BCJR_DECODING,
+    REC_DECODING
 };
 
 #endif

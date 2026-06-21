@@ -4,27 +4,56 @@
 #pragma once
 #include "commons.hpp"
 
-inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
-    /* Required definition of Finite Field during compile-time */
-    unique_ptr<LinearCode<F>> code;
-    if      (codeCfg.type == "Rep")
-        code = make_unique<RepetitionCode<F>>(codeCfg.param);    
-    else if (codeCfg.type == "Ham")
-        code = make_unique<HammingCode<F>>(codeCfg.param); 
-    else if (codeCfg.type == "Gol") {
-        #if (!EXTEND_FIELD && (!FIELD_ID==2 || !FIELD_ID==3))
-            code = make_unique<GolayCode<F>>();
-        #else
-            cerr << "Golay not supported for extended field.\n";
-            code = nullptr;
-        #endif
+inline LinearCode<F> buildLinearCode (const std::string &input) {
+    std::vector<std::vector<int>> rows;
+    std::vector<int> row;
+    std::string num;
+    for (char c : input) {
+        if (std::isdigit(c)) num += c;
+        else {
+            /* End of a number */
+            if (!num.empty()) {
+                row.push_back(std::stoi(num));
+                num.clear();
+            }
+            /* End of row */
+            if (c == '}') {
+                if (!row.empty()) {
+                    rows.push_back(row);
+                    row.clear();
+                }
+            }
+        }
+    } 
+    const size_t k = rows.size();
+    const size_t n = rows[0].size();
+
+    Matrix<F> X(k, n);
+    for (size_t i = 0; i < k; ++i) {
+        for (size_t j = 0; j < n; ++j) {
+            X.set_component(i, j, F(rows[i][j]));
+        }
     }
-    else    cerr << codeCfg.type << " is not supported!" << endl;
 
-    Perr<double> errorArr;
+    LinearCode<F> C(n, k, X);
+    return C;    
+}
 
-    errorArr.k = code->get_k();
-    errorArr.n = code->get_n();
+template<typename CodeType>
+inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig codeCfg) {
+    Perr<double> berData;
+
+    /* Get Code Info Only */
+    if (simCfg.isInfoOnly) {
+        std::ostringstream buffer;
+        buffer << showall << code << "\n";
+        berData.infoMsg = buffer.str();
+        return berData;
+    }
+
+    /* Get Code Simulation */
+    berData.k = code.get_k();
+    berData.n = code.get_n();
 
     for (int i = 0; i <= EBNOdB_STEP; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
@@ -38,63 +67,73 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 /* Calculate Bhattacharyya Bound (stored in word-error)*/
                 case VI_DECODING: {
                     auto gamma = channel.get_Bhattacharyya_param();
-                    errorArr.wordErr.push_back(code->Bhattacharyya_bound(gamma)); 
+                    berData.wordErr.push_back(code.Bhattacharyya_bound(gamma)); 
                     break;
                 }
                 /* Calculate word-error by closed form formular */
                 case BD_DECODING: {  
-                    errorArr.wordErr.push_back(code->P_word(pe)); 
+                    berData.wordErr.push_back(code.P_word(pe)); 
                     break;
                 }
                 default:
                     break;
             }
-            errorArr.bitErr.push_back(0);
+            berData.bitErr.push_back(0);
         } else {
             int errorBits = 0;
             int totalBits = 0;
             int errorWords = 0;
             int totalWords = 0;
 
-            while (errorBits < sim.errorBitsGoal) {
-                if (totalBits >= sim.maxTotalBits) {
+            while (errorBits < simCfg.errorBitsGoal) {
+                if (totalBits >= simCfg.maxTotalBits) {
                     cout << "WARNINGs: Max bits simulation is reached " << MAX_BITS;
                     cout << " with EBNOdB = " << i << endl;
                     break;
                 }
-                auto u = Vector <F>(errorArr.k).randomize();
-                auto c = code->enc(u);
-                auto r = channel(c);  
-                Vector <F> c_hat, u_hat;
+                auto u = Vector <F>(berData.k).randomize();
+                auto c = code.enc(u);
                 
+                Vector <F> c_hat, u_hat;
                 if (codeCfg.simType == HARD) {
+                    auto r = channel(c);  
                     switch (codeCfg.decodingType) {
                         case VI_DECODING: {
-                            c_hat = code->dec_Viterbi(r);
+                            c_hat = code.dec_Viterbi(r);
                             break;
                         }
                         case BD_DECODING: {
-                            c_hat = code->dec_BD(r);
+                            c_hat = code.dec_BD(r);
+                            break;
+                        }
+                        case REC_DECODING: {                        
+                            c_hat = code.dec_recursive(r);
                             break;
                         }
                         default:
                             break;
                     } 
-                    u_hat = code->encinv(c_hat);                    
+                    u_hat = code.encinv(c_hat);                    
                 } else {  /* simType == SOFT */
-                    /* For Binary case only */
-                    BI_AWGN channel_bin(i);
-                    auto r_bin = channel_bin(c);
-                    auto LLRs = LLRCalculator(channel_bin)(r_bin);                    
+                    /* Expanded to FiniteField of [2^m] */
+                    BI_AWGN bi_awgn(EbNOdB);
+                    LLRCalculator LLRs(bi_awgn);
+#if EXTEND_FIELD
+                    Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();  
+                    Matrix<double> L = LLRs(bi_awgn(M));                        
+#else
+                    auto y = bi_awgn(c);
+                    auto L = LLRs(y);
+#endif        
                     switch (codeCfg.decodingType) {
                         case VI_DECODING: {
-                            c_hat = code->dec_Viterbi_soft(LLRs);
-                            u_hat = code->encinv(c_hat); 
+                            c_hat = code.dec_Viterbi_soft(L);
+                            u_hat = code.encinv(c_hat); 
                             break;
                         }
                         case BCJR_DECODING: {
-                            c_hat = code->dec_BCJR(LLRs);
-                            u_hat = c_hat.get_subvector(0, errorArr.k); 
+                            c_hat = code.dec_BCJR(L);  
+                            u_hat = c_hat.get_subvector(0, berData.k); 
                         }
                         default:
                             break;
@@ -103,7 +142,7 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
                 /* Evaluation bit-error */
                 auto u_diff = u - u_hat; 
                 errorBits += u_diff.wH(); 
-                totalBits += errorArr.k;  
+                totalBits += berData.k;  
 
                 /* Evaluation word-error */
                 if (u != u_hat) errorWords++;
@@ -111,15 +150,62 @@ inline Perr<double> getBERData (SimConfig sim, CodeConfig codeCfg) {
             }
             double bitErr = (double)errorBits / totalBits;  
             double wordErr = (double)errorWords/ totalWords; 
-            errorArr.bitErr.push_back(bitErr);
-            errorArr.wordErr.push_back(wordErr);              
+            berData.bitErr.push_back(bitErr);
+            berData.wordErr.push_back(wordErr);              
         }
     }
-    return errorArr;
+    return berData;    
+}
+
+inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
+    /* Required definition of Finite Field during compile-time */
+    Perr<double> berData;
+    if      (codeCfg.type == "Rep") {
+        RepetitionCode<F> code(codeCfg.param);
+        if (codeCfg.isSystematic) {
+            code = RepetitionCode<F>(code.get_equivalent_code_in_standard_form());
+        }
+        berData = getSimData (code, simCfg, codeCfg);
+    }
+    else if (codeCfg.type == "Ham") {
+        HammingCode<F> code(codeCfg.param);
+        if (codeCfg.isSystematic) {
+            code = HammingCode<F>(code.get_equivalent_code_in_standard_form());  
+        }
+        berData = getSimData (code, simCfg, codeCfg);
+    }
+    else if (codeCfg.type == "Gol") {
+#if (!EXTEND_FIELD && (FIELD_ID==2 || FIELD_ID==3))
+        GolayCode<F> code;
+        if (codeCfg.isSystematic) {
+            code = GolayCode<F>(code.get_equivalent_code_in_standard_form());
+        } 
+        berData =  getSimData (code, simCfg, codeCfg);       
+#else
+        cerr << "Golay code is supported for binary or tenary fields.\n";
+#endif        
+    }
+    else if (codeCfg.type == "RM") {
+#if (!EXTEND_FIELD && FIELD_ID==2)        
+        RMCode code(codeCfg.order, codeCfg.param);
+        /* RMCode does not have "get_equivalent_code_in_standard_form" method */
+        berData = getSimData (code, simCfg, codeCfg);
+#else
+        cerr << "Reed-Muller code is only supported for binary field.\n";
+#endif         
+    } 
+    else {
+        LinearCode<F> code = buildLinearCode(codeCfg.matrix);
+        if (codeCfg.isSystematic) {
+            code = LinearCode<F>(code.get_equivalent_code_in_standard_form());  
+        }
+        berData = getSimData (code, simCfg, codeCfg);
+    }
+    return berData;
 }
 
 /* get-irreducible-polynomial-coefficients */
-std::string get_irr_poly_coe(size_t m) {
+inline std::string get_irr_poly_coe(size_t m) {
     cout << "Finite Field is " << FIELD_ID << endl;
 
     auto P = find_irreducible<F>(m);
@@ -138,4 +224,5 @@ std::string get_irr_poly_coe(size_t m) {
     );
     return s;    
 }
+
 #endif

@@ -66,10 +66,15 @@ function getUniqueKey() {
     /* Construct unique key for each run */
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
     let key_infix = ``;
-    if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
+    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
+
+    let isSys = "";
+    if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
     if (UI.typeRunning.value === "sim") {
-        key_posfix = `(${UI.decode.value}) (${UI.type.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
+        key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}(Goal ${Config.sim.goalVal}-Bit-errors)`;
     }
     else {
         key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
@@ -77,6 +82,41 @@ function getUniqueKey() {
     const key = `${key_prefix} ${key_infix} ${key_posfix}`;
     
     return key;
+}
+
+export function getMatrix(input) {
+    return `{{${input
+        .replace(/[\[\]{}]/g, '')     // remove brackets
+        .replace(/\r/g, '')           // remove carriage return
+        .trim()                       // trim whitespace
+        .split(/\n|;/)                // split into rows
+        .map(row =>
+            row.trim()                // trim row
+               .split(/[\s,]+/)       // split numbers
+               .filter(x => x.length) // remove empty tokens
+               .join(',')             // join row values
+        )
+        .filter(row => row.length)   // remove empty rows
+        .join('},{')                 // join matrix rows
+    }}}`;
+}
+
+export function getHashMatrix(matStr) {
+    const mat = matStr
+        .replace(/^\{\{|\}\}$/g, '')   // remove outer {{}}
+        .split('},{')                  // split rows
+        .map(row =>
+            row.split(',')
+               .map(Number)
+        );
+    const canonical = mat
+        .map(row => row.join(','))
+        .join(';');
+    let hash = 0;
+    for (let i = 0; i < canonical.length; i++) {
+        hash = (hash * 31 + canonical.charCodeAt(i)) >>> 0;
+    }
+    return hash.toString(16);
 }
 
 export function updateCacheData () {
@@ -118,7 +158,8 @@ function getSelectedCacheData (dataCacheKeys) {
 
                 const {x, y} = getPlotData(p_err.value);
                 datasets.push({ name: p_err.name, 
-                                style: p_err.lineType,  
+                                style: p_err.lineType, 
+                                color: p_err.color, 
                                 x, y });
             }
         });        
@@ -180,13 +221,13 @@ function buildPgfLayout() {
 
 function buildPgfPlot(datasets) {
 
-    const plots = datasets.map((ds, index) => {
+    const plots = datasets.map((ds) => {
         const coordinates = ds.x
             .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
             .join('\n');
         const lineStyle = Type.lineStyle[ds.style];
         const options = [
-            `color=${getPgfColor(index)}`,
+            `color=${hslToPgfRgb(ds.color)}`,
             lineStyle,
             'thick'
         ].filter(Boolean)   // Remove the empty string in case of default ('solid')
@@ -217,6 +258,54 @@ ${plots}
 
 \\end{tikzpicture}
 `;
+}
+
+function hslToPgfRgb(hsl) {
+    const { r, g, b } = hslToRgbString(hsl);
+
+    return `{rgb,255:red,${r};green,${g};blue,${b}}`;
+}
+
+function hslToRgbString(hsl) {
+    const match = hsl.match(
+        /hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/
+    );
+
+    if (!match) {
+        return { r: 0, g: 0, b: 0 };
+    }
+
+    let h = Number(match[1]);
+    let s = Number(match[2]) / 100;
+    let l = Number(match[3]) / 100;
+
+    h = ((h % 360) + 360) % 360; // normalize
+
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+
+    let r = 0, g = 0, b = 0;
+
+    if (0 <= h && h < 60) {
+        r = c; g = x; b = 0;
+    } else if (60 <= h && h < 120) {
+        r = x; g = c; b = 0;
+    } else if (120 <= h && h < 180) {
+        r = 0; g = c; b = x;
+    } else if (180 <= h && h < 240) {
+        r = 0; g = x; b = c;
+    } else if (240 <= h && h < 300) {
+        r = x; g = 0; b = c;
+    } else {
+        r = c; g = 0; b = x;
+    }
+
+    return {
+        r: Math.round((r + m) * 255),
+        g: Math.round((g + m) * 255),
+        b: Math.round((b + m) * 255)
+    };
 }
 
 function escapeLatex(str) {

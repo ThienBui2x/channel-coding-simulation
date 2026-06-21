@@ -27,11 +27,17 @@ int main() {
     SimConfig sim;
     sim.errorBitsGoal = req["simCfg"]["errorBitsGoal"];
     sim.maxTotalBits  = req["simCfg"]["maxTotalBits"];
+    sim.isInfoOnly    = false;
 
     CodeConfig code;
     code.type          = req["codeCfg"]["type"];
     code.param         = req["codeCfg"]["param"];
+    code.order         = req["codeCfg"]["order"];
+    code.matType       = req["codeCfg"]["matType"];
+    code.matrix        = req["codeCfg"]["matrix"];
+    code.simType       = req["codeCfg"]["simType"];
     code.decodingType  = req["codeCfg"]["decType"];
+    code.isSystematic  = req["codeCfg"]["isSys"];
     code.isSimulation  = req["codeCfg"]["isSim"];
 
 

@@ -5,7 +5,7 @@
     <title>Channal Code Demo</title>
 </head>
 <body>
-    <h1>Coding Channel Demo</h1>
+    <h1 style="text-align: center;">Coding Channel Demo</h1>
 
     <div class="container">
         <div class="main-section">
@@ -71,7 +71,7 @@
                         <option value="1000000">10⁶</option>
                         <option value="10000000">10⁷</option>
                         <option value="100000000">10⁸</option>
-                    </select>                                   
+                    </select>                                                     
                 </div>
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
@@ -84,6 +84,8 @@
                         <option value="Rep">Repetition Code</option>
                         <option value="Ham">Hamming Code</option>
                         <option value="Gol">Golay Code</option>
+                        <option value="RM">Reed-Muller Code</option>
+                        <option value="Lin">Linear Code</option>
                     </select>
 
                     <!-- Repetition -->
@@ -99,10 +101,37 @@
                     <!-- Golay -->
                     <div id="golay-fields" style="display:none;">
                     </div>
+                    <!-- Reed Muller -->
+                    <div id="rmuller-fields" style="display:none;">
+                        <label class="form-label">Order:</label>
+                        <input type="number" id="code-order" class="form-input" value="2">
+                        <label class="form-label">Length:</label>
+                        <input type="number" id="code-rlength" class="form-input" value="4">                        
+                    </div>                    
                 </div>
-
-                <div class="form-group">
-                    <div id="shared-fields" style="display:none;">
+                <!-- General Linear Code -->
+                <div id="linear-fields" style="display:none;">
+                    <div class="form-group">
+                        <input type="checkbox" id="GMatBox" checked>
+                        <label class="form-label" style="font-size: 16px;">G Matrix</label>
+                        <input type="checkbox" id="HMatBox">
+                        <label class="form-label" style="font-size: 16px;">H Matrix</label>
+                    </div>  
+                    <div class="form-group">
+                        <textarea id="matrix-input" class="form-box"
+                            rows="6" placeholder="[1 0 1 1; 0 1 1 0]"></textarea> 
+                    </div>
+                </div>
+              
+                <div id="shared-fields" style="display:none;">
+                    <div class="form-group">
+                        <input type="checkbox" id="systematicBox">
+                        <label class="form-label" style="font-size: 16px;">Enforce standard form</label>                          
+                        <button id="gen-btn" class="form-button">Generate Code Info</button>
+                        <p id="gen-output">Ready</p> 
+                    </div>  
+                    <div class="custom-line"></div>                 
+                    <div class="form-group">
                         <label class="form-label">Types:</label>
                         <select id="type-select" class="form-input" style="width: auto;">
                             <option value="">----</option>
@@ -115,6 +144,7 @@
                             <option value="VI_dec" disabled>VI Decoding</option>
                             <option value="BD_dec" disabled>BD Decoding</option>
                             <option value="BCJR_dec" disabled>BCJR Decoding</option>
+                            <option value="RM_dec" disabled>Recursive Decoding</option>
                         </select>
                         <label class="form-label"
                                 line1="Simulation: Acquire data points from simulation"
@@ -124,7 +154,7 @@
                         <select id="run-select" class="form-input" style="width: auto;">
                             <option value="sim">Simulation</option>
                             <option value="calc">Calculation</option>
-                        </select>                        
+                        </select>                                              
                     </div>
                 </div>
 
@@ -133,7 +163,7 @@
                     <label class="form-label">Select cached dataset:</label>
                 </div>
                 <div id="cache-data">
-                    <select id="data-select" multiple size="6"></select>
+                    <select id="data-select" class="form-box" multiple size="6"></select>
                     <br><br>
                 </div>
 
@@ -152,8 +182,11 @@
             </div>
             <!-------------------------------------------------------------------------->
             <div class="plot-section">
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Plotting Area -----</label>
+                </div>
                 <div class="form-group">
-                    <label class="form-label">Plotting Area</label>
+                    <label class="form-label">Showing Options:</label>
                 </div>
                 <div class="form-group">
                     <div class="form-col-group">
@@ -168,7 +201,11 @@
                         <div class="form-group">
                             <input type="checkbox" id="BCJRDecBox" checked>
                             <label class="form-label" style="font-size: 16px;">BCJR Decoding</label>
-                        </div>                                          
+                        </div>  
+                        <div class="form-group">
+                            <input type="checkbox" id="RMDecBox" checked>
+                            <label class="form-label" style="font-size: 16px;">RM Decoding</label>
+                        </div>                                                                 
                     </div>
                     <div class="form-col-group">
                         <div class="form-group">
@@ -191,9 +228,18 @@
                         </div>
                     </div>
                 </div>
-                
                 <div id="graph"></div>
-
+                <div class="custom-line"></div> 
+                <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Generated Code Informations -----</label>
+                </div>
+                <div class="form-group">
+                    <textarea id="code-output" class="form-box" readonly spellcheck="false"
+                        style="height: 100px;">
+                        Your generated code will appear here...
+                    </textarea>
+                </div>
             </div>
         </div>
         <!-------------------------------------------------------------------------->

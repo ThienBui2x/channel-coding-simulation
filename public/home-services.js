@@ -4,11 +4,25 @@ const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev";
 
 onmessage = async (e) => {
     const msg = e.data;
-    // const fieldVal = msg.Config.code.fieldVal;
-    // const polyDeg = msg.Config.poly.deg;
-    // const polyVec = msg.Config.poly.vec; 
     let Module;  
+    let wasmRaw;
     try {
+        const simCfg = {
+            errorBitsGoal : Number(msg.Config.sim.goalVal),
+            maxTotalBits : Number(msg.Config.sim.maxVal),
+            isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
+        };
+        const codeCfg = {
+            type : String(msg.Config.code.type),
+            param: Number(msg.Config.code.paramVal),
+            order: Number(msg.Config.code.orderVal),
+            matType: String(msg.Config.code.matrix.type),
+            matrix: String(msg.Config.code.matrix.value),                    
+            simType: Number(msg.Config.code.simType),
+            decType : Number(msg.Config.code.decType),
+            isSys: Boolean(msg.Config.code.isSys),
+            isSim : Boolean(msg.Config.code.isSim)
+        };          
         switch (msg.type) {
             case "POLY_CALC_EVENT":
                 if (msg.isPolyDegBoxChecked === true) {
@@ -32,6 +46,20 @@ onmessage = async (e) => {
                 }
                 break;
 
+            case "GEN_INFO_EVENT":
+                /* Always run with non-extend mode */
+                Module = await loadWasm(msg.isExtended, msg.Config);  
+                wasmRaw = Module.getBERData(simCfg, codeCfg);  
+                /* Remove 'bold' text from msg */
+                const infoData = wasmRaw.infoMsg.replace(/\x1B\[[0-9;]*m/g, '');;
+
+                postMessage ({
+                    type: "GEN_INFO_EVENT",
+                    success: true,
+                    infoData
+                }); 
+                break;
+
             case "RUN_EVENT":
                 Module = await loadWasm(msg.isExtended, msg.Config);  
                 /* "calledRun" - Internal Emscripten state flag, 
@@ -39,19 +67,7 @@ onmessage = async (e) => {
                  */
                 console.log(Object.keys(Module));
 
-                const simCfg = {
-                    errorBitsGoal : Number(msg.Config.sim.goalVal),
-                    maxTotalBits : Number(msg.Config.sim.maxVal)
-                };
-                const codeCfg = {
-                    type : String(msg.Config.code.type),
-                    param: Number(msg.Config.code.paramVal),
-                    decType : Number(msg.Config.code.decType),
-                    isSim : Boolean(msg.Config.code.isSim)
-                };   
-
-                const wasmRaw = Module.getBERData(simCfg, codeCfg);  
-                
+                wasmRaw = Module.getBERData(simCfg, codeCfg);  
                 /* Convert to JS Array to be properly copied by Worker */
                 const wasmData = {
                     codeLen: wasmRaw.codeLen,
@@ -59,7 +75,7 @@ onmessage = async (e) => {
                     bitErr: Array.from(wasmRaw.bitErr),
                     wordErr: Array.from(wasmRaw.wordErr)
                 };
-
+                
                 postMessage ({
                     type: "RUN_EVENT",
                     success: true,
@@ -68,7 +84,7 @@ onmessage = async (e) => {
                 break;  
                 
             case "SCHEDULE_EVENT":
-                const jobId = await scheduleNative (msg.isExtended, msg.Config, msg.email);
+                const jobId = await scheduleNative (msg.isExtended, msg.Config, simCfg, codeCfg, msg.email);
                 postMessage ({
                     type: "SCHEDULE_EVENT",
                     success: true,
@@ -149,18 +165,8 @@ async function loadWasm(isExtended, Config) {
     return Module;
 }
 
-async function scheduleNative (isExtended, Config, email) {
+async function scheduleNative (isExtended, Config, simCfg, codeCfg, email) {
     const urlReqStr = `${SERVER}/native?`;
-    const simCfg = {
-        errorBitsGoal : Number(Config.sim.goalVal),
-        maxTotalBits : Number(Config.sim.maxVal)
-    };
-    const codeCfg = {
-        type : String(Config.code.type),
-        param: Number(Config.code.paramVal),
-        decType : Number(Config.code.decType),
-        isSim : Boolean(Config.code.isSim)
-    }; 
     if (isExtended === false) {
         Config.poly.deg = 1;
         Config.poly.vec = "0";
@@ -172,6 +178,7 @@ async function scheduleNative (isExtended, Config, email) {
         polyDeg: Config.poly.deg,
         polyVec: fortmatPolyVec,
         extFieldVal : Config.code.fieldVal,
+        matrixHash : Config.code.matrix.hash,
         simCfg: simCfg,
         codeCfg: codeCfg,
         email: email

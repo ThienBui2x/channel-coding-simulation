@@ -16,32 +16,45 @@ export const UI = {
     codeSections: {
         Rep : document.getElementById("repetition-fields"),
         Ham : document.getElementById("hamming-fields"),
-        Gol : document.getElementById("golay-fields")
+        Gol : document.getElementById("golay-fields"),
+        RM  : document.getElementById("rmuller-fields"),
+        Lin : document.getElementById("linear-fields")
     },
+    GMatBox : document.getElementById("GMatBox"),
+    HMatBox : document.getElementById("HMatBox"),
+    matrix  : document.getElementById("matrix-input"),
+    genButton : document.getElementById("gen-btn"),
+
     sharedSection : document.getElementById("shared-fields"),
     /* Keys of 'codeParam' are values from "code-select" */
     param: {
         Rep : document.getElementById("code-length"),
         Ham : document.getElementById("code-param"),
-        Gol : 0
+        RM  : document.getElementById("code-rlength"),
     },
+    order : document.getElementById("code-order"),
     type : document.getElementById("type-select"),
     decode : document.getElementById("decoding-select"),
     typeRunning : document.getElementById("run-select"),
+    systematicBox : document.getElementById("systematicBox"),
     cacheData : document.getElementById('data-select'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
     exportButton : document.getElementById("export-btn"),
 
     polyOut : document.getElementById("poly-output"),
+    genOut : document.getElementById("gen-output"),
     runOut : document.getElementById("run-output"),
     msgOut : document.getElementById("msg-output"),
     fileOut : document.getElementById("file-output"),
     errOut : document.getElementById("error-output"),
+    codeOut: document.getElementById("code-output"),
 
     VIDecBox : document.getElementById("VIDecBox"),
     BDDecBox : document.getElementById("BDDecBox"),
     BCJRDecBox : document.getElementById("BCJRDecBox"),
+    RMDecBox : document.getElementById("RMDecBox"),
+
     bitErrBox : document.getElementById("bitErrBox"),
     wordErrBox : document.getElementById("wordErrBox"),
     uncodedBox : document.getElementById("uncodedBox"),
@@ -50,13 +63,15 @@ export const UI = {
 
 export const Type = {
     types: {
+        ""    : -1,     // Dummy value
         "hard": 0,
         "soft": 1
     },
     decoding: {
         "VI_dec": 0,
         "BD_dec": 1,
-        "BCJR_dec": 2
+        "BCJR_dec": 2,
+        "RM_dec" : 3
     },
     running: {
         "sim"   : 1,
@@ -74,14 +89,22 @@ export const Type = {
 export const Config = {
     sim: {
         goalVal: 10,
-        maxVal: 1e6
+        maxVal: 1e6,
+        isInfoOnly: false,
     },
     code: {
         type: "Rep",
         fieldVal: 2,
         paramVal: 3,
+        orderVal: 2,
+        matrix: {
+            type: "G",
+            hash: "default",
+            value: "[1 0 1 1; 0 1 1 0]"
+        },
         simType: Type.types["hard"],
         decType: Type.decoding["VI_dec"],
+        isSys: false,
         isSim: Type.running["sim"]
     },
     poly: {
@@ -93,7 +116,6 @@ export const Config = {
         max :   8.0,
         steps:  10         
     }
-
 }
 
 export const dataCache = {};
@@ -123,7 +145,15 @@ export const currTrace = {
         wordErr: {
             traces: []
         }         
-    },   
+    }, 
+    RM_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        }         
+    },       
     uncodedBitErr: {    // Only for bitErr
         traces: []
     },  
