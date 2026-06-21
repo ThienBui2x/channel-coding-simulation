@@ -224,6 +224,7 @@ app.post("/native", async (req, res) => {
     try {
         rx = getNativeRequestData (req.body);
     } catch (err) {
+        console.error("Native job creation failed:", err);
         return res.status(400).json({
             message : err.message
         });
