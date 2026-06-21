@@ -158,7 +158,8 @@ function getSelectedCacheData (dataCacheKeys) {
 
                 const {x, y} = getPlotData(p_err.value);
                 datasets.push({ name: p_err.name, 
-                                style: p_err.lineType,  
+                                style: p_err.lineType, 
+                                color: p_err.color, 
                                 x, y });
             }
         });        
@@ -220,13 +221,13 @@ function buildPgfLayout() {
 
 function buildPgfPlot(datasets) {
 
-    const plots = datasets.map((ds, index) => {
+    const plots = datasets.map((ds) => {
         const coordinates = ds.x
             .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
             .join('\n');
         const lineStyle = Type.lineStyle[ds.style];
         const options = [
-            `color=${getPgfColor(index)}`,
+            `color=${hslToPgfRgb(ds.color)}`,
             lineStyle,
             'thick'
         ].filter(Boolean)   // Remove the empty string in case of default ('solid')
@@ -257,6 +258,54 @@ ${plots}
 
 \\end{tikzpicture}
 `;
+}
+
+function hslToPgfRgb(hsl) {
+    const { r, g, b } = hslToRgbString(hsl);
+
+    return `{rgb,255:red,${r};green,${g};blue,${b}}`;
+}
+
+function hslToRgbString(hsl) {
+    const match = hsl.match(
+        /hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/
+    );
+
+    if (!match) {
+        return { r: 0, g: 0, b: 0 };
+    }
+
+    let h = Number(match[1]);
+    let s = Number(match[2]) / 100;
+    let l = Number(match[3]) / 100;
+
+    h = ((h % 360) + 360) % 360; // normalize
+
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+
+    let r = 0, g = 0, b = 0;
+
+    if (0 <= h && h < 60) {
+        r = c; g = x; b = 0;
+    } else if (60 <= h && h < 120) {
+        r = x; g = c; b = 0;
+    } else if (120 <= h && h < 180) {
+        r = 0; g = c; b = x;
+    } else if (180 <= h && h < 240) {
+        r = 0; g = x; b = c;
+    } else if (240 <= h && h < 300) {
+        r = x; g = 0; b = c;
+    } else {
+        r = c; g = 0; b = x;
+    }
+
+    return {
+        r: Math.round((r + m) * 255),
+        g: Math.round((g + m) * 255),
+        b: Math.round((b + m) * 255)
+    };
 }
 
 function escapeLatex(str) {
