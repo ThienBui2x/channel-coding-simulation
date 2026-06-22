@@ -117,7 +117,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                 } else {  /* simType == SOFT */
                     /* Expanded to FiniteField of [2^m] */
                     BI_AWGN bi_awgn(EbNOdB);
-                    LLRCalculator LLRs(bi_awgn);
+                    LLRCalculator<F> LLRs(bi_awgn);
 #if EXTEND_FIELD
                     Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();  
                     Matrix<double> L = LLRs(bi_awgn(M));                        
@@ -134,6 +134,12 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                         case BCJR_DECODING: {
                             c_hat = code.dec_BCJR(L);  
                             u_hat = c_hat.get_subvector(0, berData.k); 
+                            break;
+                        }
+                        case BP_DECODING: {
+                            c_hat = code.dec_BP(L);
+                            u_hat = code.encinv(c_hat); 
+                            break;
                         }
                         default:
                             break;

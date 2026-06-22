@@ -54,6 +54,7 @@ export const UI = {
     BDDecBox : document.getElementById("BDDecBox"),
     BCJRDecBox : document.getElementById("BCJRDecBox"),
     RMDecBox : document.getElementById("RMDecBox"),
+    BPDecBox : document.getElementById("BPDecBox"),
 
     bitErrBox : document.getElementById("bitErrBox"),
     wordErrBox : document.getElementById("wordErrBox"),
@@ -71,7 +72,8 @@ export const Type = {
         "VI_dec": 0,
         "BD_dec": 1,
         "BCJR_dec": 2,
-        "RM_dec" : 3
+        "RM_dec" : 3,
+        "BP_dec" : 4,
     },
     running: {
         "sim"   : 1,
@@ -153,7 +155,15 @@ export const currTrace = {
         wordErr: {
             traces: []
         }         
-    },       
+    },   
+    BP_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        }         
+    },          
     uncodedBitErr: {    // Only for bitErr
         traces: []
     },  

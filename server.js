@@ -532,6 +532,7 @@ function getUniqueSimKey (body) {
     else if (body.codeCfg.decType === 1) decType = "BD_dec";
     else if (body.codeCfg.decType === 2) decType = "BCJR_dec";
     else if (body.codeCfg.decType === 3) decType = "RM_dec";
+    else if (body.codeCfg.decType === 4) decType = "BP_dec";
     let simType = "hard";
     if (body.codeCfg.simType === 1) simType = "soft";
     let runType = "sim";

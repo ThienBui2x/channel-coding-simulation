@@ -101,30 +101,35 @@ function updateDecodingOptions() {
         VI_dec : UI.decode.querySelector('option[value="VI_dec"]'),
         BD_dec : UI.decode.querySelector('option[value="BD_dec"]'),
         BCJR_dec : UI.decode.querySelector('option[value="BCJR_dec"]'),
-        RM_dec : UI.decode.querySelector('option[value="RM_dec"]')
+        RM_dec : UI.decode.querySelector('option[value="RM_dec"]'),
+        BP_dec : UI.decode.querySelector('option[value="BP_dec"]'),
     };  
     if (UI.type.value === "hard") {
         decodeOptions["VI_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
         decodeOptions["BCJR_dec"].disabled = true;  
-        decodeOptions["RM_dec"].disabled = false;       
+        decodeOptions["RM_dec"].disabled = false; 
+        decodeOptions["BP_dec"].disabled = true;        
     }
     else if (UI.type.value === "soft") {
         decodeOptions["VI_dec"].disabled = false;
-        decodeOptions["BD_dec"].disabled = false;
+        decodeOptions["BD_dec"].disabled = true;
         decodeOptions["BCJR_dec"].disabled = false;  
         decodeOptions["RM_dec"].disabled = true; 
+        decodeOptions["BP_dec"].disabled = false; 
     } else {
         decodeOptions["VI_dec"].disabled = true;
         decodeOptions["BD_dec"].disabled = true;
         decodeOptions["BCJR_dec"].disabled = true; 
-        decodeOptions["RM_dec"].disabled = true;           
+        decodeOptions["RM_dec"].disabled = true;
+        decodeOptions["BP_dec"].disabled = true;            
     }
     if (UI.typeRunning.value === "calc") {
         decodeOptions["VI_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
         decodeOptions["BCJR_dec"].disabled = true;
         decodeOptions["RM_dec"].disabled = true; 
+        decodeOptions["BP_dec"].disabled = true;
 
         UI.type.value = "";
         UI.type.disabled = true;
@@ -134,10 +139,14 @@ function updateDecodingOptions() {
             decodeOptions["VI_dec"].disabled = true;
             decodeOptions["BD_dec"].disabled = true;
             decodeOptions["BCJR_dec"].disabled = true; 
+            decodeOptions["RM_dec"].disabled = true; 
+            decodeOptions["BP_dec"].disabled = true;             
         } else {
             decodeOptions["VI_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BCJR_dec"].disabled = (UI.type.value === "hard");
+            decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
+            decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
         }
         UI.type.disabled = false;
     }
@@ -159,7 +168,8 @@ function getPlottingCheckBoxStates () {
         VIdec   :   UI.VIDecBox.checked,
         BDdec   :   UI.BDDecBox.checked,
         BCJRdec :   UI.BCJRDecBox.checked,
-        RMdec  :   UI.RMDecBox.checked,
+        RMdec   :   UI.RMDecBox.checked,
+        BPdec   :   UI.BPDecBox.checked,
         bitErr  :   UI.bitErrBox.checked,
         wordErr :   UI.wordErrBox.checked,
         uncoded :   UI.uncodedBox.checked,
@@ -198,6 +208,10 @@ UI.BCJRDecBox.addEventListener("change", () => {
     updateCurrPlot(status);
 });
 UI.RMDecBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+});
+UI.BPDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });
