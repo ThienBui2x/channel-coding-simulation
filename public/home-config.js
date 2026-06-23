@@ -10,7 +10,10 @@ export const UI = {
     polyVecBox : document.getElementById("polyVecBox"),
     polyButton : document.getElementById("poly-btn"),
     goal : document.getElementById("goal-select"),
+    startEbNO : document.getElementById("start-select"),
+    stopEbNO : document.getElementById("stop-select"),
     max : document.getElementById("max-select"),
+
     code : document.getElementById("code-select"),
     /* Keys of 'codeSections' are values from "code-select" */
     codeSections: {
@@ -96,6 +99,8 @@ export const Config = {
     sim: {
         goalVal: 10,
         maxVal: 1e6,
+        startVal: -2,
+        stopVal: 8,
         isInfoOnly: false,
     },
     code: {

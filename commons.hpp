@@ -23,6 +23,8 @@ using F = Fp<FIELD_ID>;
 struct SimConfig {
     int errorBitsGoal;
     int maxTotalBits;
+    int startEbNO;
+    int stopEbNO;
     bool isInfoOnly;
 };
 

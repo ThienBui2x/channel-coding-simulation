@@ -186,6 +186,8 @@ window.addEventListener("load", () => {
 
         Config.sim.goalVal = parseInt(UI.goal.value);
         Config.sim.maxVal = parseInt(UI.max.value);
+        Config.sim.startVal = parseInt(UI.startEbNO.value);
+        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
         Config.sim.isInfoOnly = false;
 
         Config.code.type = UI.code.value;

@@ -89,10 +89,12 @@ function getUniqueKey() {
     if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
     if (UI.typeRunning.value === "sim") {
-        key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}(Goal ${Config.sim.goalVal}-Bit-errors)`;
+        key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}` +
+                     `( Goal:${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
+                     `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB) )`;
     }
     else {
-        key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
+        key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;
     }
     const key = `${key_prefix} ${key_infix} ${key_posfix}`;
     

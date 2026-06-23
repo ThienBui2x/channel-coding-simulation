@@ -61,7 +61,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
 
     for (int i = 0; i <= EBNOdB_STEP; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
-        double EbNOdB = (double)(EbNOdB_MIN + i*(EbNOdB_MAX-EbNOdB_MIN)/EBNOdB_STEP); 
+        double EbNOdB = (double)(simCfg.startEbNO + i*(simCfg.stopEbNO-simCfg.startEbNO)/EBNOdB_STEP); 
         AWGN awgn (EbNOdB, 0.0, 2.0);
         auto pe = awgn.get_pe();     
         SDMC<F> channel(pe);   
@@ -92,7 +92,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
             while (errorBits < simCfg.errorBitsGoal) {
                 if (totalBits >= simCfg.maxTotalBits) {
                     cout << "WARNINGs: Max bits simulation is reached " << MAX_BITS;
-                    cout << " with EBNOdB = " << i << endl;
+                    cout << " with EBNOdB = " << EbNOdB << endl;
                     break;
                 }
                 auto u = Vector <F>(berData.k).randomize();

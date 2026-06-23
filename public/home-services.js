@@ -10,6 +10,8 @@ onmessage = async (e) => {
         const simCfg = {
             errorBitsGoal : Number(msg.Config.sim.goalVal),
             maxTotalBits : Number(msg.Config.sim.maxVal),
+            startEbNO : Number(msg.Config.sim.startVal),
+            stopEbNO : Number(msg.Config.sim.stopVal),
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
         const codeCfg = {

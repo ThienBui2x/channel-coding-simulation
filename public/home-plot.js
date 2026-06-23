@@ -134,10 +134,10 @@ export function getPlotData(PerrArr) {
 
     /* Construct x-axis */
     const x = [];
-    const step = (Config.EbNO.max - Config.EbNO.min) / Config.EbNO.steps;
+    const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
 
     for (let i = 0; i < numPoints; i++) {
-        x.push(Config.EbNO.min + i * step);
+        x.push(Config.sim.startVal + i * step);
     }
 
     return { x, y };
@@ -164,7 +164,7 @@ function getPlotLayout() {
     const layout = {
         xaxis: {
             title: 'Eb/N0 (dB)',
-            range: [Config.EbNO.min, Config.EbNO.max]
+            range: [Config.sim.startVal, Config.sim.stopVal]
         },
         yaxis: {
             title: 'BER',
@@ -185,11 +185,10 @@ function getUncodedData() {
     const x = [];
     const y = [];
 
-    const step = (Config.EbNO.max - Config.EbNO.min) / Config.EbNO.steps;
+    const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
 
     for (let i = 0; i <= Config.EbNO.steps; i++) {
-        const ebnoDb = Config.EbNO.min + i * step;
-
+        const ebnoDb = Config.sim.startVal + i * step;
         // 1. dB → linear
         const ebnoLinear = Math.pow(10, ebnoDb / 10);
 
