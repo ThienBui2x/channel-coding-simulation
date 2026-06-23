@@ -119,16 +119,14 @@
                     </div>  
                     <div class="form-group">
                         <textarea id="matrix-input" class="form-box"
-                            rows="6" placeholder="[1 0 1 1; 0 1 1 0]"></textarea> 
+                            rows="6" placeholder="{{1,0,1};{1,1,0}}"></textarea> 
                     </div>
                 </div>
               
                 <div id="shared-fields" style="display:none;">
                     <div class="form-group">
                         <input type="checkbox" id="systematicBox">
-                        <label class="form-label" style="font-size: 16px;">Enforce standard form</label>                          
-                        <button id="gen-btn" class="form-button">Generate Code Info</button>
-                        <p id="gen-output">Ready</p> 
+                        <label class="form-label" style="font-size: 16px;">Enforce standard form</label>
                     </div>  
                     <div class="custom-line"></div>                 
                     <div class="form-group">
@@ -235,10 +233,16 @@
                 </div>
                 <div id="graph"></div>
                 <div class="custom-line"></div> 
-                <!-------------------------------------------------------------------------->
+                <!-------------------------------------------------------------------------->             
                 <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- Generated Code Informations -----</label>
+                    <label class="form-label-h1">----- Code Informations -----</label>
                 </div>
+                <div class="form-group">                        
+                    <button id="gen-btn" class="form-button">Generate Code Info</button>
+                    <label class="form-label" style="font-size: 16px;">Matrix Hash</label> 
+                    <input type="text" id="hash-output" class="form-input" style="width: 90px;" value="Gxxxxxxxx" readonly> 
+                    <p id="gen-output">Ready</p> 
+                </div>              
                 <div class="form-group">
                     <textarea id="code-output" class="form-box" readonly spellcheck="false"
                         style="height: 100px;">

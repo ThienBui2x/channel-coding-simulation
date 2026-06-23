@@ -1,15 +1,23 @@
-import { UI, Type, Config, dataCache } from './home-config.js'
+import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
 import { getPlotData } from './home-plot.js'
 import { getCodeColor } from './home-plot.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
-export function isCacheAvailable () {
+export function isDataAvailable () {
     /* Check the data availablity */ 
     const key = getUniqueKey();
     if (dataCache[key]) {
         console.log("Using webpage cached data");
         return dataCache[key];
+    }
+    return null;
+}
+
+export function isInfoAvailable (matHash) {
+    if (infoCache[matHash]) {
+        console.log("Using webpage cached info");
+        return infoCache[matHash];
     }
     return null;
 }
@@ -62,6 +70,13 @@ export function getDataNew (res) {
     return dataNew;    
 }
 
+export function getInfoNew (res) {
+    /* Remove 'bold' text from msg */
+    const info = res.infoMsg.replace(/\x1B\[[0-9;]*m/g, '');
+    infoCache[Config.code.matrix.hash] = info;
+    return info;
+}
+
 function getUniqueKey() {
     /* Construct unique key for each run */
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
@@ -85,38 +100,41 @@ function getUniqueKey() {
 }
 
 export function getMatrix(input) {
-    return `{{${input
-        .replace(/[\[\]{}]/g, '')     // remove brackets
-        .replace(/\r/g, '')           // remove carriage return
-        .trim()                       // trim whitespace
-        .split(/\n|;/)                // split into rows
+    const cleaned = input
+        .replace(/\r/g, '')
+        .replace(/[\[\]{}⌈⌉⌊⌋|]/g, '')   // remove ALL formatting symbols
+        .trim();
+
+    const rows = cleaned
+        .split(/\n|;/)                   // ONLY real row separation
         .map(row =>
-            row.trim()                // trim row
-               .split(/[\s,]+/)       // split numbers
-               .filter(x => x.length) // remove empty tokens
-               .join(',')             // join row values
+            row
+                .trim()
+                .split(/[\s,]+/)
+                .filter(x => x.length)
+                .join(',')
         )
-        .filter(row => row.length)   // remove empty rows
-        .join('},{')                 // join matrix rows
-    }}}`;
+        .filter(row => row.length > 0);
+    return `{{${rows.join('},{')}}}`;
 }
 
-export function getHashMatrix(matStr) {
-    const mat = matStr
-        .replace(/^\{\{|\}\}$/g, '')   // remove outer {{}}
-        .split('},{')                  // split rows
-        .map(row =>
-            row.split(',')
-               .map(Number)
-        );
-    const canonical = mat
-        .map(row => row.join(','))
-        .join(';');
+export function getHashMatrix(cfgMat) {
+    const cleaned = cfgMat.value
+        .replace(/\s+/g, '')
+        .replace(/^\{\{|\}\}$/g, '');
+
+    const rows = cleaned
+        .split('},{')
+        .map(r => r.split(',').map(Number));
+
+    const canonical = rows.map(r => r.join(',')).join(';');
+
     let hash = 0;
     for (let i = 0; i < canonical.length; i++) {
-        hash = (hash * 31 + canonical.charCodeAt(i)) >>> 0;
+        hash = Math.imul(hash, 31) + canonical.charCodeAt(i);
+        hash >>>= 0;
     }
-    return hash.toString(16);
+    return `${cfgMat.type}${hash.toString(16)}`;
 }
 
 export function updateCacheData () {

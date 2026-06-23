@@ -23,7 +23,6 @@ export const UI = {
     GMatBox : document.getElementById("GMatBox"),
     HMatBox : document.getElementById("HMatBox"),
     matrix  : document.getElementById("matrix-input"),
-    genButton : document.getElementById("gen-btn"),
 
     sharedSection : document.getElementById("shared-fields"),
     /* Keys of 'codeParam' are values from "code-select" */
@@ -41,6 +40,9 @@ export const UI = {
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
     exportButton : document.getElementById("export-btn"),
+
+    genButton : document.getElementById("gen-btn"),
+    matHash : document.getElementById("hash-output"),
 
     polyOut : document.getElementById("poly-output"),
     genOut : document.getElementById("gen-output"),
@@ -101,7 +103,7 @@ export const Config = {
         orderVal: 2,
         matrix: {
             type: "G",
-            hash: "default",
+            hash: "Gxxxxxxxx",
             value: "[1 0 1 1; 0 1 1 0]"
         },
         simType: Type.types["hard"],
@@ -121,6 +123,7 @@ export const Config = {
 }
 
 export const dataCache = {};
+export const infoCache = {};
 
 export const currTrace = {
     // Key should be matched with errKey in database

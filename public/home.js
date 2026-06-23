@@ -1,6 +1,6 @@
 import { UI, Type, Config } from './home-config.js'
 import { plotSelectedData } from './home-plot.js'
-import { isCacheAvailable, getDataNew, getMatrix, getHashMatrix, updateCacheData } from './home-data.js'
+import { isDataAvailable, isInfoAvailable, getDataNew, getInfoNew, getMatrix, getHashMatrix, updateCacheData } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
@@ -28,7 +28,7 @@ mySimRequest.onmessage = (e) => {
             case "GEN_INFO_EVENT":
                 UI.genOut.textContent = "Done ✔";
                 UI.genButton.disabled = false;
-                UI.codeOut.textContent = msg.infoData;
+                UI.codeOut.textContent = getInfoNew(msg.wasmRaw);
                 break;
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
@@ -114,13 +114,20 @@ window.addEventListener("load", () => {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix.value);
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);
+            UI.matHash.value = Config.code.matrix.hash;
         } else {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
         }
         if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
         Config.code.isSys = UI.systematicBox.checked;
+
+        const infoCache = isInfoAvailable(Config.code.matrix.hash);
+        if (infoCache) {
+            UI.codeOut.textContent = infoCache;
+            return;
+        }
 
         UI.genOut.textContent = "Generating...";
 
@@ -192,7 +199,8 @@ window.addEventListener("load", () => {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix.value);
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);
+            UI.matHash.value = Config.code.matrix.hash;
         } else {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
@@ -206,7 +214,12 @@ window.addEventListener("load", () => {
 
         UI.runOut.textContent = "Plotting ...";
 
-        const dataCache = isCacheAvailable();
+        /* Print out Code Info if available */
+        const infoCache = isInfoAvailable(Config.code.matrix.hash);
+        if (infoCache) UI.codeOut.textContent = infoCache;
+        else UI.codeOut.textContent = ""; 
+        
+        const dataCache = isDataAvailable();     
         if (dataCache) {
             plotSelectedData(dataCache, updateCacheData());
             UI.runButton.disabled = false;
