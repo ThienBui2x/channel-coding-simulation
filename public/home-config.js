@@ -52,6 +52,8 @@ export const UI = {
     errOut : document.getElementById("error-output"),
     codeOut: document.getElementById("code-output"),
 
+    showButton : document.getElementById("show-btn"),
+    showSections : document.getElementById("show-fields"),
     VIDecBox : document.getElementById("VIDecBox"),
     BDDecBox : document.getElementById("BDDecBox"),
     BCJRDecBox : document.getElementById("BCJRDecBox"),

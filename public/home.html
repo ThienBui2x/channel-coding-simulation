@@ -2,10 +2,10 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Channal Code Demo</title>
+    <title>CECCO Web Simulation</title>
 </head>
 <body>
-    <h1 style="text-align: center;">Coding Channel Demo</h1>
+    <h1 style="text-align: center;">CECCO Web Simulation</h1>
 
     <div class="container">
         <div class="main-section">
@@ -24,8 +24,7 @@
                             <input type="number" id="field-select" class="form-input" value="2" min="2">
                         </div>
                         <div class="form-group">
-                            <input type="checkbox" id="enExtField">
-                            <label class="form-label" style="font-size: 16px;">Enable Extend Field</label>
+                            <label class="form-label-s1"><input type="checkbox" id="enExtField">nable Extend Field</label>
                         </div>
                     </div>
             
@@ -112,10 +111,8 @@
                 <!-- General Linear Code -->
                 <div id="linear-fields" style="display:none;">
                     <div class="form-group">
-                        <input type="checkbox" id="GMatBox" checked>
-                        <label class="form-label" style="font-size: 16px;">G Matrix</label>
-                        <input type="checkbox" id="HMatBox">
-                        <label class="form-label" style="font-size: 16px;">H Matrix</label>
+                        <label class="form-label"><input type="checkbox" id="GMatBox" checked> G Matrix</label>
+                        <label class="form-label"><input type="checkbox" id="HMatBox"> H Matrix</label>
                     </div>  
                     <div class="form-group">
                         <textarea id="matrix-input" class="form-box"
@@ -125,8 +122,7 @@
               
                 <div id="shared-fields" style="display:none;">
                     <div class="form-group">
-                        <input type="checkbox" id="systematicBox">
-                        <label class="form-label" style="font-size: 16px;">Enforce standard form</label>
+                        <label class="form-label"><input type="checkbox" id="systematicBox"> Enforce standard form</label>
                     </div>  
                     <div class="custom-line"></div>                 
                     <div class="form-group">
@@ -162,7 +158,7 @@
                     <label class="form-label">Select cached dataset:</label>
                 </div>
                 <div id="cache-data">
-                    <select id="data-select" class="form-box" multiple size="6"></select>
+                    <select id="data-select" class="form-box" multiple size="10"></select>
                     <br><br>
                 </div>
 
@@ -186,49 +182,25 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Showing Options:</label>
+                    <button id="show-btn" class="form-button"> Expand </button>
+                </div>
+                <div id="show-fields" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label-s1"><input type="checkbox" id="VIDecBox" checked> VI Decoding</label> 
+                        <label class="form-label-s1"><input type="checkbox" id="BDDecBox" checked> BD Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="BCJRDecBox" checked> BCJR Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="RMDecBox" checked> RM Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="BPDecBox" checked> BP Decoding</label>
+                    </div>
                 </div>
                 <div class="form-group">
                     <div class="form-col-group">
-                        <div class="form-group">
-                            <input type="checkbox" id="VIDecBox" checked>
-                            <label class="form-label" style="font-size: 16px;">VI Decoding</label>
-                        </div>
-                        <div class="form-group">
-                            <input type="checkbox" id="BDDecBox" checked>
-                            <label class="form-label" style="font-size: 16px;">BD Decoding</label>
-                        </div>  
-                        <div class="form-group">
-                            <input type="checkbox" id="BCJRDecBox" checked>
-                            <label class="form-label" style="font-size: 16px;">BCJR Decoding</label>
-                        </div>  
-                        <div class="form-group">
-                            <input type="checkbox" id="RMDecBox" checked>
-                            <label class="form-label" style="font-size: 16px;">RM Decoding</label>
-                        </div>  
-                        <div class="form-group">
-                            <input type="checkbox" id="BPDecBox" checked>
-                            <label class="form-label" style="font-size: 16px;">BP Decoding</label>
-                        </div>                                                                                         
+                        <label class="form-label-s1"><input type="checkbox" id="bitErrBox" checked> Bit Error</label>
+                        <label class="form-label-s1"><input type="checkbox" id="wordErrBox" checked> Word Error</label> 
                     </div>
                     <div class="form-col-group">
-                        <div class="form-group">
-                            <input type="checkbox" id="bitErrBox" checked>
-                            <label class="form-label" style="font-size: 16px;">Bit Error</label>
-                        </div>
-                        <div class="form-group">
-                            <input type="checkbox" id="wordErrBox" checked>
-                            <label class="form-label" style="font-size: 16px;">Word Error</label>  
-                        </div>
-                    </div>
-                    <div class="form-col-group">
-                        <div class="form-group">
-                            <input type="checkbox" id="uncodedBox" checked>
-                            <label class="form-label" style="font-size: 16px;">Uncoded Bit Error</label>
-                        </div>
-                        <div class="form-group">
-                            <input type="checkbox" id="ShannonBox" checked>
-                            <label class="form-label" style="font-size: 16px;">Shannon Limit</label>  
-                        </div>
+                        <label class="form-label-s1"><input type="checkbox" id="uncodedBox" checked> Uncoded Bit Error</label>  
+                        <label class="form-label-s1"><input type="checkbox" id="ShannonBox" checked> Shannon Limit</label>  
                     </div>
                 </div>
                 <div id="graph"></div>
@@ -239,7 +211,7 @@
                 </div>
                 <div class="form-group">                        
                     <button id="gen-btn" class="form-button">Generate Code Info</button>
-                    <label class="form-label" style="font-size: 16px;">Matrix Hash</label> 
+                    <label class="form-label">Matrix Hash</label> 
                     <input type="text" id="hash-output" class="form-input" style="width: 90px;" value="Gxxxxxxxx" readonly> 
                     <p id="gen-output">Ready</p> 
                 </div>              

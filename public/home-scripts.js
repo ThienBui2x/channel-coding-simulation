@@ -195,6 +195,12 @@ function updatePlottingCheckBoxes(selected) {
     }
 }
 
+UI.showButton.addEventListener("click", () => {
+    if (UI.showSections.style.display === "none") 
+        UI.showSections.style.display = "block";
+    else    
+        UI.showSections.style.display = "none";
+});
 UI.VIDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
