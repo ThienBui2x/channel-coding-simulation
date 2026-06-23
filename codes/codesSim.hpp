@@ -4,11 +4,11 @@
 #pragma once
 #include "commons.hpp"
 
-inline LinearCode<F> buildLinearCode (const std::string &input) {
+inline LinearCode<F> buildLinearCode (CodeConfig& codeCfg) {
     std::vector<std::vector<int>> rows;
     std::vector<int> row;
     std::string num;
-    for (char c : input) {
+    for (char c : codeCfg.matrix) {
         if (std::isdigit(c)) num += c;
         else {
             /* End of a number */
@@ -35,8 +35,12 @@ inline LinearCode<F> buildLinearCode (const std::string &input) {
         }
     }
 
-    LinearCode<F> C(n, k, X);
-    return C;    
+    if (codeCfg.matType == "G") {
+        LinearCode<F> C(n, k, X);
+        return C; 
+    } 
+    LinearCode<F> H(n, n-k, X);
+    return H;         
 }
 
 template<typename CodeType>
@@ -114,7 +118,9 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             break;
                     } 
                     u_hat = code.encinv(c_hat);                    
-                } else {  /* simType == SOFT */
+                }
+                else { /* codeCfg.simType == SOFT */
+#if FIELD_ID==2  
                     /* Expanded to FiniteField of [2^m] */
                     BI_AWGN bi_awgn(EbNOdB);
                     LLRCalculator<F> LLRs(bi_awgn);
@@ -140,11 +146,16 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             c_hat = code.dec_BP(L);
                             u_hat = code.encinv(c_hat); 
                             break;
-                        }
+                        }                         
                         default:
                             break;
-                    }                    
+                    }  
+#else
+                    cerr << "Requested decoding is not supported for Field " << FIELD_ID << endl;
+                    return berData; 
+#endif                                        
                 }
+
                 /* Evaluation bit-error */
                 auto u_diff = u - u_hat; 
                 errorBits += u_diff.wH(); 
@@ -201,7 +212,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
 #endif         
     } 
     else {
-        LinearCode<F> code = buildLinearCode(codeCfg.matrix);
+        LinearCode<F> code = buildLinearCode(codeCfg);
         if (codeCfg.isSystematic) {
             code = LinearCode<F>(code.get_equivalent_code_in_standard_form());  
         }
