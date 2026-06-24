@@ -37,6 +37,7 @@ export const UI = {
     order : document.getElementById("code-order"),
     type : document.getElementById("type-select"),
     decode : document.getElementById("decoding-select"),
+    typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
     systematicBox : document.getElementById("systematicBox"),
     cacheData : document.getElementById('data-select'),

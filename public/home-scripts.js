@@ -161,6 +161,20 @@ UI.type.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
+function updateRunTypeDescription () {
+    if (UI.typeRunning.value === "sim") {
+        UI.typeRunLabel.setAttribute("line1", "Simulation: Acquire data points from simulation");
+        UI.typeRunLabel.setAttribute("line2", "Calculation: Acquire data points from closed-form formular");  
+    }
+    else {
+        UI.typeRunLabel.setAttribute("line1", "VI-dec returns Bhattacharyya bounds");
+        UI.typeRunLabel.setAttribute("line2", "BD-dec returns closed-form results");
+    }
+}
+UI.typeRunning.addEventListener("change", updateRunTypeDescription);
+/* ----------------------- Further Description for Running Type  ----------------------- */
+
+/* -------------------End of Further Description for Running Type  --------------------- */
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {
