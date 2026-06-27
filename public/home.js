@@ -28,7 +28,9 @@ mySimRequest.onmessage = (e) => {
             case "GEN_INFO_EVENT":
                 UI.genOut.textContent = "Done ✔";
                 UI.genButton.disabled = false;
-                UI.codeOut.textContent = getInfoNew(msg.wasmRaw);
+                const codeInfo = getInfoNew(msg.wasmRaw);
+                UI.matHash.value = codeInfo.hash;
+                UI.codeOut.textContent = codeInfo.data;                
                 break;
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
@@ -114,8 +116,7 @@ window.addEventListener("load", () => {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);
-            UI.matHash.value = Config.code.matrix.hash;
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);      
         } else {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
@@ -123,9 +124,12 @@ window.addEventListener("load", () => {
         if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
         Config.code.isSys = UI.systematicBox.checked;
 
-        const infoCache = isInfoAvailable(Config.code.matrix.hash);
+        const infoCache = isInfoAvailable("default");
         if (infoCache) {
-            UI.codeOut.textContent = infoCache;
+            UI.matHash.value = infoCache.hash;
+            UI.codeOut.textContent = infoCache.data;
+            UI.genButton.disabled = false;
+            UI.genOut.textContent = "Done ✔";    
             return;
         }
 
@@ -141,6 +145,9 @@ window.addEventListener("load", () => {
     UI.runButton.addEventListener("click", async () => {        
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
+        UI.genOut.textContent = "";
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "";
         UI.errOut.textContent = "";
 
         /* Assertion input parameters */
@@ -201,8 +208,7 @@ window.addEventListener("load", () => {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);
-            UI.matHash.value = Config.code.matrix.hash;
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);  
         } else {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
@@ -215,19 +221,25 @@ window.addEventListener("load", () => {
         Config.code.isSim = Type.running[UI.typeRunning.value];
 
         UI.runOut.textContent = "Plotting ...";
-
-        /* Print out Code Info if available */
-        const infoCache = isInfoAvailable(Config.code.matrix.hash);
-        if (infoCache) UI.codeOut.textContent = infoCache;
-        else UI.codeOut.textContent = ""; 
-        
-        const dataCache = isDataAvailable();     
+      
+        const dataCache = isDataAvailable();  
         if (dataCache) {
+            /* Print out Code Info if available */
+            const infoCache = isInfoAvailable(dataCache.infoKey);
+            if (infoCache) {
+                UI.matHash.value = infoCache.hash;
+                UI.codeOut.textContent = infoCache.data;
+            }
+            else {
+                UI.matHash.value = "xxxxxxxxx";
+                UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
+            } 
+            /* Plot the selected cached Data */               
             plotSelectedData(dataCache, updateCacheData());
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";
             return;
-        }    
+        }  
         openModal(isExtended, Config);
     });
 

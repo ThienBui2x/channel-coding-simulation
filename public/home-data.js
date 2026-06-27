@@ -5,25 +5,28 @@ import { getCodeColor } from './home-plot.js'
 let colorIndex = 1;     /* Global Color Index Counter */
 
 export function isDataAvailable () {
+    const key = getUniqueKey(false);
     /* Check the data availablity */ 
-    const key = getUniqueKey();
     if (dataCache[key]) {
-        console.log("Using webpage cached data");
+        console.log("Using webpage cached data with key: ", key);
         return dataCache[key];
     }
     return null;
 }
 
-export function isInfoAvailable (matHash) {
-    if (infoCache[matHash]) {
-        console.log("Using webpage cached info");
-        return infoCache[matHash];
+export function isInfoAvailable (reqKey) {
+    let key = reqKey;
+    if (key === "default") key = getUniqueKey(true);   
+    /* Check the data availablity */   
+    if (infoCache[key]) {
+        console.log("Using webpage cached info with key: ", key);
+        return infoCache[key];
     }
     return null;
 }
 
 export function getDataNew (res) {
-    const key = getUniqueKey();
+    const key = getUniqueKey(false);
     let newName = ``;
     if (UI.typeRunning.value === "sim") {
         newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.type.value})`;
@@ -46,7 +49,8 @@ export function getDataNew (res) {
         codeLen: 0,
         codeDim: 0,
         simType: UI.type.value,
-        decType: UI.decode.value
+        decType: UI.decode.value,
+        infoKey: ""
     };
 
     dataNew.bitErr.name = `Bit-Error ${newName}`;
@@ -64,6 +68,9 @@ export function getDataNew (res) {
     dataNew.bitErr.color = getCodeColor(colorIndex++);
     dataNew.wordErr.color = getCodeColor(colorIndex++);
 
+    /* Store info Key for further usage */
+    dataNew.infoKey = getUniqueKey(true);
+
     /* Store in dataCache */ 
     dataCache[key] = structuredClone(dataNew);
 
@@ -71,15 +78,26 @@ export function getDataNew (res) {
 }
 
 export function getInfoNew (res) {
+    const key = getUniqueKey(true);
+    /* Matrix Hash applies only for LinearCode type */
+    let hash = "xxxxxxxxx";
+    if (UI.code.value === "Lin") { 
+        hash = Config.code.matrix.hash;       
+    }
     /* Remove 'bold' text from msg */
     const info = res.infoMsg.replace(/\x1B\[[0-9;]*m/g, '');
-    infoCache[Config.code.matrix.hash] = info;
-    return info;
+
+    infoCache[key] = {
+        hash : hash,
+        data : info
+    };
+    return infoCache[key];
 }
 
-function getUniqueKey() {
+function getUniqueKey(isInfoOnly) {
     /* Construct unique key for each run */
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
+
     let key_infix = ``;
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
@@ -88,6 +106,14 @@ function getUniqueKey() {
     let isSys = "";
     if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
+
+    /* Running code information only */
+    if (isInfoOnly === true) {
+        key_posfix = `${isSys}`
+        return `${key_prefix} ${key_infix} ${key_posfix}`;
+    }
+
+    /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
         key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}` +
                      `( Goal:${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
@@ -96,9 +122,7 @@ function getUniqueKey() {
     else {
         key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;
     }
-    const key = `${key_prefix} ${key_infix} ${key_posfix}`;
-    
-    return key;
+    return `${key_prefix} ${key_infix} ${key_posfix}`;
 }
 
 export function getMatrix(input) {

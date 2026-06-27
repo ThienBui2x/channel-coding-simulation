@@ -1,5 +1,6 @@
-import { UI, currTrace } from './home-config.js'
+import { UI, currTrace, dataCache } from './home-config.js'
 import { updateCurrPlot } from './home-plot.js'
+import { isInfoAvailable } from './home-data.js'
 
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
 UI.extFieldBox.addEventListener("change", (e) => {
@@ -161,6 +162,8 @@ UI.type.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
+
+/* ----------------------- Further Description for Running Type  ----------------------- */
 function updateRunTypeDescription () {
     if (UI.typeRunning.value === "sim") {
         UI.typeRunLabel.setAttribute("line1", "Simulation: Acquire data points from simulation");
@@ -172,9 +175,24 @@ function updateRunTypeDescription () {
     }
 }
 UI.typeRunning.addEventListener("change", updateRunTypeDescription);
-/* ----------------------- Further Description for Running Type  ----------------------- */
-
 /* -------------------End of Further Description for Running Type  --------------------- */
+
+/* ---------------------- Show Code Information for Cached Data  ----------------------- */
+function updateCodeInfo() {
+    /* Print out Code Info if available */
+    const infoKey = dataCache[UI.cacheData.value].infoKey;
+    const infoCache = isInfoAvailable(infoKey);
+    if (infoCache) {
+        UI.matHash.value = infoCache.hash;
+        UI.codeOut.textContent = infoCache.data;
+    }
+    else {
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
+    }     
+}
+UI.cacheData.addEventListener("change", updateCodeInfo);
+/* ----------------- End of Show Code Information for Cached Data  --------------------- */
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {
