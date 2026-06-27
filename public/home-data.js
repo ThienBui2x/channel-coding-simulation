@@ -117,7 +117,7 @@ function getUniqueKey(isInfoOnly) {
     if (UI.typeRunning.value === "sim") {
         key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}` +
                      `( Goal:${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
-                     `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB) )`;
+                     `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
     }
     else {
         key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;

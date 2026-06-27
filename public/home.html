@@ -59,7 +59,7 @@
                         <option value="1000">1000</option>
                         <option value="5000">5000</option>
                     </select>  
-                    <label class="form-label" line1="Maximum number of bits transimission"> Maximum:</label>
+                    <label class="form-label" line1="Maximum number of bits transimission"> Max:</label>
                     <select id="max-select" class="form-input" style="width: auto;">
                         <option value="1000000">10⁶</option>
                         <option value="10000000">10⁷</option>
@@ -68,7 +68,14 @@
                     <label class="form-label" line1="Start EbNO in dB"> Start:</label> 
                     <input type="number" id="start-select" class="form-input" value="-2" min="-2">      
                     <label class="form-label" line1="Stop EbNO in dB"> Stop:</label> 
-                    <input type="number" id="stop-select" class="form-input" value="8" min="-1">                                                                      
+                    <input type="number" id="stop-select" class="form-input" value="8" min="-1">    
+                    <label class="form-label" line1="Step EbNO in dB"> Step:</label> 
+                    <select id="step-select" class="form-input">
+                        <option value="1">1</option>
+                        <option value="0.5">0,5</option>
+                        <option value="0.25">0,25</option>
+                        <option value="0.1">0,1</option>
+                    </select>                                                                                      
                 </div>
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">

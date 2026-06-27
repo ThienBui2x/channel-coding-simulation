@@ -232,7 +232,7 @@ app.post("/native", async (req, res) => {
     try {
         /* Distinct JobKeys to prevent duplicating compile and run */
         const keyPrefix = `${rx.fieldVal}-${rx.polyVec}`;
-        const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}-${rx.simCfg.startEbNO}-${rx.simCfg.stopEbNO}`;
+        const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}-${rx.simCfg.startEbNO}-${rx.simCfg.stopEbNO}-${rx.simCfg.stepEbNO}`;
         const keyCodeCfg = `${rx.codeCfg.type}-${rx.codeCfg.param}-${rx.codeCfg.order}-${rx.codeCfg.decType}-${rx.codeCfg.isSim}`;    
         const jobKey = `${keyPrefix}-${keySimCfg}-${keyCodeCfg}`;
         const timeInfo = new Date(Date.now()).toISOString();
@@ -331,6 +331,7 @@ function getNativeRequestData(body) {
     }
     EbNO.min = rx.simCfg.startEbNO;
     EbNO.max = rx.simCfg.stopEbNO;
+    EbNO.steps = rx.simCfg.stepEbNO;
 
     console.log(" + BaseFieldVal is: ", rx.fieldVal);
     console.log(" + ExtFieldVal is: ", rx.extFieldVal);
@@ -341,6 +342,7 @@ function getNativeRequestData(body) {
     console.log("   * MaxTotalBits is: ", rx.simCfg.maxTotalBits);
     console.log("   * StartEbNO is: ", rx.simCfg.startEbNO);
     console.log("   * StopEbNO is: ", rx.simCfg.stopEbNO);
+    console.log("   * StepEbNO is: ", rx.simCfg.stepEbNO);
     console.log(" + CodeCfg is:");
     console.log("   * CodeType is: ", rx.codeCfg.type);
     console.log("   * Param is: ", rx.codeCfg.param);
@@ -550,7 +552,7 @@ function getUniqueSimKey (body) {
     if (runType === "sim") {
         key_posfix = `(${decType}) (${simType}) ${isSys}` +
                      `( Goal ${body.simCfg.errorBitsGoal}-Bit-errors Max:${body.simCfg.maxTotalBits} ` +
-                     `(${body.simCfg.startEbNO}dB->${body.simCfg.stopEbNO}dB) )`;
+                     `(${body.simCfg.startEbNO}dB->${body.simCfg.stopEbNO}dB-Step:${body.simCfg.stepEbNO}) )`;
     } else {
         key_posfix = `(${decType}) (${runType})`;
     }

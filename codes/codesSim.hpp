@@ -59,9 +59,10 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     berData.k = code.get_k();
     berData.n = code.get_n();
 
-    for (int i = 0; i <= EBNOdB_STEP; i++)  {
+    int points = (simCfg.stopEbNO - simCfg.startEbNO) / simCfg.stepEbNO;
+    for (int i = 0; i <= points; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
-        double EbNOdB = (double)(simCfg.startEbNO + i*(simCfg.stopEbNO-simCfg.startEbNO)/EBNOdB_STEP); 
+        double EbNOdB = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
         AWGN awgn (EbNOdB, 0.0, 2.0);
         auto pe = awgn.get_pe();     
         SDMC<F> channel(pe);   

@@ -12,6 +12,7 @@ export const UI = {
     goal : document.getElementById("goal-select"),
     startEbNO : document.getElementById("start-select"),
     stopEbNO : document.getElementById("stop-select"),
+    stepEbNO : document.getElementById("step-select"),
     max : document.getElementById("max-select"),
 
     code : document.getElementById("code-select"),
@@ -102,6 +103,7 @@ export const Config = {
         maxVal: 1e6,
         startVal: -2,
         stopVal: 8,
+        stepVal: 10.0,
         isInfoOnly: false,
     },
     code: {

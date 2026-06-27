@@ -29,6 +29,7 @@ int main() {
     sim.maxTotalBits  = req["simCfg"]["maxTotalBits"];
     sim.startEbNO     = req["simCfg"]["startEbNO"];
     sim.stopEbNO      = req["simgCfg"]["stopEbNO"];
+    sim.stepEbNO      = req["simgCfg"]["stepEbNO"];
     sim.isInfoOnly    = false;
 
     CodeConfig code;

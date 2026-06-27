@@ -12,6 +12,7 @@ onmessage = async (e) => {
             maxTotalBits : Number(msg.Config.sim.maxVal),
             startEbNO : Number(msg.Config.sim.startVal),
             stopEbNO : Number(msg.Config.sim.stopVal),
+            stepEbNO : Number(msg.Config.sim.stepVal),
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
         const codeCfg = {

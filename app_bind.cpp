@@ -17,6 +17,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("maxTotalBits",  &SimConfig::maxTotalBits)
         .field("startEbNO",     &SimConfig::startEbNO)
         .field("stopEbNO",      &SimConfig::stopEbNO)
+        .field("stepEbNO",      &SimConfig::stepEbNO)
         .field("isInfoOnly",    &SimConfig::isInfoOnly);
     emscripten::value_object<CodeConfig>("CodeConfig")
         .field("type",          &CodeConfig::type)

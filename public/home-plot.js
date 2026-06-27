@@ -134,10 +134,10 @@ export function getPlotData(PerrArr) {
 
     /* Construct x-axis */
     const x = [];
-    const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
+    // const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
 
     for (let i = 0; i < numPoints; i++) {
-        x.push(Config.sim.startVal + i * step);
+        x.push(Config.sim.startVal + i * Config.sim.stepVal);
     }
 
     return { x, y };
@@ -185,10 +185,10 @@ function getUncodedData() {
     const x = [];
     const y = [];
 
-    const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
+    const points = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
 
-    for (let i = 0; i <= Config.EbNO.steps; i++) {
-        const ebnoDb = Config.sim.startVal + i * step;
+    for (let i = 0; i <= points; i++) {
+        const ebnoDb = Config.sim.startVal + i * Config.sim.stepVal;
         // 1. dB → linear
         const ebnoLinear = Math.pow(10, ebnoDb / 10);
 
