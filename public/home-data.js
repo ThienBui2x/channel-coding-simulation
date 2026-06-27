@@ -1,21 +1,32 @@
-import { UI, Type, Config, dataCache } from './home-config.js'
+import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
 import { getPlotData } from './home-plot.js'
 import { getCodeColor } from './home-plot.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
-export function isCacheAvailable () {
+export function isDataAvailable () {
+    const key = getUniqueKey(false);
     /* Check the data availablity */ 
-    const key = getUniqueKey();
     if (dataCache[key]) {
-        console.log("Using webpage cached data");
+        console.log("Using webpage cached data with key: ", key);
         return dataCache[key];
     }
     return null;
 }
 
+export function isInfoAvailable (reqKey) {
+    let key = reqKey;
+    if (key === "default") key = getUniqueKey(true);   
+    /* Check the data availablity */   
+    if (infoCache[key]) {
+        console.log("Using webpage cached info with key: ", key);
+        return infoCache[key];
+    }
+    return null;
+}
+
 export function getDataNew (res) {
-    const key = getUniqueKey();
+    const key = getUniqueKey(false);
     let newName = ``;
     if (UI.typeRunning.value === "sim") {
         newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.type.value})`;
@@ -38,7 +49,8 @@ export function getDataNew (res) {
         codeLen: 0,
         codeDim: 0,
         simType: UI.type.value,
-        decType: UI.decode.value
+        decType: UI.decode.value,
+        infoKey: ""
     };
 
     dataNew.bitErr.name = `Bit-Error ${newName}`;
@@ -56,15 +68,36 @@ export function getDataNew (res) {
     dataNew.bitErr.color = getCodeColor(colorIndex++);
     dataNew.wordErr.color = getCodeColor(colorIndex++);
 
+    /* Store info Key for further usage */
+    dataNew.infoKey = getUniqueKey(true);
+
     /* Store in dataCache */ 
     dataCache[key] = structuredClone(dataNew);
 
     return dataNew;    
 }
 
-function getUniqueKey() {
+export function getInfoNew (res) {
+    const key = getUniqueKey(true);
+    /* Matrix Hash applies only for LinearCode type */
+    let hash = "xxxxxxxxx";
+    if (UI.code.value === "Lin") { 
+        hash = Config.code.matrix.hash;       
+    }
+    /* Remove 'bold' text from msg */
+    const info = res.infoMsg.replace(/\x1B\[[0-9;]*m/g, '');
+
+    infoCache[key] = {
+        hash : hash,
+        data : info
+    };
+    return infoCache[key];
+}
+
+function getUniqueKey(isInfoOnly) {
     /* Construct unique key for each run */
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
+
     let key_infix = ``;
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
@@ -73,50 +106,61 @@ function getUniqueKey() {
     let isSys = "";
     if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
+
+    /* Running code information only */
+    if (isInfoOnly === true) {
+        key_posfix = `${isSys}`
+        return `${key_prefix} ${key_infix} ${key_posfix}`;
+    }
+
+    /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
-        key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}(Goal ${Config.sim.goalVal}-Bit-errors)`;
+        key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}` +
+                     `( Goal:${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
+                     `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB) )`;
     }
     else {
-        key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value}) (Goal ${Config.sim.goalVal}-Bit-errors)`;
+        key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;
     }
-    const key = `${key_prefix} ${key_infix} ${key_posfix}`;
-    
-    return key;
+    return `${key_prefix} ${key_infix} ${key_posfix}`;
 }
 
 export function getMatrix(input) {
-    return `{{${input
-        .replace(/[\[\]{}]/g, '')     // remove brackets
-        .replace(/\r/g, '')           // remove carriage return
-        .trim()                       // trim whitespace
-        .split(/\n|;/)                // split into rows
+    const cleaned = input
+        .replace(/\r/g, '')
+        .replace(/[\[\]{}⌈⌉⌊⌋|]/g, '')   // remove ALL formatting symbols
+        .trim();
+
+    const rows = cleaned
+        .split(/\n|;/)                   // ONLY real row separation
         .map(row =>
-            row.trim()                // trim row
-               .split(/[\s,]+/)       // split numbers
-               .filter(x => x.length) // remove empty tokens
-               .join(',')             // join row values
+            row
+                .trim()
+                .split(/[\s,]+/)
+                .filter(x => x.length)
+                .join(',')
         )
-        .filter(row => row.length)   // remove empty rows
-        .join('},{')                 // join matrix rows
-    }}}`;
+        .filter(row => row.length > 0);
+    return `{{${rows.join('},{')}}}`;
 }
 
-export function getHashMatrix(matStr) {
-    const mat = matStr
-        .replace(/^\{\{|\}\}$/g, '')   // remove outer {{}}
-        .split('},{')                  // split rows
-        .map(row =>
-            row.split(',')
-               .map(Number)
-        );
-    const canonical = mat
-        .map(row => row.join(','))
-        .join(';');
+export function getHashMatrix(cfgMat) {
+    const cleaned = cfgMat.value
+        .replace(/\s+/g, '')
+        .replace(/^\{\{|\}\}$/g, '');
+
+    const rows = cleaned
+        .split('},{')
+        .map(r => r.split(',').map(Number));
+
+    const canonical = rows.map(r => r.join(',')).join(';');
+
     let hash = 0;
     for (let i = 0; i < canonical.length; i++) {
-        hash = (hash * 31 + canonical.charCodeAt(i)) >>> 0;
+        hash = Math.imul(hash, 31) + canonical.charCodeAt(i);
+        hash >>>= 0;
     }
-    return hash.toString(16);
+    return `${cfgMat.type}${hash.toString(16)}`;
 }
 
 export function updateCacheData () {

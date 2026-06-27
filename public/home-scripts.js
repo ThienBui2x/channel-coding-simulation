@@ -1,5 +1,6 @@
-import { UI, currTrace } from './home-config.js'
+import { UI, currTrace, dataCache } from './home-config.js'
 import { updateCurrPlot } from './home-plot.js'
+import { isInfoAvailable } from './home-data.js'
 
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
 UI.extFieldBox.addEventListener("change", (e) => {
@@ -101,30 +102,35 @@ function updateDecodingOptions() {
         VI_dec : UI.decode.querySelector('option[value="VI_dec"]'),
         BD_dec : UI.decode.querySelector('option[value="BD_dec"]'),
         BCJR_dec : UI.decode.querySelector('option[value="BCJR_dec"]'),
-        RM_dec : UI.decode.querySelector('option[value="RM_dec"]')
+        RM_dec : UI.decode.querySelector('option[value="RM_dec"]'),
+        BP_dec : UI.decode.querySelector('option[value="BP_dec"]'),
     };  
     if (UI.type.value === "hard") {
         decodeOptions["VI_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
         decodeOptions["BCJR_dec"].disabled = true;  
-        decodeOptions["RM_dec"].disabled = false;       
+        decodeOptions["RM_dec"].disabled = false; 
+        decodeOptions["BP_dec"].disabled = true;        
     }
     else if (UI.type.value === "soft") {
         decodeOptions["VI_dec"].disabled = false;
-        decodeOptions["BD_dec"].disabled = false;
+        decodeOptions["BD_dec"].disabled = true;
         decodeOptions["BCJR_dec"].disabled = false;  
         decodeOptions["RM_dec"].disabled = true; 
+        decodeOptions["BP_dec"].disabled = false; 
     } else {
         decodeOptions["VI_dec"].disabled = true;
         decodeOptions["BD_dec"].disabled = true;
         decodeOptions["BCJR_dec"].disabled = true; 
-        decodeOptions["RM_dec"].disabled = true;           
+        decodeOptions["RM_dec"].disabled = true;
+        decodeOptions["BP_dec"].disabled = true;            
     }
     if (UI.typeRunning.value === "calc") {
         decodeOptions["VI_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
         decodeOptions["BCJR_dec"].disabled = true;
         decodeOptions["RM_dec"].disabled = true; 
+        decodeOptions["BP_dec"].disabled = true;
 
         UI.type.value = "";
         UI.type.disabled = true;
@@ -134,10 +140,14 @@ function updateDecodingOptions() {
             decodeOptions["VI_dec"].disabled = true;
             decodeOptions["BD_dec"].disabled = true;
             decodeOptions["BCJR_dec"].disabled = true; 
+            decodeOptions["RM_dec"].disabled = true; 
+            decodeOptions["BP_dec"].disabled = true;             
         } else {
             decodeOptions["VI_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BCJR_dec"].disabled = (UI.type.value === "hard");
+            decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
+            decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
         }
         UI.type.disabled = false;
     }
@@ -153,13 +163,45 @@ UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
 
+/* ----------------------- Further Description for Running Type  ----------------------- */
+function updateRunTypeDescription () {
+    if (UI.typeRunning.value === "sim") {
+        UI.typeRunLabel.setAttribute("line1", "Simulation: Acquire data points from simulation");
+        UI.typeRunLabel.setAttribute("line2", "Calculation: Acquire data points from closed-form formular");  
+    }
+    else {
+        UI.typeRunLabel.setAttribute("line1", "VI-dec returns Bhattacharyya bounds");
+        UI.typeRunLabel.setAttribute("line2", "BD-dec returns closed-form results");
+    }
+}
+UI.typeRunning.addEventListener("change", updateRunTypeDescription);
+/* -------------------End of Further Description for Running Type  --------------------- */
+
+/* ---------------------- Show Code Information for Cached Data  ----------------------- */
+function updateCodeInfo() {
+    /* Print out Code Info if available */
+    const infoKey = dataCache[UI.cacheData.value].infoKey;
+    const infoCache = isInfoAvailable(infoKey);
+    if (infoCache) {
+        UI.matHash.value = infoCache.hash;
+        UI.codeOut.textContent = infoCache.data;
+    }
+    else {
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
+    }     
+}
+UI.cacheData.addEventListener("change", updateCodeInfo);
+/* ----------------- End of Show Code Information for Cached Data  --------------------- */
+
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {
     return {
         VIdec   :   UI.VIDecBox.checked,
         BDdec   :   UI.BDDecBox.checked,
         BCJRdec :   UI.BCJRDecBox.checked,
-        RMdec  :   UI.RMDecBox.checked,
+        RMdec   :   UI.RMDecBox.checked,
+        BPdec   :   UI.BPDecBox.checked,
         bitErr  :   UI.bitErrBox.checked,
         wordErr :   UI.wordErrBox.checked,
         uncoded :   UI.uncodedBox.checked,
@@ -185,6 +227,12 @@ function updatePlottingCheckBoxes(selected) {
     }
 }
 
+UI.showButton.addEventListener("click", () => {
+    if (UI.showSections.style.display === "none") 
+        UI.showSections.style.display = "block";
+    else    
+        UI.showSections.style.display = "none";
+});
 UI.VIDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
@@ -198,6 +246,10 @@ UI.BCJRDecBox.addEventListener("change", () => {
     updateCurrPlot(status);
 });
 UI.RMDecBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
+});
+UI.BPDecBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();
     updateCurrPlot(status);
 });

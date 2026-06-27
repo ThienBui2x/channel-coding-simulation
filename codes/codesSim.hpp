@@ -4,11 +4,11 @@
 #pragma once
 #include "commons.hpp"
 
-inline LinearCode<F> buildLinearCode (const std::string &input) {
+inline LinearCode<F> buildLinearCode (CodeConfig& codeCfg) {
     std::vector<std::vector<int>> rows;
     std::vector<int> row;
     std::string num;
-    for (char c : input) {
+    for (char c : codeCfg.matrix) {
         if (std::isdigit(c)) num += c;
         else {
             /* End of a number */
@@ -35,8 +35,12 @@ inline LinearCode<F> buildLinearCode (const std::string &input) {
         }
     }
 
-    LinearCode<F> C(n, k, X);
-    return C;    
+    if (codeCfg.matType == "G") {
+        LinearCode<F> C(n, k, X);
+        return C; 
+    } 
+    LinearCode<F> H(n, n-k, X);
+    return H;         
 }
 
 template<typename CodeType>
@@ -57,7 +61,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
 
     for (int i = 0; i <= EBNOdB_STEP; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
-        double EbNOdB = (double)(EbNOdB_MIN + i*(EbNOdB_MAX-EbNOdB_MIN)/EBNOdB_STEP); 
+        double EbNOdB = (double)(simCfg.startEbNO + i*(simCfg.stopEbNO-simCfg.startEbNO)/EBNOdB_STEP); 
         AWGN awgn (EbNOdB, 0.0, 2.0);
         auto pe = awgn.get_pe();     
         SDMC<F> channel(pe);   
@@ -88,7 +92,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
             while (errorBits < simCfg.errorBitsGoal) {
                 if (totalBits >= simCfg.maxTotalBits) {
                     cout << "WARNINGs: Max bits simulation is reached " << MAX_BITS;
-                    cout << " with EBNOdB = " << i << endl;
+                    cout << " with EBNOdB = " << EbNOdB << endl;
                     break;
                 }
                 auto u = Vector <F>(berData.k).randomize();
@@ -114,10 +118,12 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             break;
                     } 
                     u_hat = code.encinv(c_hat);                    
-                } else {  /* simType == SOFT */
+                }
+                else { /* codeCfg.simType == SOFT */
+#if FIELD_ID==2  
                     /* Expanded to FiniteField of [2^m] */
                     BI_AWGN bi_awgn(EbNOdB);
-                    LLRCalculator LLRs(bi_awgn);
+                    LLRCalculator<F> LLRs(bi_awgn);
 #if EXTEND_FIELD
                     Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();  
                     Matrix<double> L = LLRs(bi_awgn(M));                        
@@ -134,11 +140,22 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                         case BCJR_DECODING: {
                             c_hat = code.dec_BCJR(L);  
                             u_hat = c_hat.get_subvector(0, berData.k); 
+                            break;
                         }
+                        case BP_DECODING: {
+                            c_hat = code.dec_BP(L);
+                            u_hat = code.encinv(c_hat); 
+                            break;
+                        }                         
                         default:
                             break;
-                    }                    
+                    }  
+#else
+                    cerr << "Requested decoding is not supported for Field " << FIELD_ID << endl;
+                    return berData; 
+#endif                                        
                 }
+
                 /* Evaluation bit-error */
                 auto u_diff = u - u_hat; 
                 errorBits += u_diff.wH(); 
@@ -195,7 +212,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
 #endif         
     } 
     else {
-        LinearCode<F> code = buildLinearCode(codeCfg.matrix);
+        LinearCode<F> code = buildLinearCode(codeCfg);
         if (codeCfg.isSystematic) {
             code = LinearCode<F>(code.get_equivalent_code_in_standard_form());  
         }

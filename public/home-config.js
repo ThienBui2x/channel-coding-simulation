@@ -10,7 +10,10 @@ export const UI = {
     polyVecBox : document.getElementById("polyVecBox"),
     polyButton : document.getElementById("poly-btn"),
     goal : document.getElementById("goal-select"),
+    startEbNO : document.getElementById("start-select"),
+    stopEbNO : document.getElementById("stop-select"),
     max : document.getElementById("max-select"),
+
     code : document.getElementById("code-select"),
     /* Keys of 'codeSections' are values from "code-select" */
     codeSections: {
@@ -23,7 +26,6 @@ export const UI = {
     GMatBox : document.getElementById("GMatBox"),
     HMatBox : document.getElementById("HMatBox"),
     matrix  : document.getElementById("matrix-input"),
-    genButton : document.getElementById("gen-btn"),
 
     sharedSection : document.getElementById("shared-fields"),
     /* Keys of 'codeParam' are values from "code-select" */
@@ -35,12 +37,16 @@ export const UI = {
     order : document.getElementById("code-order"),
     type : document.getElementById("type-select"),
     decode : document.getElementById("decoding-select"),
+    typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
     systematicBox : document.getElementById("systematicBox"),
     cacheData : document.getElementById('data-select'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
     exportButton : document.getElementById("export-btn"),
+
+    genButton : document.getElementById("gen-btn"),
+    matHash : document.getElementById("hash-output"),
 
     polyOut : document.getElementById("poly-output"),
     genOut : document.getElementById("gen-output"),
@@ -50,10 +56,13 @@ export const UI = {
     errOut : document.getElementById("error-output"),
     codeOut: document.getElementById("code-output"),
 
+    showButton : document.getElementById("show-btn"),
+    showSections : document.getElementById("show-fields"),
     VIDecBox : document.getElementById("VIDecBox"),
     BDDecBox : document.getElementById("BDDecBox"),
     BCJRDecBox : document.getElementById("BCJRDecBox"),
     RMDecBox : document.getElementById("RMDecBox"),
+    BPDecBox : document.getElementById("BPDecBox"),
 
     bitErrBox : document.getElementById("bitErrBox"),
     wordErrBox : document.getElementById("wordErrBox"),
@@ -71,7 +80,8 @@ export const Type = {
         "VI_dec": 0,
         "BD_dec": 1,
         "BCJR_dec": 2,
-        "RM_dec" : 3
+        "RM_dec" : 3,
+        "BP_dec" : 4,
     },
     running: {
         "sim"   : 1,
@@ -90,6 +100,8 @@ export const Config = {
     sim: {
         goalVal: 10,
         maxVal: 1e6,
+        startVal: -2,
+        stopVal: 8,
         isInfoOnly: false,
     },
     code: {
@@ -99,7 +111,7 @@ export const Config = {
         orderVal: 2,
         matrix: {
             type: "G",
-            hash: "default",
+            hash: "Gxxxxxxxx",
             value: "[1 0 1 1; 0 1 1 0]"
         },
         simType: Type.types["hard"],
@@ -119,6 +131,7 @@ export const Config = {
 }
 
 export const dataCache = {};
+export const infoCache = {};
 
 export const currTrace = {
     // Key should be matched with errKey in database
@@ -153,7 +166,15 @@ export const currTrace = {
         wordErr: {
             traces: []
         }         
-    },       
+    },   
+    BP_dec: {
+        bitErr: {             
+            traces: []
+        },
+        wordErr: {
+            traces: []
+        }         
+    },          
     uncodedBitErr: {    // Only for bitErr
         traces: []
     },  

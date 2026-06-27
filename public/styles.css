@@ -93,6 +93,12 @@ body {
     opacity: 1;
 }
 
+.form-label-s1 {
+    font-size: 15px;
+    font-weight: 650;
+    color: #2891cd;
+}
+
 .form-input {
     width: 60px;
     padding: 8px 8px;

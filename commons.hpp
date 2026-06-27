@@ -23,6 +23,8 @@ using F = Fp<FIELD_ID>;
 struct SimConfig {
     int errorBitsGoal;
     int maxTotalBits;
+    int startEbNO;
+    int stopEbNO;
     bool isInfoOnly;
 };
 
@@ -60,7 +62,8 @@ enum DecType {
     VI_DECODING = 0,
     BD_DECODING,
     BCJR_DECODING,
-    REC_DECODING
+    REC_DECODING,
+    BP_DECODING
 };
 
 #endif

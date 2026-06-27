@@ -13,7 +13,10 @@ export function updateCurrPlot(status) {
     });  
     currTrace.RM_dec.bitErr.traces.forEach(t => {
         t.visible = (status.RMdec && status.bitErr);
-    });          
+    });  
+    currTrace.BP_dec.bitErr.traces.forEach(t => {
+        t.visible = (status.BPdec && status.bitErr);
+    });               
     /* Uncoded Bit-Error is only applicable when Bit-Error is selected */
     currTrace.uncodedBitErr.traces.forEach(t => {
         t.visible = (status.bitErr === true) ? status.uncoded : false;
@@ -29,7 +32,10 @@ export function updateCurrPlot(status) {
     }); 
     currTrace.RM_dec.wordErr.traces.forEach(t => {
         t.visible = (status.RMdec && status.wordErr);
-    });     
+    });  
+    currTrace.BP_dec.wordErr.traces.forEach(t => {
+        t.visible = (status.BPdec && status.wordErr);
+    });         
     /* Shannon Limit is only applicable when Word-Error is selected */
     currTrace.ShannonLimit.traces.forEach(t => {
         t.visible = (status.wordErr === true) ? status.Shannon : false;
@@ -43,11 +49,13 @@ export function updateCurrPlot(status) {
         ...currTrace.VI_dec.bitErr.traces,
         ...currTrace.BD_dec.bitErr.traces,
         ...currTrace.BCJR_dec.bitErr.traces,   
-        ...currTrace.RM_dec.bitErr.traces,      
+        ...currTrace.RM_dec.bitErr.traces,  
+        ...currTrace.BP_dec.bitErr.traces,     
         ...currTrace.VI_dec.wordErr.traces,
         ...currTrace.BD_dec.wordErr.traces,
         ...currTrace.BCJR_dec.wordErr.traces,  
-        ...currTrace.RM_dec.wordErr.traces,      
+        ...currTrace.RM_dec.wordErr.traces,   
+        ...currTrace.BP_dec.wordErr.traces,     
         ...currTrace.ShannonLimit.traces
     ];
     Plotly.react("graph", traces, getPlotLayout());
@@ -126,10 +134,10 @@ export function getPlotData(PerrArr) {
 
     /* Construct x-axis */
     const x = [];
-    const step = (Config.EbNO.max - Config.EbNO.min) / Config.EbNO.steps;
+    const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
 
     for (let i = 0; i < numPoints; i++) {
-        x.push(Config.EbNO.min + i * step);
+        x.push(Config.sim.startVal + i * step);
     }
 
     return { x, y };
@@ -156,7 +164,7 @@ function getPlotLayout() {
     const layout = {
         xaxis: {
             title: 'Eb/N0 (dB)',
-            range: [Config.EbNO.min, Config.EbNO.max]
+            range: [Config.sim.startVal, Config.sim.stopVal]
         },
         yaxis: {
             title: 'BER',
@@ -177,11 +185,10 @@ function getUncodedData() {
     const x = [];
     const y = [];
 
-    const step = (Config.EbNO.max - Config.EbNO.min) / Config.EbNO.steps;
+    const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
 
     for (let i = 0; i <= Config.EbNO.steps; i++) {
-        const ebnoDb = Config.EbNO.min + i * step;
-
+        const ebnoDb = Config.sim.startVal + i * step;
         // 1. dB → linear
         const ebnoLinear = Math.pow(10, ebnoDb / 10);
 

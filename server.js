@@ -232,7 +232,7 @@ app.post("/native", async (req, res) => {
     try {
         /* Distinct JobKeys to prevent duplicating compile and run */
         const keyPrefix = `${rx.fieldVal}-${rx.polyVec}`;
-        const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}`;
+        const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}-${rx.simCfg.startEbNO}-${rx.simCfg.stopEbNO}`;
         const keyCodeCfg = `${rx.codeCfg.type}-${rx.codeCfg.param}-${rx.codeCfg.order}-${rx.codeCfg.decType}-${rx.codeCfg.isSim}`;    
         const jobKey = `${keyPrefix}-${keySimCfg}-${keyCodeCfg}`;
         const timeInfo = new Date(Date.now()).toISOString();
@@ -316,6 +316,7 @@ function getNativeRequestData(body) {
     if (!body || typeof body !== "object") {
         throw new Error("Invalid request body");
     }
+
     const simKey = getUniqueSimKey (body);
     const rx = {
         fieldVal    : body.fieldVal,
@@ -328,6 +329,9 @@ function getNativeRequestData(body) {
         simKey      : simKey,
         email       : body.email
     }
+    EbNO.min = rx.simCfg.startEbNO;
+    EbNO.max = rx.simCfg.stopEbNO;
+
     console.log(" + BaseFieldVal is: ", rx.fieldVal);
     console.log(" + ExtFieldVal is: ", rx.extFieldVal);
     console.log(" + PolyDeg is: ", rx.polyDeg);
@@ -335,6 +339,8 @@ function getNativeRequestData(body) {
     console.log(" + SimgCfg is:");
     console.log("   * ErrorBitsGoal is: ", rx.simCfg.errorBitsGoal);
     console.log("   * MaxTotalBits is: ", rx.simCfg.maxTotalBits);
+    console.log("   * StartEbNO is: ", rx.simCfg.startEbNO);
+    console.log("   * StopEbNO is: ", rx.simCfg.stopEbNO);
     console.log(" + CodeCfg is:");
     console.log("   * CodeType is: ", rx.codeCfg.type);
     console.log("   * Param is: ", rx.codeCfg.param);
@@ -532,6 +538,7 @@ function getUniqueSimKey (body) {
     else if (body.codeCfg.decType === 1) decType = "BD_dec";
     else if (body.codeCfg.decType === 2) decType = "BCJR_dec";
     else if (body.codeCfg.decType === 3) decType = "RM_dec";
+    else if (body.codeCfg.decType === 4) decType = "BP_dec";
     let simType = "hard";
     if (body.codeCfg.simType === 1) simType = "soft";
     let runType = "sim";
@@ -541,9 +548,11 @@ function getUniqueSimKey (body) {
 
     let key_posfix = ``;
     if (runType === "sim") {
-        key_posfix = `(${decType}) (${simType}) ${isSys}(Goal ${body.simCfg.errorBitsGoal}-Bit-errors)`;
+        key_posfix = `(${decType}) (${simType}) ${isSys}` +
+                     `( Goal ${body.simCfg.errorBitsGoal}-Bit-errors Max:${body.simCfg.maxTotalBits} ` +
+                     `(${body.simCfg.startEbNO}dB->${body.simCfg.stopEbNO}dB) )`;
     } else {
-        key_posfix = `(${decType}) (${runType}) (Goal ${body.simCfg.errorBitsGoal}-Bit-errors)`;
+        key_posfix = `(${decType}) (${runType})`;
     }
 
     return`${key_prefix} ${key_infix} ${key_posfix}`;

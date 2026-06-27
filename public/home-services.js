@@ -10,6 +10,8 @@ onmessage = async (e) => {
         const simCfg = {
             errorBitsGoal : Number(msg.Config.sim.goalVal),
             maxTotalBits : Number(msg.Config.sim.maxVal),
+            startEbNO : Number(msg.Config.sim.startVal),
+            stopEbNO : Number(msg.Config.sim.stopVal),
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
         const codeCfg = {
@@ -50,13 +52,11 @@ onmessage = async (e) => {
                 /* Always run with non-extend mode */
                 Module = await loadWasm(msg.isExtended, msg.Config);  
                 wasmRaw = Module.getBERData(simCfg, codeCfg);  
-                /* Remove 'bold' text from msg */
-                const infoData = wasmRaw.infoMsg.replace(/\x1B\[[0-9;]*m/g, '');;
 
                 postMessage ({
                     type: "GEN_INFO_EVENT",
                     success: true,
-                    infoData
+                    wasmRaw
                 }); 
                 break;
 

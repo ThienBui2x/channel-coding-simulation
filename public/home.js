@@ -1,6 +1,6 @@
 import { UI, Type, Config } from './home-config.js'
 import { plotSelectedData } from './home-plot.js'
-import { isCacheAvailable, getDataNew, getMatrix, getHashMatrix, updateCacheData } from './home-data.js'
+import { isDataAvailable, isInfoAvailable, getDataNew, getInfoNew, getMatrix, getHashMatrix, updateCacheData } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
@@ -28,7 +28,9 @@ mySimRequest.onmessage = (e) => {
             case "GEN_INFO_EVENT":
                 UI.genOut.textContent = "Done ✔";
                 UI.genButton.disabled = false;
-                UI.codeOut.textContent = msg.infoData;
+                const codeInfo = getInfoNew(msg.wasmRaw);
+                UI.matHash.value = codeInfo.hash;
+                UI.codeOut.textContent = codeInfo.data;                
                 break;
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
@@ -114,13 +116,22 @@ window.addEventListener("load", () => {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix.value);
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);      
         } else {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
         }
         if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
         Config.code.isSys = UI.systematicBox.checked;
+
+        const infoCache = isInfoAvailable("default");
+        if (infoCache) {
+            UI.matHash.value = infoCache.hash;
+            UI.codeOut.textContent = infoCache.data;
+            UI.genButton.disabled = false;
+            UI.genOut.textContent = "Done ✔";    
+            return;
+        }
 
         UI.genOut.textContent = "Generating...";
 
@@ -134,6 +145,9 @@ window.addEventListener("load", () => {
     UI.runButton.addEventListener("click", async () => {        
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
+        UI.genOut.textContent = "";
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "";
         UI.errOut.textContent = "";
 
         /* Assertion input parameters */
@@ -179,6 +193,8 @@ window.addEventListener("load", () => {
 
         Config.sim.goalVal = parseInt(UI.goal.value);
         Config.sim.maxVal = parseInt(UI.max.value);
+        Config.sim.startVal = parseInt(UI.startEbNO.value);
+        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
         Config.sim.isInfoOnly = false;
 
         Config.code.type = UI.code.value;
@@ -192,7 +208,7 @@ window.addEventListener("load", () => {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix.value);
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);  
         } else {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
@@ -205,14 +221,25 @@ window.addEventListener("load", () => {
         Config.code.isSim = Type.running[UI.typeRunning.value];
 
         UI.runOut.textContent = "Plotting ...";
-
-        const dataCache = isCacheAvailable();
+      
+        const dataCache = isDataAvailable();  
         if (dataCache) {
+            /* Print out Code Info if available */
+            const infoCache = isInfoAvailable(dataCache.infoKey);
+            if (infoCache) {
+                UI.matHash.value = infoCache.hash;
+                UI.codeOut.textContent = infoCache.data;
+            }
+            else {
+                UI.matHash.value = "xxxxxxxxx";
+                UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
+            } 
+            /* Plot the selected cached Data */               
             plotSelectedData(dataCache, updateCacheData());
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";
             return;
-        }    
+        }  
         openModal(isExtended, Config);
     });
 
