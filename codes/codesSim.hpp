@@ -60,6 +60,12 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     berData.n = code.get_n();
 
     int points = (simCfg.stopEbNO - simCfg.startEbNO) / simCfg.stepEbNO;
+
+    /* Check the code cyclicity */
+    if(code.is_cyclic()) {
+        cout << "Given code is cyclic -- use Meggitt decoding" << endl;
+    }
+
     for (int i = 0; i <= points; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
         double EbNOdB = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
@@ -108,7 +114,8 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             break;
                         }
                         case BD_DECODING: {
-                            c_hat = code.dec_BD(r);
+                            if(code.is_cyclic()) c_hat = code.dec_Meggitt(r);
+                            else c_hat = code.dec_BD(r);
                             break;
                         }
                         case REC_DECODING: {                        
