@@ -24,9 +24,11 @@ export const UI = {
         RM  : document.getElementById("rmuller-fields"),
         Lin : document.getElementById("linear-fields")
     },
-    GMatBox : document.getElementById("GMatBox"),
-    HMatBox : document.getElementById("HMatBox"),
-    matrix  : document.getElementById("matrix-input"),
+    GMatBox   : document.getElementById("GMatBox"),
+    HMatBox   : document.getElementById("HMatBox"),
+    ImportBox : document.getElementById("ImportBox"),
+    matrixFile: document.getElementById("matrix-file"),
+    matrix    : document.getElementById("matrix-input"),
 
     sharedSection : document.getElementById("shared-fields"),
     /* Keys of 'codeParam' are values from "code-select" */

@@ -125,22 +125,84 @@ function getUniqueKey(isInfoOnly) {
     return `${key_prefix} ${key_infix} ${key_posfix}`;
 }
 
+export function parseMatrixFile(text) {
+    const lines = text
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l.length > 0);
+
+    let name = null;
+    let expectedRows = null;
+    let expectedCols = null;
+
+    const dataRows = [];
+
+    for (const line of lines) {
+        // metadata
+        if (line.startsWith('#')) {
+            const mName = line.match(/^#\s*name:\s*(\S+)/i);
+            const mRows = line.match(/^#\s*rows:\s*(\d+)/i);
+            const mCols = line.match(/^#\s*columns:\s*(\d+)/i);
+
+            if (mName) name = mName[1];
+            if (mRows) expectedRows = Number(mRows[1]);
+            if (mCols) expectedCols = Number(mCols[1]);
+
+            continue;
+        }
+
+        // matrix data line
+        const row = line
+            .split(/\s+/)
+            .filter(x => x.length > 0)
+            .map(Number);
+
+        if (row.length > 0) {
+            dataRows.push(row);
+        }
+    }
+
+    // optional validation
+    if (expectedRows !== null && dataRows.length !== expectedRows) {
+        console.warn(`Row mismatch: expected ${expectedRows}, got ${dataRows.length}`);
+    }
+
+    if (expectedCols !== null) {
+        for (const r of dataRows) {
+            if (r.length !== expectedCols) {
+                console.warn(`Column mismatch detected`);
+                break;
+            }
+        }
+    }
+    const matrixText = dataRows
+        .map(row => row.join(' '))
+        .join('\n'); 
+    Config.code.matrix.type = name;
+    Config.code.matrix.value = getMatrix(matrixText);
+    Config.code.matrix.hash = getHashMatrix(Config.code.matrix); 
+}
+
 export function getMatrix(input) {
-    const cleaned = input
+
+    const normalized = input
         .replace(/\r/g, '')
-        .replace(/[\[\]{}⌈⌉⌊⌋|]/g, '')   // remove ALL formatting symbols
+        // remove matrix decorations
+        .replace(/[⌈⌉⌊⌋]/g, '')
+        .replace(/\|/g, ' ')   // important: turn pipes into spaces
         .trim();
 
-    const rows = cleaned
-        .split(/\n|;/)                   // ONLY real row separation
+    const rows = normalized
+        .split('\n')
         .map(row =>
             row
                 .trim()
-                .split(/[\s,]+/)
-                .filter(x => x.length)
+                .split(/\s+/)
+                .filter(Boolean)
                 .join(',')
         )
-        .filter(row => row.length > 0);
+        .filter(Boolean);
+
     return `{{${rows.join('},{')}}}`;
 }
 

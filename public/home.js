@@ -1,6 +1,9 @@
 import { UI, Type, Config } from './home-config.js'
 import { plotSelectedData } from './home-plot.js'
-import { isDataAvailable, isInfoAvailable, getDataNew, getInfoNew, getMatrix, getHashMatrix, updateCacheData } from './home-data.js'
+import { isDataAvailable, getDataNew, updateCacheData } from './home-data.js'
+import { parseMatrixFile, getMatrix, getHashMatrix } from './home-data.js'
+import { isInfoAvailable, getInfoNew } from './home-data.js'
+
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
@@ -116,7 +119,7 @@ window.addEventListener("load", () => {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);      
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
         } else {
             if (UI.code.value === "Gol") Config.code.paramVal = 0;
             else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
@@ -141,6 +144,24 @@ window.addEventListener("load", () => {
             Config: Config
         });
     });    
+
+    UI.matrixFile.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const text = await file.text();
+        parseMatrixFile(text);
+
+        if (Config.code.matrix.type === "G") {
+            UI.GMatBox.checked = true;
+            UI.HMatBox.checked = false;
+        }
+        else if (Config.code.matrix.type === "H") {
+            UI.HMatBox.checked = true;
+            UI.GMatBox.checked = false;
+        }
+        UI.matrix.value = Config.code.matrix.value;
+    });
 
     UI.runButton.addEventListener("click", async () => {        
         UI.msgOut.textContent = "";
