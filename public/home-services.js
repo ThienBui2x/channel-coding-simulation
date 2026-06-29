@@ -20,6 +20,7 @@ onmessage = async (e) => {
             param: Number(msg.Config.code.paramVal),
             order: Number(msg.Config.code.orderVal),
             matType: String(msg.Config.code.matrix.type),
+            matHash: String(msg.Config.code.matrix.hash),
             matrix: String(msg.Config.code.matrix.value),                    
             simType: Number(msg.Config.code.simType),
             decType : Number(msg.Config.code.decType),
@@ -51,7 +52,7 @@ onmessage = async (e) => {
 
             case "GEN_INFO_EVENT":
                 /* Always run with non-extend mode */
-                Module = await loadWasm(msg.isExtended, msg.Config);  
+                Module = await loadWasm(msg.Config);  
                 wasmRaw = Module.getBERData(simCfg, codeCfg);  
 
                 postMessage ({
@@ -62,7 +63,7 @@ onmessage = async (e) => {
                 break;
 
             case "RUN_EVENT":
-                Module = await loadWasm(msg.isExtended, msg.Config);  
+                Module = await loadWasm(msg.Config);  
                 /* "calledRun" - Internal Emscripten state flag, 
                  * used to avoid double initialization 
                  */
@@ -85,7 +86,7 @@ onmessage = async (e) => {
                 break;  
                 
             case "SCHEDULE_EVENT":
-                const jobId = await scheduleNative (msg.isExtended, msg.Config, simCfg, codeCfg, msg.email);
+                const jobId = await scheduleNative (msg.Config, simCfg, codeCfg);
                 postMessage ({
                     type: "SCHEDULE_EVENT",
                     success: true,
@@ -102,12 +103,12 @@ onmessage = async (e) => {
     }    
 };
 
-async function loadWasm(isExtended, Config) {    
+async function loadWasm(Config) {    
     const urlReqPrefix = `${SERVER}/wasm?`;
 
     let urlReqStr = `${urlReqPrefix}fieldVal=${Config.code.fieldVal}&polyDeg=${1}&polyVec=${"0"}`;
     let fortmatPolyVec = toUnderscore("0");
-    if (isExtended === true) {
+    if (Config.isExtended === true) {
         const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
         fortmatPolyVec = toUnderscore(Config.poly.vec);
         urlReqStr = `${urlReqPrefix}fieldVal=${baseFieldVal}&polyDeg=${Config.poly.deg}&polyVec=${fortmatPolyVec}`;
@@ -166,23 +167,18 @@ async function loadWasm(isExtended, Config) {
     return Module;
 }
 
-async function scheduleNative (isExtended, Config, simCfg, codeCfg, email) {
+async function scheduleNative (Config, simCfg, codeCfg) {
     const urlReqStr = `${SERVER}/native?`;
-    if (isExtended === false) {
-        Config.poly.deg = 1;
-        Config.poly.vec = "0";
-    }
     const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
     const fortmatPolyVec = toUnderscore(Config.poly.vec);
     const req = {
         fieldVal: baseFieldVal,
-        polyDeg: Config.poly.deg,
         polyVec: fortmatPolyVec,
         extFieldVal : Config.code.fieldVal,
         matrixHash : Config.code.matrix.hash,
         simCfg: simCfg,
         codeCfg: codeCfg,
-        email: email
+        email: Config.email
     }
     /* 1st Fetch -> Create Job */
     /* Header indicates JSON fortmat is requested */

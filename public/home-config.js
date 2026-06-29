@@ -51,6 +51,12 @@ export const UI = {
     genButton : document.getElementById("gen-btn"),
     matHash : document.getElementById("hash-output"),
 
+    modal : document.getElementById("openModal"),
+    closeButton : document.getElementById("closeModalBtn"),
+    email : document.getElementById("email-input"),
+    waitButton : document.getElementById("waitBtn"),
+    scheduleButton : document.getElementById("scheduleBtn"),
+
     polyOut : document.getElementById("poly-output"),
     genOut : document.getElementById("gen-output"),
     runOut : document.getElementById("run-output"),
@@ -124,14 +130,11 @@ export const Config = {
         isSim: Type.running["sim"]
     },
     poly: {
-        deg: 2,
-        vec: "(1,1,1)"
+        deg: 1,
+        vec: "0"
     },
-    EbNO: {
-        min :   -2.0,
-        max :   8.0,
-        steps:  10         
-    }
+    isExtended: false,
+    email: "thienbui25072000@gmail.com"
 }
 
 export const dataCache = {};

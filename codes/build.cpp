@@ -24,12 +24,28 @@ int main() {
     /* Extract config */
     string key = req["simKey"];
 
+    // cout << "----BUILD DEBUG MSG----" << endl;
+    // cout << req["simCfg"]["errorBitsGoal"] << endl;
+    // cout << req["simCfg"]["maxTotalBits"] << endl;
+    // cout << req["simCfg"]["startEbNO"] << endl;
+    // cout << req["simCfg"]["stopEbNO"] << endl;
+    // cout << req["simCfg"]["stepEbNO"] << endl;
+    // cout << req["codeCfg"]["type"] << endl;
+    // cout << req["codeCfg"]["param"] << endl;
+    // cout << req["codeCfg"]["matType"] << endl;
+    // cout << req["codeCfg"]["matrix"] << endl;
+    // cout << req["codeCfg"]["simType"] << endl;
+    // cout << req["codeCfg"]["decType"] << endl;
+    // cout << req["codeCfg"]["isSys"] << endl;
+    // cout << req["codeCfg"]["isSim"] << endl;
+    // cout << "----END BUILD DEBUG MSG----" << endl;
+
     SimConfig sim;
     sim.errorBitsGoal = req["simCfg"]["errorBitsGoal"];
     sim.maxTotalBits  = req["simCfg"]["maxTotalBits"];
     sim.startEbNO     = req["simCfg"]["startEbNO"];
-    sim.stopEbNO      = req["simgCfg"]["stopEbNO"];
-    sim.stepEbNO      = req["simgCfg"]["stepEbNO"];
+    sim.stopEbNO      = req["simCfg"]["stopEbNO"];
+    sim.stepEbNO      = req["simCfg"]["stepEbNO"];
     sim.isInfoOnly    = false;
 
     CodeConfig code;

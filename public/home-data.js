@@ -4,6 +4,63 @@ import { getCodeColor } from './home-plot.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
+export function parseToConfig (type) {
+    const fieldVal = parseInt(UI.field.value);
+    const polyDeg = parseInt(UI.polyDeg.value);
+    const polyVec = UI.polyVec.value;
+    Config.isExtended = UI.extFieldBox.checked ;
+    if (Config.isExtended === true) {
+        /* Field now is extended */
+        UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+        Config.code.fieldVal = fieldVal ** polyDeg;   
+        Config.poly.deg = polyDeg;
+        Config.poly.vec = polyVec;              
+    } else {
+        UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+        Config.code.fieldVal = fieldVal;
+    }    
+    Config.code.type = UI.code.value;
+    if (UI.code.value === "Lin") {
+        if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
+        else {
+            if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
+            else {
+                UI.runOut.textContent = "Please choose Matrix Type";
+                return 0;
+            }
+        }
+        Config.code.matrix.value = getMatrix(UI.matrix.value);
+        Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
+    } else {
+        if (UI.code.value === "Gol") Config.code.paramVal = 0;
+        else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+    }
+    if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
+    Config.code.isSys = UI.systematicBox.checked;   
+    
+    switch (type) {
+        case "GEN_INFO_EVENT":
+            Config.sim.isInfoOnly = true;
+            break;
+
+        case "RUN_EVENT":
+            Config.sim.isInfoOnly = false;
+            Config.sim.goalVal = parseInt(UI.goal.value);
+            Config.sim.maxVal = parseInt(UI.max.value);
+            Config.sim.startVal = parseInt(UI.startEbNO.value);
+            Config.sim.stopVal = parseInt(UI.stopEbNO.value);
+            Config.sim.stepVal = parseFloat(UI.stepEbNO.value);
+
+            Config.code.simType = Type.types[UI.type.value];
+            Config.code.decType = Type.decoding[UI.decode.value];
+            Config.code.isSim = Type.running[UI.typeRunning.value];              
+            break;
+
+        default:
+            break;
+    }  
+}
+
 export function isDataAvailable () {
     const key = getUniqueKey(false);
     /* Check the data availablity */ 
@@ -426,20 +483,6 @@ function escapeLatex(str) {
         .replace(/}/g, '\\}')
         .replace(/~/g, '\\textasciitilde ')
         .replace(/\^/g, '\\textasciicircum ');
-}
-
-function getPgfColor(index) {
-    const colors = [
-        'red',
-        'blue',
-        'green',
-        'orange',
-        'purple',
-        'cyan',
-        'magenta'
-    ];
-
-    return colors[index % colors.length];
 }
 
 export function downloadBlob(blob, fileName) {

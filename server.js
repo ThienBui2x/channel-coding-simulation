@@ -136,7 +136,7 @@ nativeWorker.on("completed", async job => {
                 }
             ]
         });  
-        console.log(`EMAIL SENT SUCCESSFULLY → ${info.messageId}`);
+        console.log(`EMAIL SENT SUCCESSFULLY TO → ${rx.email}`);
         console.log(`#########################################################################`); 
     } catch (err) {
         console.error("EMAIL ERROR:", err);
@@ -256,26 +256,6 @@ app.post("/native", async (req, res) => {
     }          
 });
 
-// /* GET here due to access via Email */
-// app.get("/native/:id", async (req, res) => {
-//     const job = await nativeQueue.getJob(req.params.id);
-//     if (!job) {
-//         return res.status(404).json({
-//             message: "Job not found"
-//         });
-//     }
-//     const state = await job.getState();
-//     if (state !== "completed") {
-
-//         return res.json({
-//             state
-//         });
-//     }
-//     console.log(">>> NATIVE JOB KEY AVAILABLE: ", req.params.id);
-//     console.log(`#########################################################################`);    
-//     return res.sendFile(job.returnvalue.resPath);
-// });
-
 // =====================================================
 // 🚀 8. START SERVER
 // =====================================================
@@ -320,7 +300,6 @@ function getNativeRequestData(body) {
     const simKey = getUniqueSimKey (body);
     const rx = {
         fieldVal    : body.fieldVal,
-        polyDeg     : body.polyDeg,
         polyVec     : body.polyVec,
         extFieldVal : body.extFieldVal,
         matrixHash  : body.matrixHash,
@@ -335,7 +314,6 @@ function getNativeRequestData(body) {
 
     console.log(" + BaseFieldVal is: ", rx.fieldVal);
     console.log(" + ExtFieldVal is: ", rx.extFieldVal);
-    console.log(" + PolyDeg is: ", rx.polyDeg);
     console.log(" + PolyVec is: ", rx.polyVec);
     console.log(" + SimgCfg is:");
     console.log("   * ErrorBitsGoal is: ", rx.simCfg.errorBitsGoal);
@@ -347,9 +325,9 @@ function getNativeRequestData(body) {
     console.log("   * CodeType is: ", rx.codeCfg.type);
     console.log("   * Param is: ", rx.codeCfg.param);
     console.log("   * Order is: ", rx.codeCfg.order);
-    console.log("   * MatType is: ", rx.codeCfg.matrix.type);
-    console.log("   * Matrix is: ", rx.codeCfg.matrix.value);
-    console.log("   * MatHash is: ", rx.matrixHash);
+    console.log("   * MatType is: ", rx.codeCfg.matType);
+    console.log("   * MatHash is: ", rx.codeCfg.matHash);
+    console.log("   * Matrix is: ", rx.codeCfg.matrix);
     console.log("   * SimType is: ", rx.codeCfg.simType);
     console.log("   * DecType is: ", rx.codeCfg.decType);
     console.log("   * IsSystematic ? ", rx.codeCfg.isSys);
@@ -531,9 +509,9 @@ function getUniqueSimKey (body) {
     const key_prefix = `${body.codeCfg.type}<F${body.extFieldVal}> (PolyVec ${body.polyVec})`;  
 
     let key_infix = "";
-    if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
-    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
-    else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
+    if (body.codeCfg.type === "Lin") key_infix = `(Hash: ${body.codeCfg.matHash})`;
+    else if (body.codeCfg.type != "Gol") key_infix = `(Param: ${body.codeCfg.param})`;
+    else if (body.codeCfg.type === "RM") key_infix = `(Order: ${body.codeCfg.order} Length: ${body.codeCfg.param})`;
 
     let decType = "";
     if      (body.codeCfg.decType === 0) decType = "ML_dec";

@@ -134,7 +134,6 @@ export function getPlotData(PerrArr) {
 
     /* Construct x-axis */
     const x = [];
-    // const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
 
     for (let i = 0; i < numPoints; i++) {
         x.push(Config.sim.startVal + i * Config.sim.stepVal);
@@ -185,7 +184,7 @@ function getUncodedData() {
     const x = [];
     const y = [];
 
-    const points = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
+    const points = (Config.sim.stopVal - Config.sim.startVal) / Config.sim.stepVal;
 
     for (let i = 0; i <= points; i++) {
         const ebnoDb = Config.sim.startVal + i * Config.sim.stepVal;
