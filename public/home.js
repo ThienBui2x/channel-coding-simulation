@@ -45,6 +45,9 @@ mySimRequest.onmessage = (e) => {
                 UI.runOut.textContent = "Scheduled ✔";
                 UI.runButton.disabled = false;             
                 break;
+            case "LOG_EVENT":
+                UI.errOut.textContent += msg.text + "\n";
+                break;
         }
     } 
 };

@@ -100,7 +100,7 @@ onmessage = async (e) => {
             success: false,
             errorMsg: err.message
         });
-    }    
+    }     
 };
 
 async function loadWasm(Config) {    
@@ -155,13 +155,27 @@ async function loadWasm(Config) {
     const ModuleFactory = new Function(jsCode + "; return createModule;")();
 
     /* Instantiate with custom wasm path */
-    /* "locateFile" - Emscripten runtime hook, used to hook the wanted .wasm */
+    /* "locateFile" | "print" | "printErr" - Emscripten runtime hook, used to hook the wanted .wasm */
     const Module = await ModuleFactory({
         locateFile: (path) => {
             if (path.endsWith(".wasm")) {
                 return base + path;
             }
             return path;
+        },
+        print: (text) => {      // redirect "cout" in C++
+            postMessage({
+                type: "LOG_EVENT",
+                success: true,
+                text
+            });
+        },
+        printErr: (text) => {   // redirect "cerr" in C++
+            postMessage({
+                type: "LOG_EVENT",
+                sucess: true,
+                text
+            });
         }
     });
     return Module;

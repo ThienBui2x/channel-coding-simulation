@@ -4,39 +4,31 @@ body {
 
 .container {
     display: flex;
-    align-items: center;
-    max-width: auto; 
+    align-items: stretch;
     flex-direction: column;
     font-family: "Inter", system-ui, sans-serif;
-    margin-left: 20px; 
-    padding: 0x;
-    gap: 20px;
+    gap: 25px;
 }
 
 /* -------------------------------------------------------------------- */
 .main-section {
     display: flex;  
+    width: 100%;
 }
 
 .log-section {
     display: flex; 
-    max-width: 1600px; 
-    padding: 16px; 
+    width: 100%;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fafafa;        
 }
 
 /* -------------------------------------------------------------------- */
-.input-section {
-    display: flex;  
-    flex-direction: column;
-    gap: 16px;
-    padding: 16px; 
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fafafa;
-}
+.input-section,
 .plot-section {   
-    min-height: 300px;
-    padding: 16px; 
+    flex: 1;     /* equally splitted */
+    padding: 20px; 
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     background: #fafafa;
@@ -184,7 +176,7 @@ body {
 
 #graph {
     display: flex;
-    width: 800px;
+    /* width: 800px; */
     height: 500px;
 
     border-radius: 10px;

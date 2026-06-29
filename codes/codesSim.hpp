@@ -63,7 +63,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
 
     /* Check the code cyclicity */
     if(code.is_cyclic()) {
-        cout << "Given code is cyclic -- use Meggitt decoding" << endl;
+        cout << "INFO: Given code is cyclic -- use Meggitt decoding" << endl;
     }
 
     for (int i = 0; i <= points; i++)  {
@@ -159,7 +159,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             break;
                     }  
 #else
-                    cerr << "Requested decoding is not supported for Field " << FIELD_ID << endl;
+                    cerr << "ERROR: Requested decoding is not supported for Field " << FIELD_ID << endl;
                     return berData; 
 #endif                                        
                 }
@@ -207,7 +207,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         } 
         berData =  getSimData (code, simCfg, codeCfg);       
 #else
-        cerr << "Golay code is supported for binary or tenary fields.\n";
+        cerr << "ERROR: Golay code is supported for binary or tenary fields.\n";
 #endif        
     }
     else if (codeCfg.type == "RM") {
@@ -216,7 +216,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         /* RMCode does not have "get_equivalent_code_in_standard_form" method */
         berData = getSimData (code, simCfg, codeCfg);
 #else
-        cerr << "Reed-Muller code is only supported for binary field.\n";
+        cerr << "ERROR: Reed-Muller code is only supported for binary field.\n";
 #endif         
     } 
     else {
@@ -231,7 +231,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
 
 /* get-irreducible-polynomial-coefficients */
 inline std::string get_irr_poly_coe(size_t m) {
-    cout << "Finite Field is " << FIELD_ID << endl;
+    cout << "INFO: Finite Field is " << FIELD_ID << endl;
 
     auto P = find_irreducible<F>(m);
 
