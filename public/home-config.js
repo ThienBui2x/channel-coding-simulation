@@ -2,6 +2,26 @@
 export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
 
 export const UI = {
+    beforeLog : document.getElementById("before-log"), 
+    logButton : document.getElementById("log-btn"), 
+    regButton : document.getElementById("reg-btn"), 
+
+    afterLog : document.getElementById("after-log"), 
+    userOut : document.getElementById("user-output"), 
+    outButton : document.getElementById("out-btn"), 
+
+    logWindow : document.getElementById("open-log"),
+    logUser : document.getElementById("log-user"),
+    logPass : document.getElementById("log-pass"), 
+    okLogButton : document.getElementById("ok-log-btn"), 
+    exitlLogButton : document.getElementById("exit-log-btn"),  
+   
+    regWindow : document.getElementById("open-reg"),
+    regUser : document.getElementById("reg-user"),
+    regPass : document.getElementById("reg-pass"),    
+    okRegButton : document.getElementById("ok-reg-btn"), 
+    exitRegButton : document.getElementById("exit-reg-btn"),  
+
     field : document.getElementById("field-select"),
     extFieldBox: document.getElementById("enExtField"),
     polyDeg : document.getElementById("polyDeg-select"),
@@ -51,11 +71,11 @@ export const UI = {
     genButton : document.getElementById("gen-btn"),
     matHash : document.getElementById("hash-output"),
 
-    modal : document.getElementById("openModal"),
+    simWindow : document.getElementById("open-sim"),
     closeButton : document.getElementById("closeModalBtn"),
     email : document.getElementById("email-input"),
-    waitButton : document.getElementById("waitBtn"),
-    scheduleButton : document.getElementById("scheduleBtn"),
+    waitButton : document.getElementById("wait-btn"),
+    scheduleButton : document.getElementById("schedule-btn"),
 
     polyOut : document.getElementById("poly-output"),
     genOut : document.getElementById("gen-output"),
@@ -106,6 +126,7 @@ export const Type = {
 }
 
 export const Config = {
+    isGrantAccess : false,
     sim: {
         goalVal: 10,
         maxVal: 1e6,

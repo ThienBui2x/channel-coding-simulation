@@ -1,4 +1,5 @@
 import { UI, Type, Config } from './home-config.js'
+import { login, register } from './home-auth.js'
 import { plotSelectedData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, getMatrix, getHashMatrix } from './home-data.js'
 import { isDataAvailable, getDataNew, updateCacheData } from './home-data.js'
@@ -61,7 +62,35 @@ mySimRequest.onerror = (e) => {
 };
 
 /* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
-window.addEventListener("load", () => { 
+window.addEventListener("load", () => {
+    UI.logButton.addEventListener("click", async () => {
+        UI.logPass.value = "";
+        UI.logWindow.classList.remove("hidden");
+        UI.okLogButton.onclick = () => {
+            UI.logWindow.classList.add("hidden");
+            login();
+        };
+        UI.exitlLogButton.onclick = () => {
+            UI.logWindow.classList.add("hidden");
+        };
+    });
+    UI.regButton.addEventListener("click", async () => {
+        UI.regPass.value = "";
+        UI.regWindow.classList.remove("hidden");
+        UI.okRegButton.onclick = () => {
+            UI.regWindow.classList.add("hidden");
+            register();
+        };
+        UI.exitRegButton.onclick = () => {
+            UI.regWindow.classList.add("hidden");
+        };
+    });  
+    UI.outButton.addEventListener("click", async () => {  
+        Config.isGrantAccess = false;
+        UI.beforeLog.style.display = "flex";
+        UI.afterLog.style.display = "none"; 
+    });     
+
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
 
@@ -195,8 +224,16 @@ window.addEventListener("load", () => {
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";
             return;
-        }  
-        openModalWindow();
+        } 
+        
+        if (Config.isGrantAccess) {
+            openSim();
+        } else {
+            mySimRequest.postMessage({
+                type: "RUN_EVENT",
+                Config: Config
+            });            
+        }
     });
 
     UI.exportButton.addEventListener("click", async () => {
@@ -228,11 +265,11 @@ window.addEventListener("load", () => {
     });
 });
 
-function openModalWindow() {
-    UI.modal.classList.remove("hidden");
+function openSim() {
+    UI.simWindow.classList.remove("hidden");
 
     UI.waitButton.onclick = () => {
-        UI.modal.classList.add("hidden");
+        UI.simWindow.classList.add("hidden");
 
         mySimRequest.postMessage({
             type: "RUN_EVENT",
@@ -241,7 +278,7 @@ function openModalWindow() {
     };
     UI.scheduleButton.onclick = () => {
         Config.email = UI.email.value;
-        UI.modal.classList.add("hidden");
+        UI.simWindow.classList.add("hidden");
 
         mySimRequest.postMessage({
             type: "SCHEDULE_EVENT",
@@ -251,6 +288,6 @@ function openModalWindow() {
     UI.closeButton.onclick = () => {
         UI.runButton.disabled = false;
         UI.runOut.textContent = "Ready";        
-        UI.modal.classList.add("hidden");
+        UI.simWindow.classList.add("hidden");
     };
 }

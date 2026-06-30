@@ -4,7 +4,14 @@
     <meta charset="utf-8">
     <title>CECCO Web Simulation</title>
 </head>
-<body>
+    <div id="before-log" class="form-group" style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="log-btn" class="form-button">Login</button>
+        <button id="reg-btn" class="form-button">Register</button>
+    </div>
+    <div id="after-log" class="form-group" style="display:none; justify-content:flex-end; gap:10px;">
+        <p id="user-output" style="color: #16b911"></p>
+        <button id="out-btn" class="form-button">Logout</button>
+    </div>
     <h1 style="text-align: center;">CECCO Web Simulation</h1>
 
     <div class="container">
@@ -240,7 +247,33 @@
         </div>
     </div>
     <!-------------------------------------------------------------------------->
-    <div id="openModal" class="modal hidden">
+    <div id="open-log" class="modal hidden">
+        <div class="modal-content">
+            <h3>Login</h3>
+            <input id="log-user" placeholder="username">
+            <input id="log-pass" type="password" placeholder="password">
+               
+            <div class="modal-actions">
+                <button id="ok-log-btn">Login</button>
+                <button id="exit-log-btn">Cancel</button>
+            </div>         
+        </div>
+    </div>
+    <!-------------------------------------------------------------------------->
+    <div id="open-reg" class="modal hidden">
+        <div class="modal-content">
+            <h3>Register</h3>
+            <input id="reg-user" placeholder="username">
+            <input id="reg-pass" type="password" placeholder="password">
+               
+            <div class="modal-actions">
+                <button id="ok-reg-btn">Register</button>
+                <button id="exit-reg-btn">Cancel</button>
+            </div>         
+        </div>
+    </div>    
+    <!-------------------------------------------------------------------------->
+    <div id="open-sim" class="modal hidden">
         <div class="modal-content">
 
             <h3>Choose Execution Mode</h3>
@@ -255,8 +288,8 @@
             />
 
             <div class="modal-actions">
-            <button id="waitBtn">Yes, wait for the simulation</button>
-            <button id="scheduleBtn">No, schedule the simulation</button>
+                <button id="wait-btn">Yes, wait for the simulation</button>
+                <button id="schedule-btn">No, schedule the simulation</button>
             </div>
 
             <button id="closeModalBtn">Cancel</button>
@@ -267,6 +300,7 @@
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
+    <script type="module" src="home-auth.js"></script> 
     <script type="module" src="home-scripts.js"></script>
     <link rel="stylesheet" href="styles.css">
 </body>

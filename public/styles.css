@@ -151,16 +151,15 @@ body {
   justify-content: center;
   align-items: center;
 }
+.hidden {
+  display: none;
+}
 
 .modal-content {
   background: white;
   padding: 20px;
   border-radius: 8px;
   min-width: 300px;
-}
-
-.hidden {
-  display: none;
 }
 
 .modal-actions {

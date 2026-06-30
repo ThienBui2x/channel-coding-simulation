@@ -3,6 +3,9 @@
 // 👉 DO NOT MODIFY (standard Node.js + Express setup)
 // =====================================================
 const express = require("express");
+const session = require("express-session");
+const bcrypt = require("bcrypt");
+const db = require("./server-db");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -69,7 +72,101 @@ app.use((req, res, next) => {
 // =====================================================
 // 🌐 4. CORS MIDDLEWARE FOR JSON FORMAT PARSING
 // =====================================================
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+
+app.use(
+  session({
+    secret: "your_secret_key",
+    resave: false,
+    saveUninitialized: false,
+  })
+);
+
+// =====================================================
+// 🌐 4. MongoDB or PostgreSQL
+// =====================================================
+const users = [];
+
+// =====================================================
+// 🌐 4. Client-Server Authentication
+// =====================================================
+app.post("/api/register", async (req, res) => {
+    const { username, password } = req.body; 
+    if (!username || !password) {
+        return res.status(400).json({ error: "Missing username or password" });
+    }
+    try {
+        const hash = await bcrypt.hash(password, 10);
+
+        const stmt = db.prepare(
+            "INSERT INTO users (username, password) VALUES (?, ?)"
+        );
+
+        const result = stmt.run(username, hash);
+
+        res.json({
+            success: true,
+            userId: result.lastInsertRowid
+        });
+    } catch (err) {
+        if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
+            return res.status(400).json({
+                error: "User already exists"
+            });
+        }
+
+        console.error(err);
+        return res.status(500).json({
+            error: "Database error"
+        });
+    }
+});
+app.post("/api/login", async (req, res) => {
+    const { username, password } = req.body;
+    if (!username || !password) {
+        return res.status(400).json({ error: "Missing username or password" });
+    }    
+    try {
+        const stmt = db.prepare(
+            "SELECT * FROM users WHERE username = ?"
+        );
+
+        const user = stmt.get(username);
+
+        if (!user) {
+            return res.status(400).json({
+                error: "Invalid user"
+            });
+        }
+
+        const ok = await bcrypt.compare(password, user.password);
+
+        if (!ok) {
+            return res.status(400).json({
+                error: "Wrong password"
+            });
+        }
+
+        req.session.user = {
+            id: user.id,
+            username: user.username,
+            isGrantAccess: true, 
+        };
+
+        return res.json({
+            success: true,
+            isGrantAccess: true, 
+        });
+
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({
+            error: "Database/Auth processing error"
+        });
+    }
+});
+
 
 // =====================================================
 // ⚙️ 4. WORKER LOGIC
@@ -587,10 +684,9 @@ function getPlotData(PerrArr) {
 
     /* Construct x-axis */
     const x = [];
-    const step = (EbNO.max - EbNO.min) / EbNO.steps;
 
     for (let i = 0; i < numPoints; i++) {
-        x.push(EbNO.min + i * step);
+        x.push(EbNO.min + i * EbNO.steps);
     }
 
     return { x, y };
