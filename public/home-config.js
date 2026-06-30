@@ -155,7 +155,7 @@ export const Config = {
         vec: "0"
     },
     isExtended: false,
-    email: "thienbui25072000@gmail.com"
+    email: ""
 }
 
 export const dataCache = {};

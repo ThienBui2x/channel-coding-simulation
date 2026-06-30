@@ -92,42 +92,30 @@ export function getDataNew (res) {
     }
     let dataNew = {
         bitErr: {
-            name: "Bit-Err",
-            value: 0.0,
-            color: "",
+            name: `Bit-Error ${newName}`,
+            value: res.bitErr,
+            color: getCodeColor(colorIndex++),
             lineType: "solid"
         },
         wordErr: {
-            name: "Word-Err",
-            value: 0.0,
-            color: "",
+            name: `Word-Error ${newName}`,
+            value: res.wordErr,
+            color: getCodeColor(colorIndex++),
             lineType: "dash"
         },
-        codeLen: 0,
-        codeDim: 0,
-        simType: UI.type.value,
+        EbNO: {
+            start: Config.sim.startVal,
+            steps: Config.sim.stepVal
+        },
+        codeLen: res.codeLen,
+        codeDim: res.codeDim,
         decType: UI.decode.value,
-        infoKey: ""
+        infoKey: getUniqueKey(true)
     };
-
-    dataNew.bitErr.name = `Bit-Error ${newName}`;
-    dataNew.bitErr.value = res.bitErr;
     /* Bhattacharyya Bound as wordErr in VI Decoding (calc) */
     if (Config.code.decType === Type.decoding.VI_dec && Boolean(Config.code.isSim) === false) {     
         dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
     }
-    else dataNew.wordErr.name = `Word-Error ${newName}`;
-    dataNew.wordErr.value = res.wordErr;
-    dataNew.codeLen = res.codeLen;
-    dataNew.codeDim = res.codeDim;
-
-    /* Assign color for each dataset */
-    dataNew.bitErr.color = getCodeColor(colorIndex++);
-    dataNew.wordErr.color = getCodeColor(colorIndex++);
-
-    /* Store info Key for further usage */
-    dataNew.infoKey = getUniqueKey(true);
-
     /* Store in dataCache */ 
     dataCache[key] = structuredClone(dataNew);
 
@@ -166,7 +154,7 @@ function getUniqueKey(isInfoOnly) {
 
     /* Running code information only */
     if (isInfoOnly === true) {
-        key_posfix = `${isSys}`
+        key_posfix = `${isSys}`;
         return `${key_prefix} ${key_infix} ${key_posfix}`;
     }
 
@@ -319,10 +307,16 @@ function getSelectedCacheData (dataCacheKeys) {
 
                 if (p_err.value == null) return 0;
 
-                const {x, y} = getPlotData(p_err.value);
+                const {x, y} = getPlotData(dataCache[key], p_err.value);
                 datasets.push({ name: p_err.name, 
                                 style: p_err.lineType, 
-                                color: p_err.color, 
+                                color: p_err.color,
+                                start : dataCache[key].EbNO.start,
+                                steps : dataCache[key].EbNO.steps,
+                                decType : dataCache[key].decType,
+                                codeLen : dataCache[key].codeLen,
+                                codeDim : dataCache[key].codeDim,
+                                infoKey : dataCache[key].infoKey, 
                                 x, y });
             }
         });        
@@ -359,9 +353,6 @@ export function exportCacheDataToPGF() {
     const dataCacheSelect = UI.cacheData;
     const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     const datasets = getSelectedCacheData(dataCacheKeys);
-    const plotHandle = buildPgfPlot(datasets);  
-    const layoutHandle = buildPgfLayout();
-
     return {
         graph: buildPgfPlot(datasets),
         layout: buildPgfLayout()
@@ -397,6 +388,12 @@ function buildPgfPlot(datasets) {
          .join(',\n');
 
         return `
+% minEbNO: ${ds.start} 
+% stepEbNO: ${ds.steps} 
+% decType: ${ds.decType} 
+% codeLen: ${ds.codeLen}  
+% codeDim: ${ds.codeDim}         
+% infoKey: ${ds.infoKey}
 \\addplot[
 ${options}
 ]

@@ -89,7 +89,7 @@ function addToTraces(dataBase) {
 
         if (p_err.value == null) continue;
 
-        const {x, y} = getPlotData(p_err.value);
+        const {x, y} = getPlotData(dataBase, p_err.value);
         const trace = addPlotData(x, y, p_err.name, p_err.color, p_err.lineType);
         traces.push(trace);
 
@@ -121,8 +121,8 @@ function clearCurrTraces() {
     }
 }
 
-export function getPlotData(PerrArr) {
-    const y = [];
+export function getPlotData(db, PerrArr) {
+    const y = []; 
     
     /* Extract valid y values */
     for (const perr of PerrArr) {
@@ -136,7 +136,7 @@ export function getPlotData(PerrArr) {
     const x = [];
 
     for (let i = 0; i < numPoints; i++) {
-        x.push(Config.sim.startVal + i * Config.sim.stepVal);
+        x.push(db.EbNO.start + i * db.EbNO.steps);
     }
 
     return { x, y };
