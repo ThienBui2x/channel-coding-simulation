@@ -3,6 +3,9 @@
 # Express and its dependencies
 node_modules/
 
+# User Database
+*.db
+
 # .wasm and its loader.js files
 output/
 
