@@ -24,11 +24,9 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-const EbNO = {
-    min :   -2.0,
-    max :   8.0,
-    steps:  10         
-};
+const { EbNO } = require("./server-configs");
+const { getUniqueSimKey } = require("./server-utils");
+const { exportToPGF } = require("./server-export");
 
 // =====================================================
 // 🚀 2. APP INITIALIZATION
@@ -214,7 +212,7 @@ nativeWorker.on("completed", async job => {
         const resPath = job.returnvalue.resPath;
         const resJSON = JSON.parse(fs.readFileSync(resPath, "utf8"));
         const texContent = exportToPGF(rx, resJSON[rx.simKey]);
-        const texPath = path.join(path.dirname(resPath), `result_${rx.simKey}.tex`);
+        const texPath = path.join(path.dirname(resPath), `${rx.simKey}.tex`);
         fs.writeFileSync(texPath, texContent, "utf8");
         const info = await transporter.sendMail ({
             from: MAIL_USER,
@@ -394,7 +392,7 @@ function getNativeRequestData(body) {
         throw new Error("Invalid request body");
     }
 
-    const simKey = getUniqueSimKey (body);
+    const simKey = getUniqueSimKey (body, false);
     const rx = {
         fieldVal    : body.fieldVal,
         polyVec     : body.polyVec,
@@ -599,150 +597,4 @@ function toMakeDefines(cfg) {
             return `-D${macroKey}=${value}`;
         })
         .join(" ");
-}
-
-function getUniqueSimKey (body) {
-    /* Construct unique key for each run */
-    const key_prefix = `${body.codeCfg.type}<F${body.extFieldVal}> (PolyVec ${body.polyVec})`;  
-
-    let key_infix = "";
-    if (body.codeCfg.type === "Lin") key_infix = `(Hash: ${body.codeCfg.matHash})`;
-    else if (body.codeCfg.type != "Gol") key_infix = `(Param: ${body.codeCfg.param})`;
-    else if (body.codeCfg.type === "RM") key_infix = `(Order: ${body.codeCfg.order} Length: ${body.codeCfg.param})`;
-
-    let decType = "";
-    if      (body.codeCfg.decType === 0) decType = "ML_dec";
-    else if (body.codeCfg.decType === 1) decType = "BD_dec";
-    else if (body.codeCfg.decType === 2) decType = "BCJR_dec";
-    else if (body.codeCfg.decType === 3) decType = "RM_dec";
-    else if (body.codeCfg.decType === 4) decType = "BP_dec";
-    let simType = "hard";
-    if (body.codeCfg.simType === 1) simType = "soft";
-    let runType = "sim";
-    if (body.codeCfg.isSim === false) runType = "calc";
-    let isSys = "";
-    if (body.codeCfg.isSys === true) isSys = "(sys) ";
-
-    let key_posfix = ``;
-    if (runType === "sim") {
-        key_posfix = `(${decType}) (${simType}) ${isSys}` +
-                     `( Goal ${body.simCfg.errorBitsGoal}-Bit-errors Max:${body.simCfg.maxTotalBits} ` +
-                     `(${body.simCfg.startEbNO}dB->${body.simCfg.stopEbNO}dB-Step:${body.simCfg.stepEbNO}) )`;
-    } else {
-        key_posfix = `(${decType}) (${runType})`;
-    }
-
-    return`${key_prefix} ${key_infix} ${key_posfix}`;
-}
-
-function exportToPGF (rx, res) {
-    let decType = "";
-    if      (rx.codeCfg.decType === 0) decType = "ML_dec";
-    else if (rx.codeCfg.decType === 1) decType = "BD_dec";
-    let runType = "sim";
-    if (rx.codeCfg.isSim === false) runType = "calc";    
-    const newName = `${rx.codeCfg.type} [F${rx.extFieldVal}; ${res.codeLen}, ${res.codeDim}] ${decType} (${runType})`;
-    
-    let dataNew = {
-        bitErr: {
-            name: `Bit-Error ${newName}`,
-            value: 0.0
-        },
-        wordErr: {
-            name: `Word-Error ${newName}`,
-            value: 0.0
-        }
-    };
-    /* Bhattacharyya Bound as wordErr in Binary field - ML Decoding */
-    if (rx.codeCfg.fieldVal === 2 && rx.codeCfg.decType === 0 && Boolean(rx.codeCfg.isSim) === false) {     
-        dataNew.wordErr.name = `Bhattacharyya Bound of ${rx.codeCfg.type} [F${rx.codeCfg.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
-    }
-    dataNew.bitErr.value = res.bitErr;
-    dataNew.wordErr.value = res.wordErr;   
-
-    const datasets = [];
-    const errors = ["bitErr", "wordErr"];
-    for (const errKey of errors) {
-        const p_err = dataNew[errKey];
-        if (p_err.value == null) return 0;
-        const {x, y} = getPlotData(p_err.value);
-        datasets.push({ name: p_err.name, x, y });
-    }
-    return buildPgfTex(datasets);
- }
-
-function getPlotData(PerrArr) {
-    const y = [];
-    
-    /* Extract valid y values */
-    for (const perr of PerrArr) {
-        if (perr === 0) break;
-        y.push(perr);
-    }
-
-    const numPoints = y.length;
-
-    /* Construct x-axis */
-    const x = [];
-
-    for (let i = 0; i < numPoints; i++) {
-        x.push(EbNO.min + i * EbNO.steps);
-    }
-
-    return { x, y };
-}
-
-function buildPgfTex(datasets) {
-
-    const plots = datasets.map(ds => {
-
-        const coordinates = ds.x
-            .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
-            .join('\n');
-
-        return `
-\\addplot[
-    thick
-]
-coordinates {
-${coordinates}
-};
-
-\\addlegendentry{${escapeLatex(ds.name)}}
-`;
-    }).join('\n');
-
-    return `
-\\pgfplotsset{compat=1.18}
-
-\\begin{tikzpicture}
-
-\\begin{axis}[
-    xlabel={$x$},
-    ylabel={$y$},
-    ymode=log,
-    grid=major,
-    legend pos=north west
-]
-
-${plots}
-
-\\end{axis}
-
-\\end{tikzpicture}
-`;
-}
-
-function escapeLatex(str) {
-    return str
-        .replace(/\\/g, '\\textbackslash ')
-        .replace(/&/g, '\\&')
-        .replace(/%/g, '\\%')
-        .replace(/\$/g, '\\$')
-        .replace(/#/g, '\\#')
-        .replace(/_/g, '\\_')
-        .replace(/{/g, '\\{')
-        .replace(/}/g, '\\}')
-        .replace(/~/g, '\\textasciitilde ')
-        .replace(/\^/g, '\\textasciicircum ');
 }
