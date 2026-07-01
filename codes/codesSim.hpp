@@ -98,7 +98,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
 
             while (errorBits < simCfg.errorBitsGoal) {
                 if (totalBits >= simCfg.maxTotalBits) {
-                    cout << "WARNINGs: Max bits simulation is reached " << MAX_BITS;
+                    cout << "WARNINGs: Max bits simulation is reached " << simCfg.maxTotalBits;
                     cout << " with EBNOdB = " << EbNOdB << endl;
                     break;
                 }
