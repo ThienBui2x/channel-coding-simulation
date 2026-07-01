@@ -1,6 +1,9 @@
-import { UI, Type, Config } from './home-config.js'
+import { UI, Type, Config, dataCache } from './home-config.js'
+import { login, register } from './home-auth.js'
 import { plotSelectedData } from './home-plot.js'
-import { isDataAvailable, isInfoAvailable, getDataNew, getInfoNew, getMatrix, getHashMatrix, updateCacheData } from './home-data.js'
+import { parseToConfig, parseMatrixFile, getMatrix, getHashMatrix } from './home-data.js'
+import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
+import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
@@ -43,6 +46,9 @@ mySimRequest.onmessage = (e) => {
                 UI.runOut.textContent = "Scheduled ✔";
                 UI.runButton.disabled = false;             
                 break;
+            case "LOG_EVENT":
+                UI.errOut.textContent += msg.text + "\n";
+                break;
         }
     } 
 };
@@ -56,7 +62,35 @@ mySimRequest.onerror = (e) => {
 };
 
 /* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
-window.addEventListener("load", () => { 
+window.addEventListener("load", () => {
+    UI.logButton.addEventListener("click", async () => {
+        UI.logPass.value = "";
+        UI.logWindow.classList.remove("hidden");
+        UI.okLogButton.onclick = () => {
+            UI.logWindow.classList.add("hidden");
+            login();
+        };
+        UI.exitlLogButton.onclick = () => {
+            UI.logWindow.classList.add("hidden");
+        };
+    });
+    UI.regButton.addEventListener("click", async () => {
+        UI.regPass.value = "";
+        UI.regWindow.classList.remove("hidden");
+        UI.okRegButton.onclick = () => {
+            UI.regWindow.classList.add("hidden");
+            register();
+        };
+        UI.exitRegButton.onclick = () => {
+            UI.regWindow.classList.add("hidden");
+        };
+    });  
+    UI.outButton.addEventListener("click", async () => {  
+        Config.isGrantAccess = false;
+        UI.beforeLog.style.display = "flex";
+        UI.afterLog.style.display = "none"; 
+    });     
+
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
 
@@ -85,44 +119,20 @@ window.addEventListener("load", () => {
     UI.genButton.addEventListener("click", async () => {  
         UI.genOut.textContent = "";
 
+        /* Assertion input parameters */
+        if (UI.code.value === "") {
+            UI.genOut.textContent = "Please Select Code!";
+            return;
+        }
+        if (!isPrime(parseInt(UI.field.value))) {
+            UI.genOut.textContent = "Please Select Prime Field Number!";
+            return;
+        }
+
         /* Avoid multiple Runs */
         UI.genButton.disabled = true;
 
-        const fieldVal = parseInt(UI.field.value);
-        const polyDeg = parseInt(UI.polyDeg.value);
-        const polyVec = UI.polyVec.value;
-        const isExtended = UI.extFieldBox.checked ;
-        if (isExtended === true) {
-            /* Field now is extended */
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
-            Config.code.fieldVal = fieldVal ** polyDeg;    
-        } else {
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
-            Config.code.fieldVal = fieldVal;
-        }
-        Config.poly.deg = polyDeg;
-        Config.poly.vec = polyVec;  
-
-        Config.sim.isInfoOnly = true;
-
-        Config.code.type = UI.code.value;
-        if (UI.code.value === "Lin") {
-            if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
-            else {
-                if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
-                else {
-                    UI.runOut.textContent = "Please choose Matrix Type";
-                    return;
-                }
-            }
-            Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);      
-        } else {
-            if (UI.code.value === "Gol") Config.code.paramVal = 0;
-            else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
-        }
-        if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
-        Config.code.isSys = UI.systematicBox.checked;
+        if(parseToConfig("GEN_INFO_EVENT") === 0) return;
 
         const infoCache = isInfoAvailable("default");
         if (infoCache) {
@@ -137,10 +147,41 @@ window.addEventListener("load", () => {
 
         mySimRequest.postMessage({
             type: "GEN_INFO_EVENT",
-            isExtended: isExtended,
             Config: Config
         });
     });    
+
+    UI.matrixFile.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const text = await file.text();
+        parseMatrixFile(text);
+
+        if (Config.code.matrix.type === "G") {
+            UI.GMatBox.checked = true;
+            UI.HMatBox.checked = false;
+        }
+        else if (Config.code.matrix.type === "H") {
+            UI.HMatBox.checked = true;
+            UI.GMatBox.checked = false;
+        }
+        UI.matrix.value = Config.code.matrix.value;
+    });
+
+    UI.texFile.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const key = file.name.replace(/\.tex$/i, "");
+        if (dataCache[key]) {
+            console.log("Using webpage cached data with key: ", key);
+            return;
+        }
+        const text = await file.text();        
+        const dataNew = parseTexFile(text, key); 
+        plotSelectedData(dataNew, updateCacheData());
+    });
 
     UI.runButton.addEventListener("click", async () => {        
         UI.msgOut.textContent = "";
@@ -176,49 +217,7 @@ window.addEventListener("load", () => {
         /* Avoid multiple Runs */
         UI.runButton.disabled = true;
 
-        const fieldVal = parseInt(UI.field.value);
-        const polyDeg = parseInt(UI.polyDeg.value);
-        const polyVec = UI.polyVec.value;
-        const isExtended = UI.extFieldBox.checked ;
-        if (isExtended === true) {
-            /* Field now is extended */
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
-            Config.code.fieldVal = fieldVal ** polyDeg;    
-        } else {
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
-            Config.code.fieldVal = fieldVal;
-        }
-        Config.poly.deg = polyDeg;
-        Config.poly.vec = polyVec;        
-
-        Config.sim.goalVal = parseInt(UI.goal.value);
-        Config.sim.maxVal = parseInt(UI.max.value);
-        Config.sim.startVal = parseInt(UI.startEbNO.value);
-        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
-        Config.sim.isInfoOnly = false;
-
-        Config.code.type = UI.code.value;
-        if (UI.code.value === "Lin") {
-            if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
-            else {
-                if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
-                else {
-                    UI.runOut.textContent = "Please choose Matrix Type";
-                    return;
-                }
-            }
-            Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);  
-        } else {
-            if (UI.code.value === "Gol") Config.code.paramVal = 0;
-            else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
-        }
-        if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);
-        Config.code.isSys = UI.systematicBox.checked;
-
-        Config.code.simType = Type.types[UI.type.value];
-        Config.code.decType = Type.decoding[UI.decode.value];
-        Config.code.isSim = Type.running[UI.typeRunning.value];
+        if(parseToConfig("RUN_EVENT") === 0) return;
 
         UI.runOut.textContent = "Plotting ...";
       
@@ -239,8 +238,16 @@ window.addEventListener("load", () => {
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";
             return;
-        }  
-        openModal(isExtended, Config);
+        } 
+        
+        if (Config.isGrantAccess) {
+            openSim();
+        } else {
+            mySimRequest.postMessage({
+                type: "RUN_EVENT",
+                Config: Config
+            });            
+        }
     });
 
     UI.exportButton.addEventListener("click", async () => {
@@ -272,39 +279,29 @@ window.addEventListener("load", () => {
     });
 });
 
-function openModal(isExtended, Config) {
-    const modal = document.getElementById("runModal");
-    const emailInput = document.getElementById("emailInput");
+function openSim() {
+    UI.simWindow.classList.remove("hidden");
 
-    modal.classList.remove("hidden");
-
-    document.getElementById("waitBtn").onclick = () => {
-        modal.classList.add("hidden");
+    UI.waitButton.onclick = () => {
+        UI.simWindow.classList.add("hidden");
 
         mySimRequest.postMessage({
             type: "RUN_EVENT",
-            isExtended: isExtended,
             Config: Config
         });
     };
-
-    document.getElementById("scheduleBtn").onclick = () => {
-        const email = emailInput.value;
-
-        modal.classList.add("hidden");
+    UI.scheduleButton.onclick = () => {
+        Config.email = UI.email.value;
+        UI.simWindow.classList.add("hidden");
 
         mySimRequest.postMessage({
             type: "SCHEDULE_EVENT",
-            isExtended: isExtended,
             Config: Config,
-            email: email
         });
     };
-
-    document.getElementById("closeModalBtn").onclick = () => {
+    UI.closeButton.onclick = () => {
         UI.runButton.disabled = false;
         UI.runOut.textContent = "Ready";        
-
-        modal.classList.add("hidden");
+        UI.simWindow.classList.add("hidden");
     };
 }

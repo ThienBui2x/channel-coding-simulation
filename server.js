@@ -3,6 +3,9 @@
 // 👉 DO NOT MODIFY (standard Node.js + Express setup)
 // =====================================================
 const express = require("express");
+const session = require("express-session");
+const bcrypt = require("bcrypt");
+const db = require("./server-db");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -21,11 +24,9 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-const EbNO = {
-    min :   -2.0,
-    max :   8.0,
-    steps:  10         
-};
+const { EbNO } = require("./server-configs");
+const { getUniqueSimKey } = require("./server-utils");
+const { exportToPGF } = require("./server-export");
 
 // =====================================================
 // 🚀 2. APP INITIALIZATION
@@ -69,7 +70,101 @@ app.use((req, res, next) => {
 // =====================================================
 // 🌐 4. CORS MIDDLEWARE FOR JSON FORMAT PARSING
 // =====================================================
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+
+app.use(
+  session({
+    secret: "your_secret_key",
+    resave: false,
+    saveUninitialized: false,
+  })
+);
+
+// =====================================================
+// 🌐 4. MongoDB or PostgreSQL
+// =====================================================
+const users = [];
+
+// =====================================================
+// 🌐 4. Client-Server Authentication
+// =====================================================
+app.post("/api/register", async (req, res) => {
+    const { username, password } = req.body; 
+    if (!username || !password) {
+        return res.status(400).json({ error: "Missing username or password" });
+    }
+    try {
+        const hash = await bcrypt.hash(password, 10);
+
+        const stmt = db.prepare(
+            "INSERT INTO users (username, password) VALUES (?, ?)"
+        );
+
+        const result = stmt.run(username, hash);
+
+        res.json({
+            success: true,
+            userId: result.lastInsertRowid
+        });
+    } catch (err) {
+        if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
+            return res.status(400).json({
+                error: "User already exists"
+            });
+        }
+
+        console.error(err);
+        return res.status(500).json({
+            error: "Database error"
+        });
+    }
+});
+app.post("/api/login", async (req, res) => {
+    const { username, password } = req.body;
+    if (!username || !password) {
+        return res.status(400).json({ error: "Missing username or password" });
+    }    
+    try {
+        const stmt = db.prepare(
+            "SELECT * FROM users WHERE username = ?"
+        );
+
+        const user = stmt.get(username);
+
+        if (!user) {
+            return res.status(400).json({
+                error: "Invalid user"
+            });
+        }
+
+        const ok = await bcrypt.compare(password, user.password);
+
+        if (!ok) {
+            return res.status(400).json({
+                error: "Wrong password"
+            });
+        }
+
+        req.session.user = {
+            id: user.id,
+            username: user.username,
+            isGrantAccess: true, 
+        };
+
+        return res.json({
+            success: true,
+            isGrantAccess: true, 
+        });
+
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({
+            error: "Database/Auth processing error"
+        });
+    }
+});
+
 
 // =====================================================
 // ⚙️ 4. WORKER LOGIC
@@ -117,7 +212,7 @@ nativeWorker.on("completed", async job => {
         const resPath = job.returnvalue.resPath;
         const resJSON = JSON.parse(fs.readFileSync(resPath, "utf8"));
         const texContent = exportToPGF(rx, resJSON[rx.simKey]);
-        const texPath = path.join(path.dirname(resPath), `result_${rx.simKey}.tex`);
+        const texPath = path.join(path.dirname(resPath), `${rx.simKey}.tex`);
         fs.writeFileSync(texPath, texContent, "utf8");
         const info = await transporter.sendMail ({
             from: MAIL_USER,
@@ -131,12 +226,12 @@ nativeWorker.on("completed", async job => {
             `,
             attachments: [
                 {
-                    filename: `result_${rx.simKey}.tex`,
+                    filename: `${rx.simKey}.tex`,
                     path: texPath
                 }
             ]
         });  
-        console.log(`EMAIL SENT SUCCESSFULLY → ${info.messageId}`);
+        console.log(`EMAIL SENT SUCCESSFULLY TO → ${rx.email}`);
         console.log(`#########################################################################`); 
     } catch (err) {
         console.error("EMAIL ERROR:", err);
@@ -232,7 +327,7 @@ app.post("/native", async (req, res) => {
     try {
         /* Distinct JobKeys to prevent duplicating compile and run */
         const keyPrefix = `${rx.fieldVal}-${rx.polyVec}`;
-        const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}-${rx.simCfg.startEbNO}-${rx.simCfg.stopEbNO}`;
+        const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}-${rx.simCfg.startEbNO}-${rx.simCfg.stopEbNO}-${rx.simCfg.stepEbNO}`;
         const keyCodeCfg = `${rx.codeCfg.type}-${rx.codeCfg.param}-${rx.codeCfg.order}-${rx.codeCfg.decType}-${rx.codeCfg.isSim}`;    
         const jobKey = `${keyPrefix}-${keySimCfg}-${keyCodeCfg}`;
         const timeInfo = new Date(Date.now()).toISOString();
@@ -255,26 +350,6 @@ app.post("/native", async (req, res) => {
         });
     }          
 });
-
-// /* GET here due to access via Email */
-// app.get("/native/:id", async (req, res) => {
-//     const job = await nativeQueue.getJob(req.params.id);
-//     if (!job) {
-//         return res.status(404).json({
-//             message: "Job not found"
-//         });
-//     }
-//     const state = await job.getState();
-//     if (state !== "completed") {
-
-//         return res.json({
-//             state
-//         });
-//     }
-//     console.log(">>> NATIVE JOB KEY AVAILABLE: ", req.params.id);
-//     console.log(`#########################################################################`);    
-//     return res.sendFile(job.returnvalue.resPath);
-// });
 
 // =====================================================
 // 🚀 8. START SERVER
@@ -317,10 +392,9 @@ function getNativeRequestData(body) {
         throw new Error("Invalid request body");
     }
 
-    const simKey = getUniqueSimKey (body);
+    const simKey = getUniqueSimKey (body, false);
     const rx = {
         fieldVal    : body.fieldVal,
-        polyDeg     : body.polyDeg,
         polyVec     : body.polyVec,
         extFieldVal : body.extFieldVal,
         matrixHash  : body.matrixHash,
@@ -331,23 +405,24 @@ function getNativeRequestData(body) {
     }
     EbNO.min = rx.simCfg.startEbNO;
     EbNO.max = rx.simCfg.stopEbNO;
+    EbNO.steps = rx.simCfg.stepEbNO;
 
     console.log(" + BaseFieldVal is: ", rx.fieldVal);
     console.log(" + ExtFieldVal is: ", rx.extFieldVal);
-    console.log(" + PolyDeg is: ", rx.polyDeg);
     console.log(" + PolyVec is: ", rx.polyVec);
     console.log(" + SimgCfg is:");
     console.log("   * ErrorBitsGoal is: ", rx.simCfg.errorBitsGoal);
     console.log("   * MaxTotalBits is: ", rx.simCfg.maxTotalBits);
     console.log("   * StartEbNO is: ", rx.simCfg.startEbNO);
     console.log("   * StopEbNO is: ", rx.simCfg.stopEbNO);
+    console.log("   * StepEbNO is: ", rx.simCfg.stepEbNO);
     console.log(" + CodeCfg is:");
     console.log("   * CodeType is: ", rx.codeCfg.type);
     console.log("   * Param is: ", rx.codeCfg.param);
     console.log("   * Order is: ", rx.codeCfg.order);
-    console.log("   * MatType is: ", rx.codeCfg.matrix.type);
-    console.log("   * Matrix is: ", rx.codeCfg.matrix.value);
-    console.log("   * MatHash is: ", rx.matrixHash);
+    console.log("   * MatType is: ", rx.codeCfg.matType);
+    console.log("   * MatHash is: ", rx.codeCfg.matHash);
+    console.log("   * Matrix is: ", rx.codeCfg.matrix);
     console.log("   * SimType is: ", rx.codeCfg.simType);
     console.log("   * DecType is: ", rx.codeCfg.decType);
     console.log("   * IsSystematic ? ", rx.codeCfg.isSys);
@@ -522,151 +597,4 @@ function toMakeDefines(cfg) {
             return `-D${macroKey}=${value}`;
         })
         .join(" ");
-}
-
-function getUniqueSimKey (body) {
-    /* Construct unique key for each run */
-    const key_prefix = `${body.codeCfg.type}<F${body.extFieldVal}> (PolyVec ${body.polyVec})`;  
-
-    let key_infix = "";
-    if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
-    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
-    else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
-
-    let decType = "";
-    if      (body.codeCfg.decType === 0) decType = "ML_dec";
-    else if (body.codeCfg.decType === 1) decType = "BD_dec";
-    else if (body.codeCfg.decType === 2) decType = "BCJR_dec";
-    else if (body.codeCfg.decType === 3) decType = "RM_dec";
-    else if (body.codeCfg.decType === 4) decType = "BP_dec";
-    let simType = "hard";
-    if (body.codeCfg.simType === 1) simType = "soft";
-    let runType = "sim";
-    if (body.codeCfg.isSim === false) runType = "calc";
-    let isSys = "";
-    if (body.codeCfg.isSys === true) isSys = "(sys) ";
-
-    let key_posfix = ``;
-    if (runType === "sim") {
-        key_posfix = `(${decType}) (${simType}) ${isSys}` +
-                     `( Goal ${body.simCfg.errorBitsGoal}-Bit-errors Max:${body.simCfg.maxTotalBits} ` +
-                     `(${body.simCfg.startEbNO}dB->${body.simCfg.stopEbNO}dB) )`;
-    } else {
-        key_posfix = `(${decType}) (${runType})`;
-    }
-
-    return`${key_prefix} ${key_infix} ${key_posfix}`;
-}
-
-function exportToPGF (rx, res) {
-    let decType = "";
-    if      (rx.codeCfg.decType === 0) decType = "ML_dec";
-    else if (rx.codeCfg.decType === 1) decType = "BD_dec";
-    let runType = "sim";
-    if (rx.codeCfg.isSim === false) runType = "calc";    
-    const newName = `${rx.codeCfg.type} [F${rx.extFieldVal}; ${res.codeLen}, ${res.codeDim}] ${decType} (${runType})`;
-    
-    let dataNew = {
-        bitErr: {
-            name: `Bit-Error ${newName}`,
-            value: 0.0
-        },
-        wordErr: {
-            name: `Word-Error ${newName}`,
-            value: 0.0
-        }
-    };
-    /* Bhattacharyya Bound as wordErr in Binary field - ML Decoding */
-    if (rx.codeCfg.fieldVal === 2 && rx.codeCfg.decType === 0 && Boolean(rx.codeCfg.isSim) === false) {     
-        dataNew.wordErr.name = `Bhattacharyya Bound of ${rx.codeCfg.type} [F${rx.codeCfg.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
-    }
-    dataNew.bitErr.value = res.bitErr;
-    dataNew.wordErr.value = res.wordErr;   
-
-    const datasets = [];
-    const errors = ["bitErr", "wordErr"];
-    for (const errKey of errors) {
-        const p_err = dataNew[errKey];
-        if (p_err.value == null) return 0;
-        const {x, y} = getPlotData(p_err.value);
-        datasets.push({ name: p_err.name, x, y });
-    }
-    return buildPgfTex(datasets);
- }
-
-function getPlotData(PerrArr) {
-    const y = [];
-    
-    /* Extract valid y values */
-    for (const perr of PerrArr) {
-        if (perr === 0) break;
-        y.push(perr);
-    }
-
-    const numPoints = y.length;
-
-    /* Construct x-axis */
-    const x = [];
-    const step = (EbNO.max - EbNO.min) / EbNO.steps;
-
-    for (let i = 0; i < numPoints; i++) {
-        x.push(EbNO.min + i * step);
-    }
-
-    return { x, y };
-}
-
-function buildPgfTex(datasets) {
-
-    const plots = datasets.map(ds => {
-
-        const coordinates = ds.x
-            .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
-            .join('\n');
-
-        return `
-\\addplot[
-    thick
-]
-coordinates {
-${coordinates}
-};
-
-\\addlegendentry{${escapeLatex(ds.name)}}
-`;
-    }).join('\n');
-
-    return `
-\\pgfplotsset{compat=1.18}
-
-\\begin{tikzpicture}
-
-\\begin{axis}[
-    xlabel={$x$},
-    ylabel={$y$},
-    ymode=log,
-    grid=major,
-    legend pos=north west
-]
-
-${plots}
-
-\\end{axis}
-
-\\end{tikzpicture}
-`;
-}
-
-function escapeLatex(str) {
-    return str
-        .replace(/\\/g, '\\textbackslash ')
-        .replace(/&/g, '\\&')
-        .replace(/%/g, '\\%')
-        .replace(/\$/g, '\\$')
-        .replace(/#/g, '\\#')
-        .replace(/_/g, '\\_')
-        .replace(/{/g, '\\{')
-        .replace(/}/g, '\\}')
-        .replace(/~/g, '\\textasciitilde ')
-        .replace(/\^/g, '\\textasciicircum ');
 }

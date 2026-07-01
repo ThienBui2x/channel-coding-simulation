@@ -19,7 +19,10 @@
   },
   "homepage": "https://github.com/ThienBui2x/web-assembly-test#readme",
   "dependencies": {
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^12.11.1",
     "express": "^5.2.1",
-    "nodemailer": "^8.0.10"
+    "express-session": "^1.19.0",
+    "nodemailer": "^9.0.1"
   }
 }

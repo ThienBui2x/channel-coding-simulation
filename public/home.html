@@ -4,7 +4,14 @@
     <meta charset="utf-8">
     <title>CECCO Web Simulation</title>
 </head>
-<body>
+    <div id="before-log" class="form-group" style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="log-btn" class="form-button">Login</button>
+        <button id="reg-btn" class="form-button">Register</button>
+    </div>
+    <div id="after-log" class="form-group" style="display:none; justify-content:flex-end; gap:10px;">
+        <p id="user-output" style="color: #16b911"></p>
+        <button id="out-btn" class="form-button">Logout</button>
+    </div>
     <h1 style="text-align: center;">CECCO Web Simulation</h1>
 
     <div class="container">
@@ -47,6 +54,7 @@
                         <p id="poly-output">Ready</p>
                     </div>
                 </div>
+                <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
                     <label class="form-label-h1">----- Simulation Information -----</label>
@@ -59,7 +67,7 @@
                         <option value="1000">1000</option>
                         <option value="5000">5000</option>
                     </select>  
-                    <label class="form-label" line1="Maximum number of bits transimission"> Maximum:</label>
+                    <label class="form-label" line1="Maximum number of bits transimission"> Max:</label>
                     <select id="max-select" class="form-input" style="width: auto;">
                         <option value="1000000">10⁶</option>
                         <option value="10000000">10⁷</option>
@@ -68,8 +76,16 @@
                     <label class="form-label" line1="Start EbNO in dB"> Start:</label> 
                     <input type="number" id="start-select" class="form-input" value="-2" min="-2">      
                     <label class="form-label" line1="Stop EbNO in dB"> Stop:</label> 
-                    <input type="number" id="stop-select" class="form-input" value="8" min="-1">                                                                      
+                    <input type="number" id="stop-select" class="form-input" value="8" min="-1">    
+                    <label class="form-label" line1="Step EbNO in dB"> Step:</label> 
+                    <select id="step-select" class="form-input">
+                        <option value="1">1</option>
+                        <option value="0.5">0,5</option>
+                        <option value="0.25">0,25</option>
+                        <option value="0.1">0,1</option>
+                    </select>                                                                                      
                 </div>
+                <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
                     <label class="form-label-h1">----- Codes Information -----</label>
@@ -109,13 +125,14 @@
                 <!-- General Linear Code -->
                 <div id="linear-fields" style="display:none;">
                     <div class="form-group">
-                        <label class="form-label"><input type="checkbox" id="GMatBox" checked> G Matrix</label>
-                        <label class="form-label"><input type="checkbox" id="HMatBox"> H Matrix</label>
+                        <label class="form-label-s1">[</label>
+                        <label class="form-label-s1"><input type="checkbox" id="GMatBox" checked> G Matrix</label>
+                        <label class="form-label-s1"><input type="checkbox" id="HMatBox"> H Matrix ]</label>
+                        <label class="form-label-s1" line1="Import Matrix .txt file from WebDemos">--- Import:</label>
+                        <input type="file" id="matrix-file" accept=".txt">
                     </div>  
-                    <div class="form-group">
-                        <textarea id="matrix-input" class="form-box"
-                            rows="6" placeholder="{{1,0,1};{1,1,0}}"></textarea> 
-                    </div>
+                    <textarea id="matrix-input" class="form-box"
+                        rows="6"></textarea>
                 </div>
               
                 <div id="shared-fields" style="display:none;">
@@ -150,10 +167,15 @@
                         </select>                                              
                     </div>
                 </div>
-
+                <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->
                 <div class="form-group">
                     <label class="form-label">Select cached dataset:</label>
+
+                </div>
+                <div class="form-group">
+                    <label class="form-label-s1" line1="Import Data from .tex file">--- Import:</label>
+                    <input type="file" id="tex-file" accept=".tex">
                 </div>
                 <div id="cache-data">
                     <select id="data-select" class="form-box" multiple size="10"></select>
@@ -207,8 +229,9 @@
                 <div class="form-group" style="justify-content: center;">
                     <label class="form-label-h1">----- Code Informations -----</label>
                 </div>
-                <div class="form-group">                        
-                    <button id="gen-btn" class="form-button" line1="Only accept parameters from webpage">
+                <div class="form-group">  
+                    <label class="form-label" line1="Only accept parameters from webpage">[!]</label>                      
+                    <button id="gen-btn" class="form-button">
                         Generate Code Info
                     </button>
                     <label class="form-label">Matrix Hash</label> 
@@ -226,13 +249,39 @@
         <!-------------------------------------------------------------------------->
         <div class="log-section">
             <div class="form-col-group">
-                <label class="form-label">Error Message</label>
-                <p id="error-output" style="color: #e76b6b"></p>
+                <label class="form-label">Output Messages</label>
+                <p id="error-output" style="color: #e76b6b; white-space: pre-wrap;"></p>
             </div>
         </div>
     </div>
     <!-------------------------------------------------------------------------->
-    <div id="runModal" class="modal hidden">
+    <div id="open-log" class="modal hidden">
+        <div class="modal-content">
+            <h3>Login</h3>
+            <input id="log-user" placeholder="username">
+            <input id="log-pass" type="password" placeholder="password">
+               
+            <div class="modal-actions">
+                <button id="ok-log-btn">Login</button>
+                <button id="exit-log-btn">Cancel</button>
+            </div>         
+        </div>
+    </div>
+    <!-------------------------------------------------------------------------->
+    <div id="open-reg" class="modal hidden">
+        <div class="modal-content">
+            <h3>Register</h3>
+            <input id="reg-user" placeholder="username">
+            <input id="reg-pass" type="password" placeholder="password">
+               
+            <div class="modal-actions">
+                <button id="ok-reg-btn">Register</button>
+                <button id="exit-reg-btn">Cancel</button>
+            </div>         
+        </div>
+    </div>    
+    <!-------------------------------------------------------------------------->
+    <div id="open-sim" class="modal hidden">
         <div class="modal-content">
 
             <h3>Choose Execution Mode</h3>
@@ -241,14 +290,14 @@
 
             <!-- email input (hidden unless schedule selected) -->
             <input
-            id="emailInput"
+            id="email-input"
             type="email"
             placeholder="example@gmail.com"
             />
 
             <div class="modal-actions">
-            <button id="waitBtn">Yes, wait for the simulation</button>
-            <button id="scheduleBtn">No, schedule the simulation</button>
+                <button id="wait-btn">Yes, wait for the simulation</button>
+                <button id="schedule-btn">No, schedule the simulation</button>
             </div>
 
             <button id="closeModalBtn">Cancel</button>
@@ -259,6 +308,7 @@
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
+    <script type="module" src="home-auth.js"></script> 
     <script type="module" src="home-scripts.js"></script>
     <link rel="stylesheet" href="styles.css">
 </body>

@@ -4,39 +4,31 @@ body {
 
 .container {
     display: flex;
-    align-items: center;
-    max-width: auto; 
+    align-items: stretch;
     flex-direction: column;
     font-family: "Inter", system-ui, sans-serif;
-    margin-left: 20px; 
-    padding: 0x;
-    gap: 20px;
+    gap: 25px;
 }
 
 /* -------------------------------------------------------------------- */
 .main-section {
     display: flex;  
+    width: 100%;
 }
 
 .log-section {
     display: flex; 
-    max-width: 1600px; 
-    padding: 16px; 
+    width: 100%;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fafafa;        
 }
 
 /* -------------------------------------------------------------------- */
-.input-section {
-    display: flex;  
-    flex-direction: column;
-    gap: 16px;
-    padding: 16px; 
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fafafa;
-}
+.input-section,
 .plot-section {   
-    min-height: 300px;
-    padding: 16px; 
+    flex: 1;     /* equally splitted */
+    padding: 20px; 
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     background: #fafafa;
@@ -46,7 +38,7 @@ body {
 .form-group {
     display: flex;
     align-items: center;
-    gap: 10px;    
+    gap: 20px;    
     margin-bottom: 10px;
 }
 
@@ -61,14 +53,20 @@ body {
     font-weight: 650;
     color: #18c8c8;
 }
-
 .form-label {
     font-size: 20px;
     font-weight: 650;
     color: #2891cd;
     position: relative; /* required for tooltip positioning */
 }
+.form-label-s1 {
+    font-size: 16px;
+    font-weight: 650;
+    color: #2891cd;
+    position: relative;
+}
 /* tooltip */
+.form-label-s1::after,
 .form-label::after {
     content: attr(line1) "\A" attr(line2);
     position: absolute;
@@ -87,16 +85,10 @@ body {
     pointer-events: none;
     transition: opacity 0.15s ease-in-out;
 }
-
 /* show on hover */
+.form-label-s1:hover::after,
 .form-label:hover::after {
     opacity: 1;
-}
-
-.form-label-s1 {
-    font-size: 15px;
-    font-weight: 650;
-    color: #2891cd;
 }
 
 .form-input {
@@ -159,16 +151,15 @@ body {
   justify-content: center;
   align-items: center;
 }
+.hidden {
+  display: none;
+}
 
 .modal-content {
   background: white;
   padding: 20px;
   border-radius: 8px;
   min-width: 300px;
-}
-
-.hidden {
-  display: none;
 }
 
 .modal-actions {
@@ -184,7 +175,7 @@ body {
 
 #graph {
     display: flex;
-    width: 800px;
+    /* width: 800px; */
     height: 500px;
 
     border-radius: 10px;

@@ -59,9 +59,16 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     berData.k = code.get_k();
     berData.n = code.get_n();
 
-    for (int i = 0; i <= EBNOdB_STEP; i++)  {
+    int points = (simCfg.stopEbNO - simCfg.startEbNO) / simCfg.stepEbNO;
+
+    /* Check the code cyclicity */
+    if(code.is_cyclic()) {
+        cout << "INFO: Given code is cyclic -- use Meggitt decoding" << endl;
+    }
+
+    for (int i = 0; i <= points; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
-        double EbNOdB = (double)(simCfg.startEbNO + i*(simCfg.stopEbNO-simCfg.startEbNO)/EBNOdB_STEP); 
+        double EbNOdB = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
         AWGN awgn (EbNOdB, 0.0, 2.0);
         auto pe = awgn.get_pe();     
         SDMC<F> channel(pe);   
@@ -91,7 +98,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
 
             while (errorBits < simCfg.errorBitsGoal) {
                 if (totalBits >= simCfg.maxTotalBits) {
-                    cout << "WARNINGs: Max bits simulation is reached " << MAX_BITS;
+                    cout << "WARNINGs: Max bits simulation is reached " << simCfg.maxTotalBits;
                     cout << " with EBNOdB = " << EbNOdB << endl;
                     break;
                 }
@@ -107,7 +114,8 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             break;
                         }
                         case BD_DECODING: {
-                            c_hat = code.dec_BD(r);
+                            if(code.is_cyclic()) c_hat = code.dec_Meggitt(r);
+                            else c_hat = code.dec_BD(r);
                             break;
                         }
                         case REC_DECODING: {                        
@@ -151,7 +159,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             break;
                     }  
 #else
-                    cerr << "Requested decoding is not supported for Field " << FIELD_ID << endl;
+                    cerr << "ERROR: Requested decoding is not supported for Field " << FIELD_ID << endl;
                     return berData; 
 #endif                                        
                 }
@@ -199,7 +207,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         } 
         berData =  getSimData (code, simCfg, codeCfg);       
 #else
-        cerr << "Golay code is supported for binary or tenary fields.\n";
+        cerr << "ERROR: Golay code is supported for binary or tenary fields.\n";
 #endif        
     }
     else if (codeCfg.type == "RM") {
@@ -208,7 +216,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         /* RMCode does not have "get_equivalent_code_in_standard_form" method */
         berData = getSimData (code, simCfg, codeCfg);
 #else
-        cerr << "Reed-Muller code is only supported for binary field.\n";
+        cerr << "ERROR: Reed-Muller code is only supported for binary field.\n";
 #endif         
     } 
     else {
@@ -223,7 +231,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
 
 /* get-irreducible-polynomial-coefficients */
 inline std::string get_irr_poly_coe(size_t m) {
-    cout << "Finite Field is " << FIELD_ID << endl;
+    cout << "INFO: Finite Field is " << FIELD_ID << endl;
 
     auto P = find_irreducible<F>(m);
 

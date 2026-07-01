@@ -4,6 +4,65 @@ import { getCodeColor } from './home-plot.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
+export function parseToConfig (type) {
+    const fieldVal = parseInt(UI.field.value);
+    const polyDeg = parseInt(UI.polyDeg.value);
+    const polyVec = UI.polyVec.value;
+    Config.isExtended = UI.extFieldBox.checked ;
+    if (Config.isExtended === true) {
+        /* Field now is extended */
+        UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+        Config.code.fieldVal = fieldVal ** polyDeg;   
+        Config.poly.deg = polyDeg;
+        Config.poly.vec = polyVec;              
+    } else {
+        UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+        Config.code.fieldVal = fieldVal;
+        Config.poly.deg = 1;
+        Config.poly.vec = "0";          
+    }    
+    Config.code.type = UI.code.value;
+    if (UI.code.value === "Lin") {
+        if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
+        else {
+            if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
+            else {
+                UI.runOut.textContent = "Please choose Matrix Type";
+                return 0;
+            }
+        }
+        Config.code.matrix.value = getMatrix(UI.matrix.value);
+        Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
+    } else {
+        if (UI.code.value === "Gol") Config.code.paramVal = 0;
+        else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+    }
+    if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
+    Config.code.isSys = UI.systematicBox.checked;   
+    
+    switch (type) {
+        case "GEN_INFO_EVENT":
+            Config.sim.isInfoOnly = true;
+            break;
+
+        case "RUN_EVENT":
+            Config.sim.isInfoOnly = false;
+            Config.sim.goalVal = parseInt(UI.goal.value);
+            Config.sim.maxVal = parseInt(UI.max.value);
+            Config.sim.startVal = parseInt(UI.startEbNO.value);
+            Config.sim.stopVal = parseInt(UI.stopEbNO.value);
+            Config.sim.stepVal = parseFloat(UI.stepEbNO.value);
+
+            Config.code.simType = Type.types[UI.type.value];
+            Config.code.decType = Type.decoding[UI.decode.value];
+            Config.code.isSim = Type.running[UI.typeRunning.value];              
+            break;
+
+        default:
+            break;
+    }  
+}
+
 export function isDataAvailable () {
     const key = getUniqueKey(false);
     /* Check the data availablity */ 
@@ -35,42 +94,30 @@ export function getDataNew (res) {
     }
     let dataNew = {
         bitErr: {
-            name: "Bit-Err",
-            value: 0.0,
-            color: "",
+            name: `Bit-Error ${newName}`,
+            value: res.bitErr,
+            color: getCodeColor(colorIndex++),
             lineType: "solid"
         },
         wordErr: {
-            name: "Word-Err",
-            value: 0.0,
-            color: "",
+            name: `Word-Error ${newName}`,
+            value: res.wordErr,
+            color: getCodeColor(colorIndex++),
             lineType: "dash"
         },
-        codeLen: 0,
-        codeDim: 0,
-        simType: UI.type.value,
+        EbNO: {
+            start: Config.sim.startVal,
+            steps: Config.sim.stepVal
+        },
+        codeLen: res.codeLen,
+        codeDim: res.codeDim,
         decType: UI.decode.value,
-        infoKey: ""
+        infoKey: getUniqueKey(true)
     };
-
-    dataNew.bitErr.name = `Bit-Error ${newName}`;
-    dataNew.bitErr.value = res.bitErr;
     /* Bhattacharyya Bound as wordErr in VI Decoding (calc) */
     if (Config.code.decType === Type.decoding.VI_dec && Boolean(Config.code.isSim) === false) {     
         dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
     }
-    else dataNew.wordErr.name = `Word-Error ${newName}`;
-    dataNew.wordErr.value = res.wordErr;
-    dataNew.codeLen = res.codeLen;
-    dataNew.codeDim = res.codeDim;
-
-    /* Assign color for each dataset */
-    dataNew.bitErr.color = getCodeColor(colorIndex++);
-    dataNew.wordErr.color = getCodeColor(colorIndex++);
-
-    /* Store info Key for further usage */
-    dataNew.infoKey = getUniqueKey(true);
-
     /* Store in dataCache */ 
     dataCache[key] = structuredClone(dataNew);
 
@@ -109,7 +156,7 @@ function getUniqueKey(isInfoOnly) {
 
     /* Running code information only */
     if (isInfoOnly === true) {
-        key_posfix = `${isSys}`
+        key_posfix = `${isSys}`;
         return `${key_prefix} ${key_infix} ${key_posfix}`;
     }
 
@@ -117,7 +164,7 @@ function getUniqueKey(isInfoOnly) {
     if (UI.typeRunning.value === "sim") {
         key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}` +
                      `( Goal:${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
-                     `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB) )`;
+                     `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
     }
     else {
         key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;
@@ -125,22 +172,84 @@ function getUniqueKey(isInfoOnly) {
     return `${key_prefix} ${key_infix} ${key_posfix}`;
 }
 
+export function parseMatrixFile(text) {
+    const lines = text
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l.length > 0);
+
+    let name = null;
+    let expectedRows = null;
+    let expectedCols = null;
+
+    const dataRows = [];
+
+    for (const line of lines) {
+        // metadata
+        if (line.startsWith('#')) {
+            const mName = line.match(/^#\s*name:\s*(\S+)/i);
+            const mRows = line.match(/^#\s*rows:\s*(\d+)/i);
+            const mCols = line.match(/^#\s*columns:\s*(\d+)/i);
+
+            if (mName) name = mName[1];
+            if (mRows) expectedRows = Number(mRows[1]);
+            if (mCols) expectedCols = Number(mCols[1]);
+
+            continue;
+        }
+
+        // matrix data line
+        const row = line
+            .split(/\s+/)
+            .filter(x => x.length > 0)
+            .map(Number);
+
+        if (row.length > 0) {
+            dataRows.push(row);
+        }
+    }
+
+    // optional validation
+    if (expectedRows !== null && dataRows.length !== expectedRows) {
+        console.warn(`Row mismatch: expected ${expectedRows}, got ${dataRows.length}`);
+    }
+
+    if (expectedCols !== null) {
+        for (const r of dataRows) {
+            if (r.length !== expectedCols) {
+                console.warn(`Column mismatch detected`);
+                break;
+            }
+        }
+    }
+    const matrixText = dataRows
+        .map(row => row.join(' '))
+        .join('\n'); 
+    Config.code.matrix.type = name;
+    Config.code.matrix.value = getMatrix(matrixText);
+    Config.code.matrix.hash = getHashMatrix(Config.code.matrix); 
+}
+
 export function getMatrix(input) {
-    const cleaned = input
+
+    const normalized = input
         .replace(/\r/g, '')
-        .replace(/[\[\]{}⌈⌉⌊⌋|]/g, '')   // remove ALL formatting symbols
+        // remove matrix decorations
+        .replace(/[⌈⌉⌊⌋]/g, '')
+        .replace(/\|/g, ' ')   // important: turn pipes into spaces
         .trim();
 
-    const rows = cleaned
-        .split(/\n|;/)                   // ONLY real row separation
+    const rows = normalized
+        .split('\n')
         .map(row =>
             row
                 .trim()
-                .split(/[\s,]+/)
-                .filter(x => x.length)
+                .split(/\s+/)
+                .filter(Boolean)
                 .join(',')
         )
-        .filter(row => row.length > 0);
+        .filter(Boolean);
+
     return `{{${rows.join('},{')}}}`;
 }
 
@@ -161,6 +270,62 @@ export function getHashMatrix(cfgMat) {
         hash >>>= 0;
     }
     return `${cfgMat.type}${hash.toString(16)}`;
+}
+
+export function parseTexFile(text, key) {
+    const minEbNO = Number(text.match(/% minEbNO:\s*([^\n\r]+)/)?.[1].trim());
+    const stepEbNO = Number(text.match(/% stepEbNO:\s*([^\n\r]+)/)?.[1].trim());
+    const decType = text.match(/% decType:\s*([^\n\r]+)/)?.[1].trim();
+    const codeLen = Number(text.match(/% codeLen:\s*([^\n\r]+)/)?.[1].trim());
+    const codeDim = Number(text.match(/% codeDim:\s*([^\n\r]+)/)?.[1].trim());
+    const infoKey = text.match(/% infoKey:\s*([^\n\r]+)/)?.[1].trim();
+
+    const plots = [];
+    const regex = /coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{([^}]*)\}/g;
+    
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+        const coordBlock = match[1];
+        const legend = match[2].replace(/\\_/g, "_").trim();
+        /* Extract only the y-values */
+        const errData = [...coordBlock.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)]
+            .map(m => Number(m[1]));
+        plots.push({
+            legend,
+            errData
+        });
+    }
+    const dataNew = {
+        bitErr: {
+            name: plots[0].legend,
+            value: plots[0].errData,
+            color: getCodeColor(colorIndex++),
+            lineType: "solid"
+        },
+        wordErr: {
+            name: plots[1].legend,
+            value: plots[1].errData,
+            color: getCodeColor(colorIndex++),
+            lineType: "dash"
+        },
+        EbNO: {
+            start: minEbNO,
+            steps: stepEbNO
+        },
+        codeLen: codeLen,
+        codeDim: codeDim,
+        decType: decType,
+        infoKey: infoKey
+    };
+    /* Store in dataCache */ 
+    dataCache[key] = structuredClone(dataNew);
+
+    /* Modify Config-EbNO for "uncodedDataPlot" */
+    Config.sim.startVal = minEbNO;
+    Config.sim.stepVal = stepEbNO;
+    Config.sim.stopVal = minEbNO + (plots[0].errData.length-1) * stepEbNO;
+
+    return dataNew;
 }
 
 export function updateCacheData () {
@@ -200,10 +365,16 @@ function getSelectedCacheData (dataCacheKeys) {
 
                 if (p_err.value == null) return 0;
 
-                const {x, y} = getPlotData(p_err.value);
+                const {x, y} = getPlotData(dataCache[key], p_err.value);
                 datasets.push({ name: p_err.name, 
                                 style: p_err.lineType, 
-                                color: p_err.color, 
+                                color: p_err.color,
+                                start : dataCache[key].EbNO.start,
+                                steps : dataCache[key].EbNO.steps,
+                                decType : dataCache[key].decType,
+                                codeLen : dataCache[key].codeLen,
+                                codeDim : dataCache[key].codeDim,
+                                infoKey : dataCache[key].infoKey, 
                                 x, y });
             }
         });        
@@ -240,9 +411,6 @@ export function exportCacheDataToPGF() {
     const dataCacheSelect = UI.cacheData;
     const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     const datasets = getSelectedCacheData(dataCacheKeys);
-    const plotHandle = buildPgfPlot(datasets);  
-    const layoutHandle = buildPgfLayout();
-
     return {
         graph: buildPgfPlot(datasets),
         layout: buildPgfLayout()
@@ -278,6 +446,12 @@ function buildPgfPlot(datasets) {
          .join(',\n');
 
         return `
+% minEbNO: ${ds.start} 
+% stepEbNO: ${ds.steps} 
+% decType: ${ds.decType} 
+% codeLen: ${ds.codeLen}  
+% codeDim: ${ds.codeDim}         
+% infoKey: ${ds.infoKey}
 \\addplot[
 ${options}
 ]
@@ -364,20 +538,6 @@ function escapeLatex(str) {
         .replace(/}/g, '\\}')
         .replace(/~/g, '\\textasciitilde ')
         .replace(/\^/g, '\\textasciicircum ');
-}
-
-function getPgfColor(index) {
-    const colors = [
-        'red',
-        'blue',
-        'green',
-        'orange',
-        'purple',
-        'cyan',
-        'magenta'
-    ];
-
-    return colors[index % colors.length];
 }
 
 export function downloadBlob(blob, fileName) {

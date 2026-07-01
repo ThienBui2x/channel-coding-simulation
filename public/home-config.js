@@ -2,6 +2,26 @@
 export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
 
 export const UI = {
+    beforeLog : document.getElementById("before-log"), 
+    logButton : document.getElementById("log-btn"), 
+    regButton : document.getElementById("reg-btn"), 
+
+    afterLog : document.getElementById("after-log"), 
+    userOut : document.getElementById("user-output"), 
+    outButton : document.getElementById("out-btn"), 
+
+    logWindow : document.getElementById("open-log"),
+    logUser : document.getElementById("log-user"),
+    logPass : document.getElementById("log-pass"), 
+    okLogButton : document.getElementById("ok-log-btn"), 
+    exitlLogButton : document.getElementById("exit-log-btn"),  
+   
+    regWindow : document.getElementById("open-reg"),
+    regUser : document.getElementById("reg-user"),
+    regPass : document.getElementById("reg-pass"),    
+    okRegButton : document.getElementById("ok-reg-btn"), 
+    exitRegButton : document.getElementById("exit-reg-btn"),  
+
     field : document.getElementById("field-select"),
     extFieldBox: document.getElementById("enExtField"),
     polyDeg : document.getElementById("polyDeg-select"),
@@ -12,6 +32,7 @@ export const UI = {
     goal : document.getElementById("goal-select"),
     startEbNO : document.getElementById("start-select"),
     stopEbNO : document.getElementById("stop-select"),
+    stepEbNO : document.getElementById("step-select"),
     max : document.getElementById("max-select"),
 
     code : document.getElementById("code-select"),
@@ -23,9 +44,11 @@ export const UI = {
         RM  : document.getElementById("rmuller-fields"),
         Lin : document.getElementById("linear-fields")
     },
-    GMatBox : document.getElementById("GMatBox"),
-    HMatBox : document.getElementById("HMatBox"),
-    matrix  : document.getElementById("matrix-input"),
+    GMatBox   : document.getElementById("GMatBox"),
+    HMatBox   : document.getElementById("HMatBox"),
+    ImportBox : document.getElementById("ImportBox"),
+    matrixFile: document.getElementById("matrix-file"),
+    matrix    : document.getElementById("matrix-input"),
 
     sharedSection : document.getElementById("shared-fields"),
     /* Keys of 'codeParam' are values from "code-select" */
@@ -41,12 +64,19 @@ export const UI = {
     typeRunning : document.getElementById("run-select"),
     systematicBox : document.getElementById("systematicBox"),
     cacheData : document.getElementById('data-select'),
+    texFile : document.getElementById('tex-file'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
     exportButton : document.getElementById("export-btn"),
 
     genButton : document.getElementById("gen-btn"),
     matHash : document.getElementById("hash-output"),
+
+    simWindow : document.getElementById("open-sim"),
+    closeButton : document.getElementById("closeModalBtn"),
+    email : document.getElementById("email-input"),
+    waitButton : document.getElementById("wait-btn"),
+    scheduleButton : document.getElementById("schedule-btn"),
 
     polyOut : document.getElementById("poly-output"),
     genOut : document.getElementById("gen-output"),
@@ -97,11 +127,13 @@ export const Type = {
 }
 
 export const Config = {
+    isGrantAccess : false,
     sim: {
         goalVal: 10,
         maxVal: 1e6,
         startVal: -2,
         stopVal: 8,
+        stepVal: 1.0,
         isInfoOnly: false,
     },
     code: {
@@ -120,14 +152,11 @@ export const Config = {
         isSim: Type.running["sim"]
     },
     poly: {
-        deg: 2,
-        vec: "(1,1,1)"
+        deg: 1,
+        vec: "0"
     },
-    EbNO: {
-        min :   -2.0,
-        max :   8.0,
-        steps:  10         
-    }
+    isExtended: false,
+    email: ""
 }
 
 export const dataCache = {};

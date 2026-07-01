@@ -89,7 +89,7 @@ function addToTraces(dataBase) {
 
         if (p_err.value == null) continue;
 
-        const {x, y} = getPlotData(p_err.value);
+        const {x, y} = getPlotData(dataBase, p_err.value);
         const trace = addPlotData(x, y, p_err.name, p_err.color, p_err.lineType);
         traces.push(trace);
 
@@ -121,9 +121,8 @@ function clearCurrTraces() {
     }
 }
 
-export function getPlotData(PerrArr) {
-    const y = [];
-    
+export function getPlotData(db, PerrArr) {
+    const y = []; 
     /* Extract valid y values */
     for (const perr of PerrArr) {
         if (perr === 0) break;
@@ -134,10 +133,9 @@ export function getPlotData(PerrArr) {
 
     /* Construct x-axis */
     const x = [];
-    const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
 
     for (let i = 0; i < numPoints; i++) {
-        x.push(Config.sim.startVal + i * step);
+        x.push(db.EbNO.start + i * db.EbNO.steps);
     }
 
     return { x, y };
@@ -164,7 +162,7 @@ function getPlotLayout() {
     const layout = {
         xaxis: {
             title: 'Eb/N0 (dB)',
-            range: [Config.sim.startVal, Config.sim.stopVal]
+            // range: [Config.sim.startVal, Config.sim.stopVal]
         },
         yaxis: {
             title: 'BER',
@@ -185,10 +183,10 @@ function getUncodedData() {
     const x = [];
     const y = [];
 
-    const step = (Config.sim.stopVal - Config.sim.startVal) / Config.EbNO.steps;
+    const points = (Config.sim.stopVal - Config.sim.startVal) / Config.sim.stepVal;
 
-    for (let i = 0; i <= Config.EbNO.steps; i++) {
-        const ebnoDb = Config.sim.startVal + i * step;
+    for (let i = 0; i <= points; i++) {
+        const ebnoDb = Config.sim.startVal + i * Config.sim.stepVal;
         // 1. dB → linear
         const ebnoLinear = Math.pow(10, ebnoDb / 10);
 

@@ -59,6 +59,12 @@ UI.code.addEventListener("change", function () {
     UI.sharedSection.style.display = "block";
 });
 
+/* Example for matrix input format */
+UI.matrix.placeholder =
+`1 0 1 0
+0 1 1 0
+1 0 0 1`;
+
 function updateMatrixTypeInput(type) {
     if (type === "generator") {
         UI.GMatBox.checked = true;
