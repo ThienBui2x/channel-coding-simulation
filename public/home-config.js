@@ -64,6 +64,7 @@ export const UI = {
     typeRunning : document.getElementById("run-select"),
     systematicBox : document.getElementById("systematicBox"),
     cacheData : document.getElementById('data-select'),
+    texFile : document.getElementById('tex-file'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
     exportButton : document.getElementById("export-btn"),
@@ -132,7 +133,7 @@ export const Config = {
         maxVal: 1e6,
         startVal: -2,
         stopVal: 8,
-        stepVal: 10.0,
+        stepVal: 1.0,
         isInfoOnly: false,
     },
     code: {

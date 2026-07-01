@@ -31,7 +31,7 @@ onmessage = async (e) => {
             case "POLY_CALC_EVENT":
                 if (msg.isPolyDegBoxChecked === true) {
                     /* Always run with non-extend mode */
-                    Module = await loadWasm(false, msg.Config); 
+                    Module = await loadWasm(msg.Config); 
                     const polyVec = Module.get_irr_poly_coe(msg.Config.poly.deg);
                     postMessage ({
                         type: "POLY_VEC_CALC",

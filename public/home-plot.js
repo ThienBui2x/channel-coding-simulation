@@ -123,7 +123,6 @@ function clearCurrTraces() {
 
 export function getPlotData(db, PerrArr) {
     const y = []; 
-    
     /* Extract valid y values */
     for (const perr of PerrArr) {
         if (perr === 0) break;
@@ -163,7 +162,7 @@ function getPlotLayout() {
     const layout = {
         xaxis: {
             title: 'Eb/N0 (dB)',
-            range: [Config.sim.startVal, Config.sim.stopVal]
+            // range: [Config.sim.startVal, Config.sim.stopVal]
         },
         yaxis: {
             title: 'BER',

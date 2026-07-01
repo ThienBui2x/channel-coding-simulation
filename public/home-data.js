@@ -18,6 +18,8 @@ export function parseToConfig (type) {
     } else {
         UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
         Config.code.fieldVal = fieldVal;
+        Config.poly.deg = 1;
+        Config.poly.vec = "0";          
     }    
     Config.code.type = UI.code.value;
     if (UI.code.value === "Lin") {
@@ -268,6 +270,62 @@ export function getHashMatrix(cfgMat) {
         hash >>>= 0;
     }
     return `${cfgMat.type}${hash.toString(16)}`;
+}
+
+export function parseTexFile(text, key) {
+    const minEbNO = Number(text.match(/% minEbNO:\s*([^\n\r]+)/)?.[1].trim());
+    const stepEbNO = Number(text.match(/% stepEbNO:\s*([^\n\r]+)/)?.[1].trim());
+    const decType = text.match(/% decType:\s*([^\n\r]+)/)?.[1].trim();
+    const codeLen = Number(text.match(/% codeLen:\s*([^\n\r]+)/)?.[1].trim());
+    const codeDim = Number(text.match(/% codeDim:\s*([^\n\r]+)/)?.[1].trim());
+    const infoKey = text.match(/% infoKey:\s*([^\n\r]+)/)?.[1].trim();
+
+    const plots = [];
+    const regex = /coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{([^}]*)\}/g;
+    
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+        const coordBlock = match[1];
+        const legend = match[2].replace(/\\_/g, "_").trim();
+        /* Extract only the y-values */
+        const errData = [...coordBlock.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)]
+            .map(m => Number(m[1]));
+        plots.push({
+            legend,
+            errData
+        });
+    }
+    const dataNew = {
+        bitErr: {
+            name: plots[0].legend,
+            value: plots[0].errData,
+            color: getCodeColor(colorIndex++),
+            lineType: "solid"
+        },
+        wordErr: {
+            name: plots[1].legend,
+            value: plots[1].errData,
+            color: getCodeColor(colorIndex++),
+            lineType: "dash"
+        },
+        EbNO: {
+            start: minEbNO,
+            steps: stepEbNO
+        },
+        codeLen: codeLen,
+        codeDim: codeDim,
+        decType: decType,
+        infoKey: infoKey
+    };
+    /* Store in dataCache */ 
+    dataCache[key] = structuredClone(dataNew);
+
+    /* Modify Config-EbNO for "uncodedDataPlot" */
+    Config.sim.startVal = minEbNO;
+    Config.sim.stepVal = stepEbNO;
+    Config.sim.stopVal = minEbNO + (plots[0].errData.length-1) * stepEbNO;
+
+    return dataNew;
 }
 
 export function updateCacheData () {

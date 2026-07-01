@@ -1,8 +1,8 @@
-import { UI, Type, Config } from './home-config.js'
+import { UI, Type, Config, dataCache } from './home-config.js'
 import { login, register } from './home-auth.js'
 import { plotSelectedData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, getMatrix, getHashMatrix } from './home-data.js'
-import { isDataAvailable, getDataNew, updateCacheData } from './home-data.js'
+import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
@@ -167,6 +167,20 @@ window.addEventListener("load", () => {
             UI.GMatBox.checked = false;
         }
         UI.matrix.value = Config.code.matrix.value;
+    });
+
+    UI.texFile.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const key = file.name.replace(/\.tex$/i, "");
+        if (dataCache[key]) {
+            console.log("Using webpage cached data with key: ", key);
+            return;
+        }
+        const text = await file.text();        
+        const dataNew = parseTexFile(text, key); 
+        plotSelectedData(dataNew, updateCacheData());
     });
 
     UI.runButton.addEventListener("click", async () => {        

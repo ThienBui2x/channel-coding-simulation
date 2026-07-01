@@ -53,14 +53,20 @@ body {
     font-weight: 650;
     color: #18c8c8;
 }
-
 .form-label {
     font-size: 20px;
     font-weight: 650;
     color: #2891cd;
     position: relative; /* required for tooltip positioning */
 }
+.form-label-s1 {
+    font-size: 16px;
+    font-weight: 650;
+    color: #2891cd;
+    position: relative;
+}
 /* tooltip */
+.form-label-s1::after,
 .form-label::after {
     content: attr(line1) "\A" attr(line2);
     position: absolute;
@@ -79,16 +85,10 @@ body {
     pointer-events: none;
     transition: opacity 0.15s ease-in-out;
 }
-
 /* show on hover */
+.form-label-s1:hover::after,
 .form-label:hover::after {
     opacity: 1;
-}
-
-.form-label-s1 {
-    font-size: 15px;
-    font-weight: 650;
-    color: #2891cd;
 }
 
 .form-input {

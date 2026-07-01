@@ -226,7 +226,7 @@ nativeWorker.on("completed", async job => {
             `,
             attachments: [
                 {
-                    filename: `result_${rx.simKey}.tex`,
+                    filename: `${rx.simKey}.tex`,
                     path: texPath
                 }
             ]
