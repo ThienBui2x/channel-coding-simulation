@@ -276,6 +276,13 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         }
         berData = getSimData (code, simCfg, codeCfg);
     }
+    else if (codeCfg.type == "RS") {
+        RSCode<F> code(codeCfg.alpha, codeCfg.beta, codeCfg.param);
+        if (codeCfg.isSystematic) {
+            code = RSCode<F>(code.get_equivalent_code_in_standard_form());  
+        }
+        berData = getSimData (code, simCfg, codeCfg);        
+    }
     else if (codeCfg.type == "GRS") {
         GRSCode<F> code = buildGRSCode(codeCfg);
         if (codeCfg.isSystematic) {

@@ -33,6 +33,8 @@ struct CodeConfig {
     int order;
     string matType;
     string matrix;
+    int alpha;
+    int beta;
     string locator;
     string multiplier;
     int simType;
