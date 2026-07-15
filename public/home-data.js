@@ -1,6 +1,6 @@
 import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
-import { getPlotData } from './home-plot.js'
-import { getCodeColor } from './home-plot.js'
+import { getPlotData, getCodeColor } from './home-plot.js'
+import { toUnderscore } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
@@ -143,7 +143,7 @@ export function getInfoNew (res) {
 
 function getUniqueKey(isInfoOnly) {
     /* Construct unique key for each run */
-    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
+    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${toUnderscore(Config.poly.vec)})`;  
 
     let key_infix = ``;
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
@@ -163,7 +163,7 @@ function getUniqueKey(isInfoOnly) {
     /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
         key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}` +
-                     `( Goal:${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
+                     `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
     }
     else {

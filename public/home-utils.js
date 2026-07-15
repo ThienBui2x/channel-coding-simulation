@@ -39,7 +39,6 @@ export function polyVecToDeg(polyVecStr) {
 }
 /* ----------------- End of Direct Conversion from PolyVec to PolyDeg ------------------ */
 
-
 export function toUnderscore(vecStr) {     // toUnderscoreString()
     return vecStr
         .replace(/[\[\]\(\)\{\}\s]/g, "")
