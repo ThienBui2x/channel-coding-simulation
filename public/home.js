@@ -7,13 +7,13 @@ import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
-const mySimRequest = new Worker("home-services.js", { type: "module" });
+let mySimRequest = new Worker("home-services.js", { type: "module" });  
 
 mySimRequest.onmessage = (e) => {
     const msg = e.data;
     if(!msg.success) {
         UI.errOut.textContent = msg.errorMsg;
-        UI.polyOut.textContent = "Aborted";
+        UI.runOut.textContent = "Aborted";
         UI.polyButton.disabled = false;
         UI.runButton.disabled = false;
         return;
@@ -60,7 +60,7 @@ mySimRequest.onerror = (e) => {
     console.error("lineno:", e.lineno);
     console.error("colno:", e.colno);
     console.error("error object:", e.error);
-};
+};    
 
 /* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
 window.addEventListener("load", () => {
@@ -249,6 +249,16 @@ window.addEventListener("load", () => {
                 Config: Config
             });            
         }
+    });
+
+    UI.abortButton.addEventListener("click", async () => {
+
+        mySimRequest.terminate();
+        mySimRequest = new Worker("home-services.js", { type: "module" }); 
+
+        UI.runOut.textContent = "Aborted";
+        UI.polyButton.disabled = false;
+        UI.runButton.disabled = false;
     });
 
     UI.exportButton.addEventListener("click", async () => {

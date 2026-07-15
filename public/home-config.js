@@ -76,6 +76,7 @@ export const UI = {
     texFile : document.getElementById('tex-file'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
+    abortButton : document.getElementById("abort-btn"),
     exportButton : document.getElementById("export-btn"),
 
     genButton : document.getElementById("gen-btn"),
