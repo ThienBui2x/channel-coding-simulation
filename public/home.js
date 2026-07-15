@@ -1,7 +1,7 @@
 import { UI, Type, Config, dataCache } from './home-config.js'
 import { login, register } from './home-auth.js'
 import { plotSelectedData } from './home-plot.js'
-import { parseToConfig, parseMatrixFile, getMatrix, getHashMatrix } from './home-data.js'
+import { parseToConfig, parseMatrixFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
@@ -13,6 +13,7 @@ mySimRequest.onmessage = (e) => {
     const msg = e.data;
     if(!msg.success) {
         UI.errOut.textContent = msg.errorMsg;
+        UI.polyOut.textContent = "Aborted";
         UI.polyButton.disabled = false;
         UI.runButton.disabled = false;
         return;

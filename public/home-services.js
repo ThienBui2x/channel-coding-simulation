@@ -19,6 +19,8 @@ onmessage = async (e) => {
             type : String(msg.Config.code.type),
             param: Number(msg.Config.code.paramVal),
             order: Number(msg.Config.code.orderVal),
+            locator: String(msg.Config.code.locator),
+            multiplier: String(msg.Config.code.multiplier),
             matType: String(msg.Config.code.matrix.type),
             matHash: String(msg.Config.code.matrix.hash),
             matrix: String(msg.Config.code.matrix.value),                    

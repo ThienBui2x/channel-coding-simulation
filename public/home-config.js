@@ -42,6 +42,7 @@ export const UI = {
         Ham : document.getElementById("hamming-fields"),
         Gol : document.getElementById("golay-fields"),
         RM  : document.getElementById("rmuller-fields"),
+        GRS : document.getElementById("grsolomon-fields"),
         Lin : document.getElementById("linear-fields")
     },
     GMatBox   : document.getElementById("GMatBox"),
@@ -56,9 +57,13 @@ export const UI = {
         Rep : document.getElementById("code-length"),
         Ham : document.getElementById("code-param"),
         RM  : document.getElementById("code-rlength"),
+        GRS : document.getElementById("code-dim"),
     },
     order : document.getElementById("code-order"),
     type : document.getElementById("type-select"),
+    locator : document.getElementById("code-locator"),
+    multiplier: document.getElementById("code-multiplier"),
+
     decode : document.getElementById("decoding-select"),
     typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
@@ -141,6 +146,8 @@ export const Config = {
         fieldVal: 2,
         paramVal: 3,
         orderVal: 2,
+        locator: "{1,2,3}",     // alpha = 2
+        multiplier: "{1,2,3}",  // b = 0 -> normalized
         matrix: {
             type: "G",
             hash: "Gxxxxxxxx",

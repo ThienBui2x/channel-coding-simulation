@@ -37,7 +37,13 @@ export function parseToConfig (type) {
         if (UI.code.value === "Gol") Config.code.paramVal = 0;
         else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
     }
-    if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
+    if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);   
+    if (UI.code.value === "GRS") {
+        Config.code.locator = getVector(UI.locator.value);
+        Config.code.multiplier = getVector(UI.multiplier.value);
+        Config.code.paramVal = parseInt(UI.param["GRS"].value);
+    }
+    
     Config.code.isSys = UI.systematicBox.checked;   
     
     switch (type) {
@@ -147,9 +153,10 @@ function getUniqueKey(isInfoOnly) {
 
     let key_infix = ``;
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
-    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
     else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
-
+    else if (Config.code.type === "GRS") key_infix = `(a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
+    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    
     let isSys = "";
     if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
@@ -230,7 +237,7 @@ export function parseMatrixFile(text) {
     Config.code.matrix.hash = getHashMatrix(Config.code.matrix); 
 }
 
-export function getMatrix(input) {
+function getMatrix(input) {
 
     const normalized = input
         .replace(/\r/g, '')
@@ -253,7 +260,7 @@ export function getMatrix(input) {
     return `{{${rows.join('},{')}}}`;
 }
 
-export function getHashMatrix(cfgMat) {
+function getHashMatrix(cfgMat) {
     const cleaned = cfgMat.value
         .replace(/\s+/g, '')
         .replace(/^\{\{|\}\}$/g, '');
@@ -270,6 +277,21 @@ export function getHashMatrix(cfgMat) {
         hash >>>= 0;
     }
     return `${cfgMat.type}${hash.toString(16)}`;
+}
+
+function getVector(input) {
+    const normalized = input
+        .replace(/\r/g, "")
+        // Remove vector/matrix decorations
+        .replace(/[{}()[\]⌈⌉⌊⌋]/g, "")
+        .replace(/\|/g, " ")
+        .trim();
+
+    const elements = normalized
+        .split(/[\s,;]+/)   // Split on spaces, commas, or semicolons
+        .filter(Boolean);
+
+    return `{${elements.join(",")}}`;
 }
 
 export function parseTexFile(text, key) {

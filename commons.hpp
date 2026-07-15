@@ -33,6 +33,8 @@ struct CodeConfig {
     int order;
     string matType;
     string matrix;
+    string locator;
+    string multiplier;
     int simType;
     int decodingType;
     bool isSystematic;

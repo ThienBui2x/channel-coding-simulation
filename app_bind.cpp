@@ -25,6 +25,8 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("order",         &CodeConfig::order)
         .field("matType",       &CodeConfig::matType)
         .field("matrix",        &CodeConfig::matrix)
+        .field("locator",       &CodeConfig::locator)
+        .field("multiplier",    &CodeConfig::multiplier)
         .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
         .field("isSys",         &CodeConfig::isSystematic)
