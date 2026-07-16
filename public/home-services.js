@@ -178,7 +178,7 @@ async function loadWasm(Config) {
         printErr: (text) => {   // redirect "cerr" in C++
             postMessage({
                 type: "LOG_EVENT",
-                sucess: true,
+                success: true,
                 text
             });
         }
