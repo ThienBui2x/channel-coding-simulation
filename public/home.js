@@ -7,13 +7,13 @@ import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
+let timerID = null;
 let mySimRequest = new Worker("home-services.js", { type: "module" });  
 
 mySimRequest.onmessage = (e) => {
     const msg = e.data;
     if(!msg.success) {
         UI.errOut.textContent = msg.errorMsg;
-        UI.runOut.textContent = "Aborted";
         UI.polyButton.disabled = false;
         UI.runButton.disabled = false;
         return;
@@ -39,6 +39,7 @@ mySimRequest.onmessage = (e) => {
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
                 plotSelectedData(dataNew, updateCacheData());
+                stopTimer();
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
                 break;
@@ -54,6 +55,7 @@ mySimRequest.onmessage = (e) => {
     } 
 };
 mySimRequest.onerror = (e) => {
+    stopTimer();
     console.error("Worker error event:");
     console.error("message:", e.message);
     console.error("filename:", e.filename);
@@ -220,6 +222,7 @@ window.addEventListener("load", () => {
 
         if(parseToConfig("RUN_EVENT") === 0) return;
 
+        startTimer();
         UI.runOut.textContent = "Plotting ...";
       
         const dataCache = isDataAvailable();  
@@ -314,5 +317,39 @@ function openSim() {
         UI.runButton.disabled = false;
         UI.runOut.textContent = "Ready";        
         UI.simWindow.classList.add("hidden");
+    };
+}
+
+function startTimer() {
+    timerID = setTimeout(() => {
+        openTimeout();
+    }, 0.5 * 60 * 1000);
+}
+
+function stopTimer() {
+    clearTimeout(timerID);
+    timerID = null;    
+}
+
+function openTimeout() {
+    UI.timeWindow.classList.remove("hidden");
+
+    UI.continueButton.onclick = () => {
+        if(UI.timeoutBox.checked === false) startTimer();
+    
+        UI.timeWindow.classList.add("hidden");
+    };
+
+    UI.cancelButton.onclick = () => {
+        mySimRequest.terminate();
+        mySimRequest = new Worker("home-services.js", { type: "module" }); 
+
+        stopTimer();
+
+        UI.runOut.textContent = "Aborted";
+        UI.polyButton.disabled = false;
+        UI.runButton.disabled = false;
+                
+        UI.timeWindow.classList.add("hidden");  
     };
 }

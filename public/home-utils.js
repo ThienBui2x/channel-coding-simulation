@@ -1,4 +1,3 @@
-
 /* ------------------- Prime Number Availability for Finite Field ---------------------- */
 export function isPrime(n) {
     if (n < 2) return false;

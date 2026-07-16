@@ -99,10 +99,11 @@ onmessage = async (e) => {
                 break;
         }
     } catch (err) {
+        console.log("ERRORS: ", err);
         /* full error msg */
         postMessage ({
             success: false,
-            errorMsg: err.message
+            errorMsg: String(err)
         });
     }     
 };

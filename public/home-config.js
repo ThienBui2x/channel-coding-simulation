@@ -88,6 +88,11 @@ export const UI = {
     waitButton : document.getElementById("wait-btn"),
     scheduleButton : document.getElementById("schedule-btn"),
 
+    timeWindow : document.getElementById("open-timeout"),
+    timeoutBox : document.getElementById("timeoutBox"),
+    continueButton : document.getElementById("continue-btn"),
+    cancelButton : document.getElementById("cancel-btn"),
+
     polyOut : document.getElementById("poly-output"),
     genOut : document.getElementById("gen-output"),
     runOut : document.getElementById("run-output"),

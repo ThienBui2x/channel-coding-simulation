@@ -316,9 +316,7 @@
     <!-------------------------------------------------------------------------->
     <div id="open-sim" class="modal hidden">
         <div class="modal-content">
-
             <h3>Choose Execution Mode</h3>
-
             <p>How would you like to run the simulation?</p>
 
             <!-- email input (hidden unless schedule selected) -->
@@ -336,7 +334,21 @@
             <button id="closeModalBtn">Cancel</button>
 
         </div>
-    </div>    
+    </div> 
+    <!-------------------------------------------------------------------------->
+    <div id="open-timeout" class="modal hidden">   
+        <div class="modal-content">
+            <h3>Warning - Timeout reached </h3>
+            <p>How would you like to continue the simulation?</p>  
+            <div class="modal-actions">
+                <label class="form-label-s1"><input type="checkbox" id="timeoutBox"> 
+                    Do Not Show Again
+                </label>
+                <button id="continue-btn">Yes, continue for the simulation</button>
+                <button id="cancel-btn">No, abort the simulation</button>
+            </div>                      
+        </div>
+    </div>
     <!-------------------------------------------------------------------------->
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
