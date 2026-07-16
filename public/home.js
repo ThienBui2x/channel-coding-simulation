@@ -335,7 +335,7 @@ function openTimeout() {
     UI.timeWindow.classList.remove("hidden");
 
     UI.continueButton.onclick = () => {
-        if(UI.timeoutBox.checked === false) startTimer();
+        if(UI.timeoutBox.checked === false && timerID != null) startTimer();
     
         UI.timeWindow.classList.add("hidden");
     };
