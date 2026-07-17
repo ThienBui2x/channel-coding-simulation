@@ -38,6 +38,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("codeDim",       &Perr<double>::k)
         .field("bitErr",        &Perr<double>::bitErr)
         .field("wordErr",       &Perr<double>::wordErr)
+        .field("wordFail",      &Perr<double>::wordFail)
         .field("infoMsg",       &Perr<double>::infoMsg);
     emscripten::function("getBERData",  &getBERData);
 }

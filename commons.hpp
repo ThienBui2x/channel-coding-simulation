@@ -49,6 +49,7 @@ struct Perr {
     size_t k;
     std::vector<T> bitErr;
     std::vector<T> wordErr;
+    std::vector<T> wordFail;
     std::string infoMsg;
 };
 
