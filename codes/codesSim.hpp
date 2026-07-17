@@ -43,6 +43,49 @@ inline LinearCode<F> buildLinearCode (CodeConfig& codeCfg) {
     return H;         
 }
 
+inline GRSCode<F> buildGRSCode (CodeConfig& codeCfg) {
+    std::vector<int> values;
+    std::string num;
+
+    /* Construct locator vector (a) */
+    for (char c : codeCfg.locator) {
+        if (std::isdigit(c) || (c == '-' && num.empty())) {
+            num += c;
+        } else {
+            // End of a number
+            if (!num.empty()) {
+                values.push_back(std::stoi(num));
+                num.clear();
+            }
+        }
+    }   
+    Vector<F> a(values.size());
+    for (size_t i = 0; i < values.size(); ++i) {
+        a.set_component(i, F(values[i]));
+    }
+
+    /* Construct multiplier vector (d) */
+    values.clear();
+    num.clear();
+    for (char c : codeCfg.multiplier) {
+        if (std::isdigit(c) || (c == '-' && num.empty())) {
+            num += c;
+        } else {
+            // End of a number
+            if (!num.empty()) {
+                values.push_back(std::stoi(num));
+                num.clear();
+            }
+        }
+    }   
+    Vector<F> d(values.size());
+    for (size_t i = 0; i < values.size(); ++i) {
+        d.set_component(i, F(values[i]));
+    }    
+    GRSCode<F> code(a,d,codeCfg.param);
+    return code;    
+}
+
 template<typename CodeType>
 inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig codeCfg) {
     Perr<double> berData;
@@ -63,7 +106,10 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
 
     /* Check the code cyclicity */
     if(code.is_cyclic()) {
-        cout << "INFO: Given code is cyclic -- use Meggitt decoding" << endl;
+        if (codeCfg.type == "GRS" || codeCfg.type == "RS") {
+            cout << "INFO: Given code is cyclic -- use Welch–Berlekamp decoding" << endl;
+        }
+        else cout << "INFO: Given code is cyclic -- use Meggitt decoding" << endl;
     }
 
     for (int i = 0; i <= points; i++)  {
@@ -114,8 +160,12 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             break;
                         }
                         case BD_DECODING: {
-                            if(code.is_cyclic()) c_hat = code.dec_Meggitt(r);
-                            else c_hat = code.dec_BD(r);
+                            if (codeCfg.type == "GRS" || codeCfg.type == "RS") 
+                                c_hat = code.dec_WBA(r);
+                            else {
+                                if(code.is_cyclic()) c_hat = code.dec_Meggitt(r);
+                                else c_hat = code.dec_BD(r);
+                            }
                             break;
                         }
                         case REC_DECODING: {                        
@@ -219,13 +269,28 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         cerr << "ERROR: Reed-Muller code is only supported for binary field.\n";
 #endif         
     } 
-    else {
+    else if (codeCfg.type == "Lin") {
         LinearCode<F> code = buildLinearCode(codeCfg);
         if (codeCfg.isSystematic) {
             code = LinearCode<F>(code.get_equivalent_code_in_standard_form());  
         }
         berData = getSimData (code, simCfg, codeCfg);
     }
+    else if (codeCfg.type == "RS") {
+        RSCode<F> code(codeCfg.alpha, codeCfg.beta, codeCfg.param);
+        if (codeCfg.isSystematic) {
+            code = RSCode<F>(code.get_equivalent_code_in_standard_form());  
+        }
+        berData = getSimData (code, simCfg, codeCfg);        
+    }
+    else if (codeCfg.type == "GRS") {
+        GRSCode<F> code = buildGRSCode(codeCfg);
+        if (codeCfg.isSystematic) {
+            code = GRSCode<F>(code.get_equivalent_code_in_standard_form());
+        }
+        berData = getSimData (code, simCfg, codeCfg);
+    }
+
     return berData;
 }
 

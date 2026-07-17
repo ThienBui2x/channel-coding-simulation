@@ -42,6 +42,8 @@ export const UI = {
         Ham : document.getElementById("hamming-fields"),
         Gol : document.getElementById("golay-fields"),
         RM  : document.getElementById("rmuller-fields"),
+        RS  : document.getElementById("rsolomon-fields"),
+        GRS : document.getElementById("grsolomon-fields"),
         Lin : document.getElementById("linear-fields")
     },
     GMatBox   : document.getElementById("GMatBox"),
@@ -56,9 +58,16 @@ export const UI = {
         Rep : document.getElementById("code-length"),
         Ham : document.getElementById("code-param"),
         RM  : document.getElementById("code-rlength"),
+        RS  : document.getElementById("code-dim"),
+        GRS : document.getElementById("code-gdim"),
     },
     order : document.getElementById("code-order"),
     type : document.getElementById("type-select"),
+    alpha : document.getElementById("code-alpha"),
+    beta : document.getElementById("code-beta"),
+    locator : document.getElementById("code-locator"),
+    multiplier: document.getElementById("code-multiplier"),
+
     decode : document.getElementById("decoding-select"),
     typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
@@ -67,6 +76,7 @@ export const UI = {
     texFile : document.getElementById('tex-file'),
     fileName : document.getElementById("file-name"),
     runButton : document.getElementById("run-btn"),
+    abortButton : document.getElementById("abort-btn"),
     exportButton : document.getElementById("export-btn"),
 
     genButton : document.getElementById("gen-btn"),
@@ -77,6 +87,11 @@ export const UI = {
     email : document.getElementById("email-input"),
     waitButton : document.getElementById("wait-btn"),
     scheduleButton : document.getElementById("schedule-btn"),
+
+    timeWindow : document.getElementById("open-timeout"),
+    timeoutBox : document.getElementById("timeoutBox"),
+    continueButton : document.getElementById("continue-btn"),
+    cancelButton : document.getElementById("cancel-btn"),
 
     polyOut : document.getElementById("poly-output"),
     genOut : document.getElementById("gen-output"),
@@ -141,6 +156,10 @@ export const Config = {
         fieldVal: 2,
         paramVal: 3,
         orderVal: 2,
+        alpha: 2,
+        beta: 0,
+        locator: "{1,2,3}",     // alpha = 2
+        multiplier: "{1,2,3}",  // beta = 0 -> normalized
         matrix: {
             type: "G",
             hash: "Gxxxxxxxx",

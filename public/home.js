@@ -1,13 +1,14 @@
 import { UI, Type, Config, dataCache } from './home-config.js'
 import { login, register } from './home-auth.js'
 import { plotSelectedData } from './home-plot.js'
-import { parseToConfig, parseMatrixFile, getMatrix, getHashMatrix } from './home-data.js'
+import { parseToConfig, parseMatrixFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
 import { isPrime } from './home-utils.js'
 
-const mySimRequest = new Worker("home-services.js", { type: "module" });
+let timerID = null;
+let mySimRequest = new Worker("home-services.js", { type: "module" });  
 
 mySimRequest.onmessage = (e) => {
     const msg = e.data;
@@ -38,6 +39,7 @@ mySimRequest.onmessage = (e) => {
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
                 plotSelectedData(dataNew, updateCacheData());
+                stopTimer();
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
                 break;
@@ -53,13 +55,14 @@ mySimRequest.onmessage = (e) => {
     } 
 };
 mySimRequest.onerror = (e) => {
+    stopTimer();
     console.error("Worker error event:");
     console.error("message:", e.message);
     console.error("filename:", e.filename);
     console.error("lineno:", e.lineno);
     console.error("colno:", e.colno);
     console.error("error object:", e.error);
-};
+};    
 
 /* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
 window.addEventListener("load", () => {
@@ -219,6 +222,7 @@ window.addEventListener("load", () => {
 
         if(parseToConfig("RUN_EVENT") === 0) return;
 
+        startTimer();
         UI.runOut.textContent = "Plotting ...";
       
         const dataCache = isDataAvailable();  
@@ -248,6 +252,16 @@ window.addEventListener("load", () => {
                 Config: Config
             });            
         }
+    });
+
+    UI.abortButton.addEventListener("click", async () => {
+
+        mySimRequest.terminate();
+        mySimRequest = new Worker("home-services.js", { type: "module" }); 
+
+        UI.runOut.textContent = "Aborted";
+        UI.polyButton.disabled = false;
+        UI.runButton.disabled = false;
     });
 
     UI.exportButton.addEventListener("click", async () => {
@@ -303,5 +317,39 @@ function openSim() {
         UI.runButton.disabled = false;
         UI.runOut.textContent = "Ready";        
         UI.simWindow.classList.add("hidden");
+    };
+}
+
+function startTimer() {
+    timerID = setTimeout(() => {
+        openTimeout();
+    }, 0.5 * 60 * 1000);
+}
+
+function stopTimer() {
+    clearTimeout(timerID);
+    timerID = null;    
+}
+
+function openTimeout() {
+    UI.timeWindow.classList.remove("hidden");
+
+    UI.continueButton.onclick = () => {
+        if(UI.timeoutBox.checked === false && timerID != null) startTimer();
+    
+        UI.timeWindow.classList.add("hidden");
+    };
+
+    UI.cancelButton.onclick = () => {
+        mySimRequest.terminate();
+        mySimRequest = new Worker("home-services.js", { type: "module" }); 
+
+        stopTimer();
+
+        UI.runOut.textContent = "Aborted";
+        UI.polyButton.disabled = false;
+        UI.runButton.disabled = false;
+                
+        UI.timeWindow.classList.add("hidden");  
     };
 }

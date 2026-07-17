@@ -1,4 +1,3 @@
-
 /* ------------------- Prime Number Availability for Finite Field ---------------------- */
 export function isPrime(n) {
     if (n < 2) return false;
@@ -38,7 +37,6 @@ export function polyVecToDeg(polyVecStr) {
     return deg;
 }
 /* ----------------- End of Direct Conversion from PolyVec to PolyDeg ------------------ */
-
 
 export function toUnderscore(vecStr) {     // toUnderscoreString()
     return vecStr

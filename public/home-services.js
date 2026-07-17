@@ -19,6 +19,10 @@ onmessage = async (e) => {
             type : String(msg.Config.code.type),
             param: Number(msg.Config.code.paramVal),
             order: Number(msg.Config.code.orderVal),
+            alpha: Number(msg.Config.code.alpha),
+            beta: Number(msg.Config.code.beta),
+            locator: String(msg.Config.code.locator),
+            multiplier: String(msg.Config.code.multiplier),
             matType: String(msg.Config.code.matrix.type),
             matHash: String(msg.Config.code.matrix.hash),
             matrix: String(msg.Config.code.matrix.value),                    
@@ -95,10 +99,11 @@ onmessage = async (e) => {
                 break;
         }
     } catch (err) {
+        console.log("ERRORS: ", err);
         /* full error msg */
         postMessage ({
             success: false,
-            errorMsg: err.message
+            errorMsg: String(err)
         });
     }     
 };
@@ -173,7 +178,7 @@ async function loadWasm(Config) {
         printErr: (text) => {   // redirect "cerr" in C++
             postMessage({
                 type: "LOG_EVENT",
-                sucess: true,
+                success: true,
                 text
             });
         }

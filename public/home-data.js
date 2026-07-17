@@ -1,6 +1,6 @@
 import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
-import { getPlotData } from './home-plot.js'
-import { getCodeColor } from './home-plot.js'
+import { getPlotData, getCodeColor } from './home-plot.js'
+import { toUnderscore } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
@@ -37,7 +37,18 @@ export function parseToConfig (type) {
         if (UI.code.value === "Gol") Config.code.paramVal = 0;
         else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
     }
-    if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);        
+    if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);   
+    if (UI.code.value === "RS") {
+        Config.code.alpha = parseInt(UI.alpha.value);
+        Config.code.beta = parseInt(UI.beta.value);
+        Config.code.paramVal = parseInt(UI.param["RS"].value);
+    }
+    if (UI.code.value === "GRS") {
+        Config.code.locator = getVector(UI.locator.value);
+        Config.code.multiplier = getVector(UI.multiplier.value);
+        Config.code.paramVal = parseInt(UI.param["GRS"].value);
+    }
+    
     Config.code.isSys = UI.systematicBox.checked;   
     
     switch (type) {
@@ -143,13 +154,17 @@ export function getInfoNew (res) {
 
 function getUniqueKey(isInfoOnly) {
     /* Construct unique key for each run */
-    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
+    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${toUnderscore(Config.poly.vec)})`;  
 
     let key_infix = ``;
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
-    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
     else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
-
+    else if (Config.code.type === "RS") 
+        key_infix = `(alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
+    else if (Config.code.type === "GRS") 
+        key_infix = `(a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
+    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    
     let isSys = "";
     if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
@@ -163,7 +178,7 @@ function getUniqueKey(isInfoOnly) {
     /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
         key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}` +
-                     `( Goal:${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
+                     `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
     }
     else {
@@ -230,7 +245,7 @@ export function parseMatrixFile(text) {
     Config.code.matrix.hash = getHashMatrix(Config.code.matrix); 
 }
 
-export function getMatrix(input) {
+function getMatrix(input) {
 
     const normalized = input
         .replace(/\r/g, '')
@@ -253,7 +268,7 @@ export function getMatrix(input) {
     return `{{${rows.join('},{')}}}`;
 }
 
-export function getHashMatrix(cfgMat) {
+function getHashMatrix(cfgMat) {
     const cleaned = cfgMat.value
         .replace(/\s+/g, '')
         .replace(/^\{\{|\}\}$/g, '');
@@ -270,6 +285,21 @@ export function getHashMatrix(cfgMat) {
         hash >>>= 0;
     }
     return `${cfgMat.type}${hash.toString(16)}`;
+}
+
+function getVector(input) {
+    const normalized = input
+        .replace(/\r/g, "")
+        // Remove vector/matrix decorations
+        .replace(/[{}()[\]⌈⌉⌊⌋]/g, "")
+        .replace(/\|/g, " ")
+        .trim();
+
+    const elements = normalized
+        .split(/[\s,;]+/)   // Split on spaces, commas, or semicolons
+        .filter(Boolean);
+
+    return `{${elements.join(",")}}`;
 }
 
 export function parseTexFile(text, key) {
