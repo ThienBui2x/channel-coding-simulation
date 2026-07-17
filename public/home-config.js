@@ -103,17 +103,19 @@ export const UI = {
 
     showButton : document.getElementById("show-btn"),
     showSections : document.getElementById("show-fields"),
-    VIDecBox : document.getElementById("VIDecBox"),
-    BDDecBox : document.getElementById("BDDecBox"),
-    BCJRDecBox : document.getElementById("BCJRDecBox"),
-    RMDecBox : document.getElementById("RMDecBox"),
-    BPDecBox : document.getElementById("BPDecBox"),
-
-    bitErrBox : document.getElementById("bitErrBox"),
-    wordErrBox : document.getElementById("wordErrBox"),
-    wordFailBox : document.getElementById("wordFailBox"),
-    uncodedBox : document.getElementById("uncodedBox"),
-    ShannonBox : document.getElementById("ShannonBox")
+    
+    plotCheckBoxes: {
+        VI_dec  : document.getElementById("VIDecBox"),
+        BD_dec  : document.getElementById("BDDecBox"),
+        BCJR_dec: document.getElementById("BCJRDecBox"),
+        RM_dec  : document.getElementById("RMDecBox"),
+        BP_dec  : document.getElementById("BPDecBox"),  
+        bitErr  : document.getElementById("bitErrBox"),
+        wordErr : document.getElementById("wordErrBox"),
+        wordFail: document.getElementById("wordFailBox"),  
+        uncoded : document.getElementById("uncodedBox"),  
+        Shannon : document.getElementById("ShannonBox")
+    },
 }
 
 export const Type = {
@@ -183,67 +185,20 @@ export const Config = {
 export const dataCache = {};
 export const infoCache = {};
 
-export const currTrace = {
-    // Key should be matched with errKey in database
-    VI_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        },
-        wordFail: {
-            traces: []
-        }         
-    },
-    BD_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        },
-        wordFail: {
-            traces: []
-        }   
-    }, 
-    BCJR_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        },
-        wordFail: {
-            traces: []
-        }           
-    }, 
-    RM_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        },
-        wordFail: {
-            traces: []
-        }           
-    },   
-    BP_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        },
-        wordFail: {
-            traces: []
-        }           
-    },          
-    uncodedBitErr: {    // Only for bitErr
-        traces: []
-    },  
-    ShannonLimit: {     // Only for wordErr
-        traces: []
-    }
-};
+
+export const currTrace = Object.fromEntries(
+    Object.keys(Type.decoding).map(dec => [dec, decoderTrace()])
+);
+Object.assign(currTrace, {
+    uncodedBitErr: emptyTrace(),
+    ShannonLimit: emptyTrace()
+});
+function emptyTrace() {
+    return { traces: [] };
+}
+function decoderTrace() {
+    return Object.fromEntries(
+        Type.errors.map(err => [err, emptyTrace()])
+    );
+}
+

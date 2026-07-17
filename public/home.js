@@ -321,9 +321,10 @@ function openSim() {
 }
 
 function startTimer() {
+    /* timeouts in ms */
     timerID = setTimeout(() => {
         openTimeout();
-    }, 0.5 * 60 * 1000);
+    }, 5 * 60 * 1000);
 }
 
 function stopTimer() {

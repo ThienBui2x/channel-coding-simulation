@@ -2,81 +2,32 @@ import { Type, Config, dataCache, currTrace } from './home-config.js'
 
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
-    currTrace.VI_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.VIdec && status.bitErr);
-    }); 
-    currTrace.BD_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.BDdec && status.bitErr);
-    }); 
-    currTrace.BCJR_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.BCJRdec && status.bitErr);
-    });  
-    currTrace.RM_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.RMdec && status.bitErr);
-    });  
-    currTrace.BP_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.BPdec && status.bitErr);
-    });               
+    const decoders = Object.keys(Type.decoding);
+    for (const dec of decoders) {
+        for (const err of Type.errors) {
+            currTrace[dec][err].traces.forEach(t => {
+                t.visible = status[dec] && status[err];
+            });
+        }
+    }
     /* Uncoded Bit-Error is only applicable when Bit-Error is selected */
     currTrace.uncodedBitErr.traces.forEach(t => {
         t.visible = (status.bitErr === true) ? status.uncoded : false;
     });  
-    currTrace.VI_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.VIdec && status.wordErr);
-    }); 
-    currTrace.BD_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.BDdec && status.wordErr);
-    }); 
-    currTrace.BCJR_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.BCJRdec && status.wordErr);
-    }); 
-    currTrace.RM_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.RMdec && status.wordErr);
-    });  
-    currTrace.BP_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.BPdec && status.wordErr);
-    });         
     /* Shannon Limit is only applicable when Word-Error is selected */
     currTrace.ShannonLimit.traces.forEach(t => {
         t.visible = (status.wordErr === true) ? status.Shannon : false;
     }); 
-    currTrace.VI_dec.wordFail.traces.forEach(t => {
-        t.visible = (status.VIdec && status.wordFail);
-    }); 
-    currTrace.BD_dec.wordFail.traces.forEach(t => {
-        t.visible = (status.BDdec && status.wordFail);
-    }); 
-    currTrace.BCJR_dec.wordFail.traces.forEach(t => {
-        t.visible = (status.BCJRdec && status.wordFail);
-    }); 
-    currTrace.RM_dec.wordFail.traces.forEach(t => {
-        t.visible = (status.RMdec && status.wordFail);
-    });  
-    currTrace.BP_dec.wordFail.traces.forEach(t => {
-        t.visible = (status.BPdec && status.wordFail);
-    });      
-    
+
     /* The '...' indicate a flat array [trace, trace, trace, trace]
      * Otherwise, we receive with [ [trace, trace], [trace, trace] ] 
      */
     const traces = [
         ...currTrace.uncodedBitErr.traces,
-        ...currTrace.VI_dec.bitErr.traces,
-        ...currTrace.BD_dec.bitErr.traces,
-        ...currTrace.BCJR_dec.bitErr.traces,   
-        ...currTrace.RM_dec.bitErr.traces,  
-        ...currTrace.BP_dec.bitErr.traces,     
-        ...currTrace.VI_dec.wordErr.traces,
-        ...currTrace.BD_dec.wordErr.traces,
-        ...currTrace.BCJR_dec.wordErr.traces,  
-        ...currTrace.RM_dec.wordErr.traces,   
-        ...currTrace.BP_dec.wordErr.traces,    
-        ...currTrace.VI_dec.wordFail.traces,
-        ...currTrace.BD_dec.wordFail.traces,
-        ...currTrace.BCJR_dec.wordFail.traces,  
-        ...currTrace.RM_dec.wordFail.traces,   
-        ...currTrace.BP_dec.wordFail.traces,           
-        ...currTrace.ShannonLimit.traces
+        ...currTrace.ShannonLimit.traces,
+        ...decoders.flatMap(dec => 
+            Type.errors.flatMap(err => currTrace[dec][err].traces)
+        )        
     ];
     Plotly.react("graph", traces, getPlotLayout());
 }
@@ -199,6 +150,7 @@ function addUndocedToTraces() {
     currTrace.uncodedBitErr.traces.push(trace);
     return [trace];
 }
+
 function getUncodedData() {
     const x = [];
     const y = [];
