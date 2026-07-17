@@ -210,6 +210,7 @@ function getPlottingCheckBoxStates () {
         BPdec   :   UI.BPDecBox.checked,
         bitErr  :   UI.bitErrBox.checked,
         wordErr :   UI.wordErrBox.checked,
+        wordFail:   UI.wordFailBox.checked,
         uncoded :   UI.uncodedBox.checked,
         Shannon :   UI.ShannonBox.checked
     };
@@ -270,6 +271,10 @@ UI.wordErrBox.addEventListener("change", () => {
     updateCurrPlot(status);
     /* Shannon Limit is only applicable  when Word-Error is selected */
     updatePlottingCheckBoxes(UI.wordErrBox.checked ? "Shannon-en" : "Shannon-dis");
+});
+UI.wordFailBox.addEventListener("change", () => {
+    const status = getPlottingCheckBoxStates();
+    updateCurrPlot(status);
 });
 UI.uncodedBox.addEventListener("change", () => {
     const status = getPlottingCheckBoxStates();

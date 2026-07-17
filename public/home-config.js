@@ -111,6 +111,7 @@ export const UI = {
 
     bitErrBox : document.getElementById("bitErrBox"),
     wordErrBox : document.getElementById("wordErrBox"),
+    wordFailBox : document.getElementById("wordFailBox"),
     uncodedBox : document.getElementById("uncodedBox"),
     ShannonBox : document.getElementById("ShannonBox")
 }
@@ -135,10 +136,11 @@ export const Type = {
     lineStyle: {
         solid   : '',  // PGFPlot default is solid
         dash    : 'dashed',
+        dot     : 'dotted',
         dashdot : 'dash dot',
         longdash: 'densely dashed'
     },
-    errors : ["bitErr", "wordErr"]
+    errors : ["bitErr", "wordErr", "wordFail"]
 }
 
 export const Config = {
@@ -189,7 +191,10 @@ export const currTrace = {
         },
         wordErr: {
             traces: []
-        } 
+        },
+        wordFail: {
+            traces: []
+        }         
     },
     BD_dec: {
         bitErr: {             
@@ -197,7 +202,10 @@ export const currTrace = {
         },
         wordErr: {
             traces: []
-        } 
+        },
+        wordFail: {
+            traces: []
+        }   
     }, 
     BCJR_dec: {
         bitErr: {             
@@ -205,7 +213,10 @@ export const currTrace = {
         },
         wordErr: {
             traces: []
-        }         
+        },
+        wordFail: {
+            traces: []
+        }           
     }, 
     RM_dec: {
         bitErr: {             
@@ -213,7 +224,10 @@ export const currTrace = {
         },
         wordErr: {
             traces: []
-        }         
+        },
+        wordFail: {
+            traces: []
+        }           
     },   
     BP_dec: {
         bitErr: {             
@@ -221,7 +235,10 @@ export const currTrace = {
         },
         wordErr: {
             traces: []
-        }         
+        },
+        wordFail: {
+            traces: []
+        }           
     },          
     uncodedBitErr: {    // Only for bitErr
         traces: []

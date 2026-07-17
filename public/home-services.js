@@ -79,7 +79,8 @@ onmessage = async (e) => {
                     codeLen: wasmRaw.codeLen,
                     codeDim: wasmRaw.codeDim,
                     bitErr: Array.from(wasmRaw.bitErr),
-                    wordErr: Array.from(wasmRaw.wordErr)
+                    wordErr: Array.from(wasmRaw.wordErr),
+                    wordFail: Array.from(wasmRaw.wordFail),
                 };
                 
                 postMessage ({

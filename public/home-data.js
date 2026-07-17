@@ -116,6 +116,12 @@ export function getDataNew (res) {
             color: getCodeColor(colorIndex++),
             lineType: "dash"
         },
+        wordFail: {
+            name: `Word-Failure ${newName}`,
+            value: res.wordFail,
+            color: getCodeColor(colorIndex++),
+            lineType: "dot"            
+        },
         EbNO: {
             start: Config.sim.startVal,
             steps: Config.sim.stepVal

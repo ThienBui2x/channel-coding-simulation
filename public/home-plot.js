@@ -40,6 +40,21 @@ export function updateCurrPlot(status) {
     currTrace.ShannonLimit.traces.forEach(t => {
         t.visible = (status.wordErr === true) ? status.Shannon : false;
     }); 
+    currTrace.VI_dec.wordFail.traces.forEach(t => {
+        t.visible = (status.VIdec && status.wordFail);
+    }); 
+    currTrace.BD_dec.wordFail.traces.forEach(t => {
+        t.visible = (status.BDdec && status.wordFail);
+    }); 
+    currTrace.BCJR_dec.wordFail.traces.forEach(t => {
+        t.visible = (status.BCJRdec && status.wordFail);
+    }); 
+    currTrace.RM_dec.wordFail.traces.forEach(t => {
+        t.visible = (status.RMdec && status.wordFail);
+    });  
+    currTrace.BP_dec.wordFail.traces.forEach(t => {
+        t.visible = (status.BPdec && status.wordFail);
+    });      
     
     /* The '...' indicate a flat array [trace, trace, trace, trace]
      * Otherwise, we receive with [ [trace, trace], [trace, trace] ] 
@@ -55,7 +70,12 @@ export function updateCurrPlot(status) {
         ...currTrace.BD_dec.wordErr.traces,
         ...currTrace.BCJR_dec.wordErr.traces,  
         ...currTrace.RM_dec.wordErr.traces,   
-        ...currTrace.BP_dec.wordErr.traces,     
+        ...currTrace.BP_dec.wordErr.traces,    
+        ...currTrace.VI_dec.wordFail.traces,
+        ...currTrace.BD_dec.wordFail.traces,
+        ...currTrace.BCJR_dec.wordFail.traces,  
+        ...currTrace.RM_dec.wordFail.traces,   
+        ...currTrace.BP_dec.wordFail.traces,           
         ...currTrace.ShannonLimit.traces
     ];
     Plotly.react("graph", traces, getPlotLayout());
