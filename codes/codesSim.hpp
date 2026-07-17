@@ -130,7 +130,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
         if (codeCfg.isSimulation == false) {
             switch (codeCfg.decodingType) {
                 /* Calculate Bhattacharyya Bound (stored in word-error)*/
-                case VI_DECODING: {
+                case ML_DECODING: {
                     auto gamma = channel.get_Bhattacharyya_param();
                     berData.wordErr.push_back(code.Bhattacharyya_bound(gamma)); 
                     break;
@@ -162,7 +162,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                     if (codeCfg.simType == HARD) {
                         auto r = channel(c);  
                         switch (codeCfg.decodingType) {
-                            case VI_DECODING: {
+                            case ML_DECODING: {
                                 c_hat = code.dec_Viterbi(r);
                                 break;
                             }
@@ -197,12 +197,12 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                         auto L = LLRs(y);
 #endif        
                         switch (codeCfg.decodingType) {
-                            case VI_DECODING: {
+                            case ML_DECODING: {
                                 c_hat = code.dec_Viterbi_soft(L);
                                 u_hat = code.encinv(c_hat); 
                                 break;
                             }
-                            case BCJR_DECODING: {
+                            case ss_MAP_DECODING: {
                                 c_hat = code.dec_BCJR(L);  
                                 u_hat = c_hat.get_subvector(0, berData.k); 
                                 break;

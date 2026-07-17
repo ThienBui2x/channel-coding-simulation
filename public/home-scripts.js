@@ -109,9 +109,9 @@ function updateDecodingOptions() {
         decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
     }
     if (UI.typeRunning.value === "calc") {
-        decodeOptions["VI_dec"].disabled = false;
+        decodeOptions["ML_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
-        decodeOptions["BCJR_dec"].disabled = true;
+        decodeOptions["ss_MAP_dec"].disabled = true;
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
 
@@ -120,15 +120,15 @@ function updateDecodingOptions() {
     } 
     else {
         if (UI.type.value === "") {
-            decodeOptions["VI_dec"].disabled = true;
+            decodeOptions["ML_dec"].disabled = true;
             decodeOptions["BD_dec"].disabled = true;
-            decodeOptions["BCJR_dec"].disabled = true; 
+            decodeOptions["ss_MAP_dec"].disabled = true; 
             decodeOptions["RM_dec"].disabled = true; 
             decodeOptions["BP_dec"].disabled = true;             
         } else {
-            decodeOptions["VI_dec"].disabled = false;
+            decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
-            decodeOptions["BCJR_dec"].disabled = (UI.type.value === "hard");
+            decodeOptions["ss_MAP_dec"].disabled = (UI.type.value === "hard");
             decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
         }

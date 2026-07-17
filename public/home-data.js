@@ -131,8 +131,8 @@ export function getDataNew (res) {
         decType: UI.decode.value,
         infoKey: getUniqueKey(true)
     };
-    /* Bhattacharyya Bound as wordErr in VI Decoding (calc) */
-    if (Config.code.decType === Type.decoding.VI_dec && Boolean(Config.code.isSim) === false) {     
+    /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
+    if (Config.code.decType === Type.decoding.ML_dec && Boolean(Config.code.isSim) === false) {     
         dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
     }
     /* Store in dataCache */ 

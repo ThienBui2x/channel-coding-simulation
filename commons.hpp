@@ -59,9 +59,9 @@ enum SimType {
 };
 
 enum DecType {
-    VI_DECODING = 0,
+    ML_DECODING = 0,
     BD_DECODING,
-    BCJR_DECODING,
+    ss_MAP_DECODING,
     REC_DECODING,
     BP_DECODING
 };

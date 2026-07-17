@@ -103,18 +103,18 @@ export const UI = {
 
     showButton : document.getElementById("show-btn"),
     showSections : document.getElementById("show-fields"),
-    
+
     plotCheckBoxes: {
-        VI_dec  : document.getElementById("VIDecBox"),
-        BD_dec  : document.getElementById("BDDecBox"),
-        BCJR_dec: document.getElementById("BCJRDecBox"),
-        RM_dec  : document.getElementById("RMDecBox"),
-        BP_dec  : document.getElementById("BPDecBox"),  
-        bitErr  : document.getElementById("bitErrBox"),
-        wordErr : document.getElementById("wordErrBox"),
-        wordFail: document.getElementById("wordFailBox"),  
-        uncoded : document.getElementById("uncodedBox"),  
-        Shannon : document.getElementById("ShannonBox")
+        ML_dec      : document.getElementById("VIDecBox"),
+        BD_dec      : document.getElementById("BDDecBox"),
+        ss_MAP_dec  : document.getElementById("ssMAPDecBox"),
+        RM_dec      : document.getElementById("RMDecBox"),
+        BP_dec      : document.getElementById("BPDecBox"),  
+        bitErr      : document.getElementById("bitErrBox"),
+        wordErr     : document.getElementById("wordErrBox"),
+        wordFail    : document.getElementById("wordFailBox"),  
+        uncoded     : document.getElementById("uncodedBox"),  
+        Shannon     : document.getElementById("ShannonBox")
     },
 }
 
@@ -125,9 +125,9 @@ export const Type = {
         "soft": 1
     },
     decoding: {
-        "VI_dec": 0,
+        "ML_dec": 0,
         "BD_dec": 1,
-        "BCJR_dec": 2,
+        "ss_MAP_dec": 2,
         "RM_dec" : 3,
         "BP_dec" : 4,
     },
@@ -170,7 +170,7 @@ export const Config = {
             value: "[1 0 1 1; 0 1 1 0]"
         },
         simType: Type.types["hard"],
-        decType: Type.decoding["VI_dec"],
+        decType: Type.decoding["ML_dec"],
         isSys: false,
         isSim: Type.running["sim"]
     },
