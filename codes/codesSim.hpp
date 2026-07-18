@@ -102,15 +102,6 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     berData.k = code.get_k();
     berData.n = code.get_n();
 
-    /* Check the code for different BD decoding usage */
-    if (codeCfg.type == "GRS" || codeCfg.type == "RS") {
-        cout << "INFO: Given code is RS/GRS -- use Welch–Berlekamp decoding" << endl;
-    }  
-    else {
-        if(code.is_cyclic())
-            cout << "INFO: Given code is cyclic -- use Meggitt decoding" << endl;
-    }  
-
     int points = (simCfg.stopEbNO - simCfg.startEbNO) / simCfg.stepEbNO;
     
     for (int i = 0; i <= points; i++)  {
@@ -167,11 +158,14 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                                 break;
                             }
                             case BD_DECODING: {
-                                if (codeCfg.type == "GRS" || codeCfg.type == "RS") 
+                                if (codeCfg.type == "GRS" || codeCfg.type == "RS") {
+                                    cout << "INFO: Given code is RS/GRS -- use Welch–Berlekamp decoding" << endl;
                                     c_hat = code.dec_WBA(r);
-                                else {
-                                    if(code.is_cyclic()) c_hat = code.dec_Meggitt(r);
-                                    else c_hat = code.dec_BD(r);
+                                } else {
+                                    if(code.is_cyclic()) {
+                                        cout << "INFO: Given code is cyclic -- use Meggitt decoding" << endl;
+                                        c_hat = code.dec_Meggitt(r);
+                                    } else c_hat = code.dec_BD(r); 
                                 }
                                 break;
                             }
@@ -182,20 +176,19 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             default:
                                 break;
                         } 
-                        u_hat = code.encinv(c_hat);                    
-                    }
-                    else { /* codeCfg.simType == SOFT */
+                        u_hat = code.encinv(c_hat);                  
+                    } else { /* codeCfg.simType == SOFT */    
 #if FIELD_ID==2  
-                        /* Expanded to FiniteField of [2^m] */
                         BI_AWGN bi_awgn(EbNOdB);
                         LLRCalculator<F> LLRs(bi_awgn);
-#if EXTEND_FIELD
+    #if EXTEND_FIELD
+                        /* Expanded to FiniteField of [2^m] */
                         Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();  
                         Matrix<double> L = LLRs(bi_awgn(M));                        
-#else
+    #else
                         auto y = bi_awgn(c);
                         auto L = LLRs(y);
-#endif        
+    #endif        
                         switch (codeCfg.decodingType) {
                             case ML_DECODING: {
                                 c_hat = code.dec_Viterbi_soft(L);
@@ -211,7 +204,17 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                                 c_hat = code.dec_BP(L);
                                 u_hat = code.encinv(c_hat); 
                                 break;
-                            }                         
+                            }  
+                            case LC_OS_DECODING: {
+                                c_hat = code.dec_LC_OSD(
+                                    L, 
+                                    codeCfg.lc_osd.order,
+                                    codeCfg.lc_osd.delta,
+                                    codeCfg.lc_osd.ellMax    
+                                );
+                                u_hat = code.encinv(c_hat);
+                                break;
+                            }                       
                             default:
                                 break;
                         }  

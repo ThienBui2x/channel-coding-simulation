@@ -32,7 +32,12 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
         .field("isSys",         &CodeConfig::isSystematic)
-        .field("isSim",         &CodeConfig::isSimulation);
+        .field("isSim",         &CodeConfig::isSimulation)
+        .field("lc_osd",        &CodeConfig::lc_osd);
+    emscripten::value_object<LC_OS_Dec>("LC_OS_Dec") 
+        .field("order",         &LC_OS_Dec::order)
+        .field("delta",         &LC_OS_Dec::delta)
+        .field("ellMax",        &LC_OS_Dec::ellMax);
     emscripten::value_object<Perr<double>>("PerrDouble")
         .field("codeLen",       &Perr<double>::n)
         .field("codeDim",       &Perr<double>::k)

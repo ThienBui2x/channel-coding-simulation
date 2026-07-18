@@ -27,6 +27,11 @@ struct SimConfig {
  *  'true' -> run simulation with SimConfig
  *  'false -> run calculated closed-form formular or Bhattacharya Bound
  */
+struct LC_OS_Dec {
+    int order;
+    int delta;
+    int ellMax;
+};
 struct CodeConfig {
     string type;
     int param;
@@ -41,6 +46,7 @@ struct CodeConfig {
     int decodingType;
     bool isSystematic;
     bool isSimulation;
+    LC_OS_Dec lc_osd;
 };
 
 template<typename T>
@@ -63,7 +69,8 @@ enum DecType {
     BD_DECODING,
     ss_MAP_DECODING,
     REC_DECODING,
-    BP_DECODING
+    BP_DECODING,
+    LC_OS_DECODING
 };
 
 #endif
