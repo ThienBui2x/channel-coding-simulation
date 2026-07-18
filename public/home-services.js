@@ -15,6 +15,11 @@ onmessage = async (e) => {
             stepEbNO : Number(msg.Config.sim.stepVal),
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
+        const lc_osd = {
+            order  : Number(msg.Config.code.ld_os_dec.order),
+            delta  : Number(msg.Config.code.ld_os_dec.delta),
+            ellMax : Number(msg.Config.code.ld_os_dec.ellMax)
+        };
         const codeCfg = {
             type : String(msg.Config.code.type),
             param: Number(msg.Config.code.paramVal),
@@ -29,7 +34,8 @@ onmessage = async (e) => {
             simType: Number(msg.Config.code.simType),
             decType : Number(msg.Config.code.decType),
             isSys: Boolean(msg.Config.code.isSys),
-            isSim : Boolean(msg.Config.code.isSim)
+            isSim : Boolean(msg.Config.code.isSim),
+            lc_osd : lc_osd
         };          
         switch (msg.type) {
             case "POLY_CALC_EVENT":

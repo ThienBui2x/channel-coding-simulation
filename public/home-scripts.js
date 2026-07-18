@@ -108,12 +108,13 @@ function updateDecodingOptions() {
     for (const decKey of Object.keys(Type.decoding)) {
         decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
     }
-    if (UI.typeRunning.value === "calc") {
+    if (UI.typeRunning.value === "calc") { 
         decodeOptions["ML_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
         decodeOptions["ss_MAP_dec"].disabled = true;
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
+        decodeOptions["LD_OS_dec"].disabled = true;
 
         UI.type.value = "";
         UI.type.disabled = true;
@@ -124,13 +125,15 @@ function updateDecodingOptions() {
             decodeOptions["BD_dec"].disabled = true;
             decodeOptions["ss_MAP_dec"].disabled = true; 
             decodeOptions["RM_dec"].disabled = true; 
-            decodeOptions["BP_dec"].disabled = true;             
+            decodeOptions["BP_dec"].disabled = true; 
+            decodeOptions["LD_OS_dec"].disabled = true;            
         } else {
             decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["ss_MAP_dec"].disabled = (UI.type.value === "hard");
             decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
+            decodeOptions["LD_OS_dec"].disabled = (UI.type.value === "hard");;
         }
         UI.type.disabled = false;
     }
@@ -139,7 +142,10 @@ function updateDecodingOptions() {
         if (decodeOptions[key].disabled && UI.decode.value === key) {
             UI.decode.value = "";
         }
-    }    
+    }
+    /* Showing parameters for LC-OS Decoding */
+    if (UI.decode.value === "LD_OS_dec") UI.lc_osd_params.style.display = "block";
+    else UI.lc_osd_params.style.display = "none";
 }
 UI.type.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);

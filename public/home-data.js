@@ -50,6 +50,12 @@ export function parseToConfig (type) {
     }
     
     Config.code.isSys = UI.systematicBox.checked;   
+
+    if (UI.decode.value === "LD_OS_dec") {
+        Config.code.ld_os_dec.order = parseInt(UI.lc_osd.orders.value);
+        Config.code.ld_os_dec.delta = parseInt(UI.lc_osd.delta.value);
+        Config.code.ld_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
+    }
     
     switch (type) {
         case "GEN_INFO_EVENT":
@@ -189,7 +195,13 @@ function getUniqueKey(isInfoOnly) {
 
     /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
-        key_posfix = `(${UI.decode.value}) (${UI.type.value}) ${isSys}` +
+        if (UI.decode.value === "LD_OS_dec") {
+            key_posfix = `(${UI.decode.value} ` +
+                         `Order: ${Config.code.ld_os_dec.order} ` +
+                         `Delta: ${Config.code.ld_os_dec.delta} ` +
+                         `EllMax: ${Config.code.ld_os_dec.ellMax})`;
+        } else key_posfix = `(${UI.decode.value})`;
+        key_posfix += ` (${UI.type.value}) ${isSys}` +
                      `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
     }

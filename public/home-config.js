@@ -69,6 +69,12 @@ export const UI = {
     multiplier: document.getElementById("code-multiplier"),
 
     decode : document.getElementById("decoding-select"),
+    lc_osd_params : document.getElementById("lc-osd-params"),
+    lc_osd: {
+        orders : document.getElementById("lc-osd-order"),
+        delta  : document.getElementById("lc-osd-delta"),
+        ellMax: document.getElementById("lc-osd-ell-max"),
+    },
     typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
     systematicBox : document.getElementById("systematicBox"),
@@ -110,7 +116,8 @@ export const UI = {
         ss_MAP_dec  : document.getElementById("ssMAPDecBox"),
         RM_dec      : document.getElementById("RMDecBox"),
         BP_dec      : document.getElementById("BPDecBox"),  
-        bitErr      : document.getElementById("bitErrBox"),
+        LD_OS_dec   : document.getElementById("LDOSDecBox"), 
+        bitErr      : document.getElementById("bitErrBox"), 
         wordTot     : document.getElementById("wordTotBox"),
         wordErr     : document.getElementById("wordErrBox"),
         wordFail    : document.getElementById("wordFailBox"),  
@@ -126,11 +133,12 @@ export const Type = {
         "soft": 1
     },
     decoding: {
-        "ML_dec": 0,
-        "BD_dec": 1,
+        "ML_dec"    : 0,
+        "BD_dec"    : 1,
         "ss_MAP_dec": 2,
-        "RM_dec" : 3,
-        "BP_dec" : 4,
+        "RM_dec"    : 3,
+        "BP_dec"    : 4,
+        "LD_OS_dec" : 5
     },
     running: {
         "sim"   : 1,
@@ -173,8 +181,14 @@ export const Config = {
         simType: Type.types["hard"],
         decType: Type.decoding["ML_dec"],
         isSys: false,
-        isSim: Type.running["sim"]
+        isSim: Type.running["sim"],
+        ld_os_dec: {
+            order: 2,
+            delta: 0,
+            ellMax: 100
+        },
     },
+
     poly: {
         deg: 1,
         vec: "0"
