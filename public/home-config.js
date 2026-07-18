@@ -111,6 +111,7 @@ export const UI = {
         RM_dec      : document.getElementById("RMDecBox"),
         BP_dec      : document.getElementById("BPDecBox"),  
         bitErr      : document.getElementById("bitErrBox"),
+        wordTot     : document.getElementById("wordTotBox"),
         wordErr     : document.getElementById("wordErrBox"),
         wordFail    : document.getElementById("wordFailBox"),  
         uncoded     : document.getElementById("uncodedBox"),  
@@ -142,7 +143,7 @@ export const Type = {
         dashdot : 'dash dot',
         longdash: 'densely dashed'
     },
-    errors : ["bitErr", "wordErr", "wordFail"]
+    errors : ["bitErr", "wordTot", "wordErr", "wordFail"]
 }
 
 export const Config = {

@@ -6,7 +6,10 @@ export function updateCurrPlot(status) {
     for (const dec of decoders) {
         for (const err of Type.errors) {
             currTrace[dec][err].traces.forEach(t => {
-                t.visible = status[dec] && status[err];
+                if (err === "wordErr" || err === "wordFail") 
+                    t.visible = status.wordTot && status[dec] && status[err];
+                else 
+                    t.visible = status[dec] && status[err];
             });
         }
     }
@@ -14,9 +17,9 @@ export function updateCurrPlot(status) {
     currTrace.uncodedBitErr.traces.forEach(t => {
         t.visible = (status.bitErr === true) ? status.uncoded : false;
     });  
-    /* Shannon Limit is only applicable when Word-Error is selected */
+    /* Shannon Limit is only applicable when Word-Total-Error is selected */       
     currTrace.ShannonLimit.traces.forEach(t => {
-        t.visible = (status.wordErr === true) ? status.Shannon : false;
+        t.visible = (status.wordTot === true) ? status.Shannon : false;
     }); 
 
     /* The '...' indicate a flat array [trace, trace, trace, trace]

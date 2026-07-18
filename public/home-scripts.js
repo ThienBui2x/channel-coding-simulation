@@ -197,8 +197,12 @@ for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
 
         /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
         if (key === "bitErr") UI.plotCheckBoxes.uncoded.disabled = !box.checked;
-        /* Shannon Limit is only applicable  when Word-Error is selected */
-        if (key === "wordErr") UI.plotCheckBoxes.Shannon.disabled = !box.checked;
+        /* Shannon Limit is only applicable  when Word-Total-Error is selected */
+        if (key === "wordTot") {
+            UI.plotCheckBoxes.wordErr.disabled = !box.checked;
+            UI.plotCheckBoxes.wordFail.disabled = !box.checked;
+            UI.plotCheckBoxes.Shannon.disabled = !box.checked;
+        }
     })
 }
 /* ------------------------ End of Plotting Show-Data Customization  ------------------- */

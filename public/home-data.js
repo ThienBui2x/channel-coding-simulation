@@ -110,6 +110,12 @@ export function getDataNew (res) {
             color: getCodeColor(colorIndex++),
             lineType: "solid"
         },
+        wordTot: {
+            name: `Word-Total ${newName}`,
+            value: res.wordErr.map((word, idx) => word + res.wordFail[idx]),
+            color: getCodeColor(colorIndex++),
+            lineType: "dashdot"
+        },        
         wordErr: {
             name: `Word-Error ${newName}`,
             value: res.wordErr,
