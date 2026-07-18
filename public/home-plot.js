@@ -74,7 +74,7 @@ function addToTraces(dataBase) {
     /* Add Shannon-Limit Curve */
     const color = dataBase.wordErr.color;
     const {x, y} = getShannonLimit(dataBase);
-    const trace = addPlotData(x, y, "", color, 'dashdot');
+    const trace = addPlotData(x, y, "", color, 'longdash');
     traces.push(trace);
     currTrace.ShannonLimit.traces.push(trace);
 
@@ -204,6 +204,17 @@ function erfc(x) {
 }
 
 function getShannonLimit(codeData) {
+    let maxY = 0, minY = 1;
+    for (const err of Type.errors) {
+        /* "..." (spread operator) -> converts array into individual elements */
+        const arr = [...codeData[err].value];
+        const max = Math.max(...arr.filter(v => v !== 0));
+        const min = Math.min(...arr.filter(v => v !== 0));
+        maxY = Math.max(max, maxY);
+        minY = Math.min(min, minY);
+    }
+    minY = Math.max(minY, 1e-8);    /* Avoid too small value */
+
     const n = codeData.codeLen;
     const k = codeData.codeDim;
     const R = k / n;
@@ -214,8 +225,8 @@ function getShannonLimit(codeData) {
     const y = [];
     x.push(ebnoDb);
     x.push(ebnoDb);
-    y.push(1e-0);
-    y.push(1e-8);
+    y.push(maxY);
+    y.push(minY);
 
     return {x, y};
 }
