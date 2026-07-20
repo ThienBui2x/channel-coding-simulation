@@ -20,14 +20,16 @@ export function updateCurrPlot(status) {
     /* Shannon Limit is only applicable when Word-Total-Error is selected */       
     currTrace.ShannonLimit.traces.forEach(t => {
         t.visible = (status.wordTot === true) ? status.Shannon : false;
-    }); 
+    });    
 
     /* The '...' indicate a flat array [trace, trace, trace, trace]
      * Otherwise, we receive with [ [trace, trace], [trace, trace] ] 
+     *
+     * "currTrace.ShannonLimit.traces" is no longer added to "traces"
      */
+
     const traces = [
         ...currTrace.uncodedBitErr.traces,
-        ...currTrace.ShannonLimit.traces,
         ...decoders.flatMap(dec => 
             Type.errors.flatMap(err => currTrace[dec][err].traces)
         )        
@@ -72,11 +74,23 @@ function addToTraces(dataBase) {
     }
 
     /* Add Shannon-Limit Curve */
+    /* Shannon curves consider as "shape" NOT "trace" */
     const color = dataBase.wordErr.color;
-    const {x, y} = getShannonLimit(dataBase);
-    const trace = addPlotData(x, y, "", color, 'longdash');
-    traces.push(trace);
-    currTrace.ShannonLimit.traces.push(trace);
+    const { x } = getShannonLimit(dataBase);
+    currTrace.ShannonLimit.traces.push({
+        type: "line",
+        x0: x[0],
+        x1: x[0],
+        y0: 0,
+        y1: 1,
+        xref: "x",
+        yref: "paper",
+        line: {
+            color: color,
+            dash: "longdash",
+            width: 2
+        }
+    });
 
     return traces;
 }
@@ -136,13 +150,13 @@ function getPlotLayout() {
     const layout = {
         xaxis: {
             title: 'Eb/N0 (dB)',
-            // range: [Config.sim.startVal, Config.sim.stopVal]
         },
         yaxis: {
             title: 'BER',
             type: 'log',
             tickformat: ".0e"
-        }
+        },
+        shapes: currTrace.ShannonLimit.traces
     };
     return layout;
 }
@@ -204,31 +218,12 @@ function erfc(x) {
 }
 
 function getShannonLimit(codeData) {
-    let maxY = 0, minY = 1;
-    for (const err of Type.errors) {
-        /* "..." (spread operator) -> converts array into individual elements */
-        const arr = [...codeData[err].value];
-        const max = Math.max(...arr.filter(v => v !== 0));
-        const min = Math.min(...arr.filter(v => v !== 0));
-        maxY = Math.max(max, maxY);
-        minY = Math.min(min, minY);
-    }
-    minY = Math.max(minY, 1e-8);    /* Avoid too small value */
-
     const n = codeData.codeLen;
     const k = codeData.codeDim;
     const R = k / n;
     const ebnoLinear = (Math.pow(2, R) - 1) / R;
-    const ebnoDb = 10 * Math.log10(ebnoLinear);
-   
-    const x = [];
-    const y = [];
-    x.push(ebnoDb);
-    x.push(ebnoDb);
-    y.push(maxY);
-    y.push(minY);
-
-    return {x, y};
+    const x = 10 * Math.log10(ebnoLinear);
+    return { x };
 }
 
 export function getCodeColor(index) {
