@@ -222,7 +222,9 @@ function getShannonLimit(codeData) {
     const k = codeData.codeDim;
     const R = k / n;
     const ebnoLinear = (Math.pow(2, R) - 1) / R;
-    const x = 10 * Math.log10(ebnoLinear);
+    const ebnoDb = 10 * Math.log10(ebnoLinear);
+    const x = [];
+    x.push(ebnoDb);
     return { x };
 }
 
