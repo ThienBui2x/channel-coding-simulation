@@ -114,7 +114,7 @@ function updateDecodingOptions() {
         decodeOptions["ss_MAP_dec"].disabled = true;
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
-        decodeOptions["LD_OS_dec"].disabled = true;
+        decodeOptions["LC_OS_dec"].disabled = true;
 
         UI.type.value = "";
         UI.type.disabled = true;
@@ -126,14 +126,14 @@ function updateDecodingOptions() {
             decodeOptions["ss_MAP_dec"].disabled = true; 
             decodeOptions["RM_dec"].disabled = true; 
             decodeOptions["BP_dec"].disabled = true; 
-            decodeOptions["LD_OS_dec"].disabled = true;            
+            decodeOptions["LC_OS_dec"].disabled = true;            
         } else {
             decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["ss_MAP_dec"].disabled = (UI.type.value === "hard");
             decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
-            decodeOptions["LD_OS_dec"].disabled = (UI.type.value === "hard");;
+            decodeOptions["LC_OS_dec"].disabled = (UI.type.value === "hard");;
         }
         UI.type.disabled = false;
     }
@@ -144,7 +144,7 @@ function updateDecodingOptions() {
         }
     }
     /* Showing parameters for LC-OS Decoding */
-    if (UI.decode.value === "LD_OS_dec") UI.lc_osd_params.style.display = "block";
+    if (UI.decode.value === "LC_OS_dec") UI.lc_osd_params.style.display = "block";
     else UI.lc_osd_params.style.display = "none";
 }
 UI.type.addEventListener("change", updateDecodingOptions);

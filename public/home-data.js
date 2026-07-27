@@ -51,7 +51,7 @@ export function parseToConfig (type) {
     
     Config.code.isSys = UI.systematicBox.checked;   
 
-    if (UI.decode.value === "LD_OS_dec") {
+    if (UI.decode.value === "LC_OS_dec") {
         Config.code.ld_os_dec.delta = parseInt(UI.lc_osd.delta.value);
         Config.code.ld_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
     }
@@ -194,7 +194,7 @@ function getUniqueKey(isInfoOnly) {
 
     /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
-        if (UI.decode.value === "LD_OS_dec") {
+        if (UI.decode.value === "LC_OS_dec") {
             key_posfix = `(${UI.decode.value} ` +
                          `Delta: ${Config.code.ld_os_dec.delta} ` +
                          `EllMax: ${Config.code.ld_os_dec.ellMax})`;

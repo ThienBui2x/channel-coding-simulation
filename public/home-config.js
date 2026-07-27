@@ -115,7 +115,7 @@ export const UI = {
         ss_MAP_dec  : document.getElementById("ssMAPDecBox"),
         RM_dec      : document.getElementById("RMDecBox"),
         BP_dec      : document.getElementById("BPDecBox"),  
-        LD_OS_dec   : document.getElementById("LDOSDecBox"), 
+        LC_OS_dec   : document.getElementById("LCOSDecBox"), 
         bitErr      : document.getElementById("bitErrBox"), 
         wordTot     : document.getElementById("wordTotBox"),
         wordErr     : document.getElementById("wordErrBox"),
@@ -137,7 +137,7 @@ export const Type = {
         "ss_MAP_dec": 2,
         "RM_dec"    : 3,
         "BP_dec"    : 4,
-        "LD_OS_dec" : 5
+        "LC_OS_dec" : 5
     },
     running: {
         "sim"   : 1,
