@@ -74,6 +74,20 @@ export const UI = {
         delta  : document.getElementById("lc-osd-delta"),
         ellMax: document.getElementById("lc-osd-ell-max"),
     },
+    SA_params : document.getElementById("SA-params"),
+    SA: {
+        size : document.getElementById("SA-size"),
+    },
+    GSA_params : document.getElementById("GSA-params"),
+    GSA: {
+        mul  : document.getElementById("GSA-mul"),
+        size : document.getElementById("GSA-size"),
+    },
+    KVA_params : document.getElementById("KVA-params"),
+    KVA: {
+        strength : document.getElementById("KVA-strength"),
+        size     : document.getElementById("KVA-size"),
+    },        
     typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
     systematicBox : document.getElementById("systematicBox"),
@@ -132,12 +146,15 @@ export const Type = {
         "soft": 1
     },
     decoding: {
-        "ML_dec"    : 0,
-        "BD_dec"    : 1,
-        "ss_MAP_dec": 2,
-        "RM_dec"    : 3,
-        "BP_dec"    : 4,
-        "LC_OS_dec" : 5
+        "ML_dec"        : 0,
+        "BD_dec"        : 1,
+        "ss_MAP_dec"    : 2,
+        "RM_dec"        : 3,
+        "BP_dec"        : 4,
+        "LC_OS_dec"     : 5,
+        "SA_list_dec"   : 6,
+        "GSA_list_dec"  : 7,
+        "KVA_list_dec"  : 8
     },
     running: {
         "sim"   : 1,
@@ -185,8 +202,18 @@ export const Config = {
             delta: 4,
             ellMax: 1024
         },
+        SA_list_dec: {
+            size: 2
+        },
+        GSA_list_dec: {
+            mul: 2,
+            size: 4
+        },
+        KVA_list_dec: {
+            strength: 7,
+            size: 8
+        }
     },
-
     poly: {
         deg: 1,
         vec: "0"

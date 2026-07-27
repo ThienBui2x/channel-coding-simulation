@@ -150,6 +150,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                     auto u = Vector <F>(berData.k).randomize();
                     auto c = code.enc(u);
                     Vector <F> c_hat, u_hat;
+                    ListProcessor lp;
                     if (codeCfg.simType == HARD) {
                         auto r = channel(c);  
                         switch (codeCfg.decodingType) {
@@ -165,6 +166,25 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                                 c_hat = code.dec_recursive(r);
                                 break;
                             }
+                            case SA_LDECODING: {
+                                c_hat = lp(
+                                            code.dec_SA_list(
+                                                r, 
+                                                codeCfg.SA.size
+                                            )
+                                        );
+                                break;
+                            }
+                            case GSA_LDECODING: {
+                                c_hat = lp(
+                                            code.dec_GSA_list(
+                                                r, 
+                                                codeCfg.GSA.mul, 
+                                                codeCfg.GSA.size
+                                            )
+                                        );
+                                break;
+                            }                               
                             default:
                                 break;
                         } 
@@ -199,13 +219,24 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             }  
                             case LC_OS_DECODING: {
                                 c_hat = code.dec_LC_OSD(
-                                    L, 
-                                    codeCfg.lc_osd.delta,
-                                    codeCfg.lc_osd.ellMax    
-                                );
+                                            L, 
+                                            codeCfg.lc_osd.delta,
+                                            codeCfg.lc_osd.ellMax    
+                                        );
                                 u_hat = code.encinv(c_hat);
                                 break;
-                            }                       
+                            } 
+                            case KVA_LDECODING: {
+                                c_hat = lp(
+                                            code.dec_KVA_list(
+                                                L, 
+                                                codeCfg.KVA.strength, 
+                                                codeCfg.KVA.size
+                                            )
+                                        );
+                                u_hat = code.encinv(c_hat);
+                                break;
+                            }                                               
                             default:
                                 break;
                         }  

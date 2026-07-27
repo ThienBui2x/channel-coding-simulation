@@ -19,6 +19,17 @@ onmessage = async (e) => {
             delta  : Number(msg.Config.code.ld_os_dec.delta),
             ellMax : Number(msg.Config.code.ld_os_dec.ellMax)
         };
+        const SA = {
+            size : Number(msg.Config.code.SA_list_dec.size)
+        };
+        const GSA = {
+            mul  : Number(msg.Config.code.GSA_list_dec.mul),
+            size : Number(msg.Config.code.SA_list_dec.size)
+        };
+        const KVA = {
+            strength : Number(msg.Config.code.KVA_list_dec.strength),
+            size     : Number(msg.Config.code.KVA_list_dec.size)
+        };
         const codeCfg = {
             type : String(msg.Config.code.type),
             param: Number(msg.Config.code.paramVal),
@@ -34,7 +45,10 @@ onmessage = async (e) => {
             decType : Number(msg.Config.code.decType),
             isSys: Boolean(msg.Config.code.isSys),
             isSim : Boolean(msg.Config.code.isSim),
-            lc_osd : lc_osd
+            lc_osd : lc_osd,
+            SA  : SA,
+            GSA : GSA,
+            KVA : KVA
         };          
         switch (msg.type) {
             case "POLY_CALC_EVENT":

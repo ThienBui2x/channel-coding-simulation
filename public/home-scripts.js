@@ -115,6 +115,9 @@ function updateDecodingOptions() {
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
         decodeOptions["LC_OS_dec"].disabled = true;
+        decodeOptions["SA_list_dec"].disabled = true;
+        decodeOptions["GSA_list_dec"].disabled = true;
+        decodeOptions["KVA_list_dec"].disabled = true;
 
         UI.type.value = "";
         UI.type.disabled = true;
@@ -126,14 +129,23 @@ function updateDecodingOptions() {
             decodeOptions["ss_MAP_dec"].disabled = true; 
             decodeOptions["RM_dec"].disabled = true; 
             decodeOptions["BP_dec"].disabled = true; 
-            decodeOptions["LC_OS_dec"].disabled = true;            
+            decodeOptions["LC_OS_dec"].disabled = true; 
+            decodeOptions["SA_list_dec"].disabled = true;
+            decodeOptions["GSA_list_dec"].disabled = true;
+            decodeOptions["KVA_list_dec"].disabled = true;                       
         } else {
             decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["ss_MAP_dec"].disabled = (UI.type.value === "hard");
             decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
-            decodeOptions["LC_OS_dec"].disabled = (UI.type.value === "hard");;
+            decodeOptions["LC_OS_dec"].disabled = (UI.type.value === "hard");
+            if (UI.code.value === "GRS") {
+                decodeOptions["SA_list_dec"].disabled = (UI.type.value === "soft");
+                decodeOptions["GSA_list_dec"].disabled = (UI.type.value === "soft");
+                decodeOptions["KVA_list_dec"].disabled = (UI.type.value === "hard");   
+            }
+         
         }
         UI.type.disabled = false;
     }
@@ -146,6 +158,15 @@ function updateDecodingOptions() {
     /* Showing parameters for LC-OS Decoding */
     if (UI.decode.value === "LC_OS_dec") UI.lc_osd_params.style.display = "block";
     else UI.lc_osd_params.style.display = "none";
+    /* Showing parameters for SA List Decoding */
+    if (UI.decode.value === "SA_list_dec") UI.SA_params.style.display = "block";
+    else UI.SA_params.style.display = "none";
+    /* Showing parameters for GSA List Decoding */
+    if (UI.decode.value === "GSA_list_dec") UI.GSA_params.style.display = "block";
+    else UI.GSA_params.style.display = "none";
+    /* Showing parameters for KVA List Decoding */
+    if (UI.decode.value === "KVA_list_dec") UI.KVA_params.style.display = "block";
+    else UI.KVA_params.style.display = "none";
 }
 UI.type.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
@@ -159,7 +180,7 @@ function updateRunTypeDescription () {
         UI.typeRunLabel.setAttribute("line2", "Calculation: Acquire data points from closed-form formular");  
     }
     else {
-        UI.typeRunLabel.setAttribute("line1", "VI-dec returns Bhattacharyya bounds");
+        UI.typeRunLabel.setAttribute("line1", "ML-dec returns Bhattacharyya bounds");
         UI.typeRunLabel.setAttribute("line2", "BD-dec returns closed-form results");
     }
 }

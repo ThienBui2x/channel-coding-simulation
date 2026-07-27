@@ -55,6 +55,17 @@ export function parseToConfig (type) {
         Config.code.ld_os_dec.delta = parseInt(UI.lc_osd.delta.value);
         Config.code.ld_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
     }
+    if (UI.decode.value === "SA_list_dec") {
+        Config.code.SA_list_dec.size = parseInt(UI.SA.size.value);
+    }
+    if (UI.decode.value === "GSA_list_dec") {
+        Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
+        Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
+    }
+    if (UI.decode.value === "KVA_list_dec") {
+        Config.code.KVA_list_dec.strength = parseInt(UI.KVA.strength.value);
+        Config.code.KVA_list_dec.size = parseInt(UI.KVA.size.value);
+    }
     
     switch (type) {
         case "GEN_INFO_EVENT":
@@ -198,7 +209,22 @@ function getUniqueKey(isInfoOnly) {
             key_posfix = `(${UI.decode.value} ` +
                          `Delta: ${Config.code.ld_os_dec.delta} ` +
                          `EllMax: ${Config.code.ld_os_dec.ellMax})`;
-        } else key_posfix = `(${UI.decode.value})`;
+        }
+        else if (UI.decode.value === "SA_list_dec") {
+            key_posfix = `(${UI.decode.value} ` +
+                         `Size: ${Config.code.SA_list_dec.size})`;
+        }
+        else if (UI.decode.value === "GSA_list_dec") {
+            key_posfix = `(${UI.decode.value} ` +
+                         `Multi: ${Config.code.GSA_list_dec.mul} ` +
+                         `Size: ${Config.code.GSA_list_dec.size})`;
+        }
+        else if (UI.decode.value === "KVA_list_dec") {
+            key_posfix = `(${UI.decode.value} ` +
+                         `Strength: ${Config.code.KVA_list_dec.strength}) ` +
+                         `Size: ${Config.code.KVA_list_dec.size})`;
+        }
+        else key_posfix = `(${UI.decode.value})`;
         key_posfix += ` (${UI.type.value}) ${isSys}` +
                      `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
