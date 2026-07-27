@@ -8,9 +8,9 @@ function getUniqueSimKey (body, isInfoOnly) {
     else if (body.codeCfg.type === "RM") key_infix = `(Order: ${body.codeCfg.order} Length: ${body.codeCfg.param})`;
 
     let decType = "";
-    if      (body.codeCfg.decType === 0) decType = "VI_dec";
+    if      (body.codeCfg.decType === 0) decType = "ML_dec";
     else if (body.codeCfg.decType === 1) decType = "BD_dec";
-    else if (body.codeCfg.decType === 2) decType = "BCJR_dec";
+    else if (body.codeCfg.decType === 2) decType = "ss_MAP_dec";
     else if (body.codeCfg.decType === 3) decType = "RM_dec";
     else if (body.codeCfg.decType === 4) decType = "BP_dec";
     let simType = "hard";

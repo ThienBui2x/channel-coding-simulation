@@ -69,6 +69,12 @@ export const UI = {
     multiplier: document.getElementById("code-multiplier"),
 
     decode : document.getElementById("decoding-select"),
+    lc_osd_params : document.getElementById("lc-osd-params"),
+    lc_osd: {
+        orders : document.getElementById("lc-osd-order"),
+        delta  : document.getElementById("lc-osd-delta"),
+        ellMax: document.getElementById("lc-osd-ell-max"),
+    },
     typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
     systematicBox : document.getElementById("systematicBox"),
@@ -103,16 +109,21 @@ export const UI = {
 
     showButton : document.getElementById("show-btn"),
     showSections : document.getElementById("show-fields"),
-    VIDecBox : document.getElementById("VIDecBox"),
-    BDDecBox : document.getElementById("BDDecBox"),
-    BCJRDecBox : document.getElementById("BCJRDecBox"),
-    RMDecBox : document.getElementById("RMDecBox"),
-    BPDecBox : document.getElementById("BPDecBox"),
 
-    bitErrBox : document.getElementById("bitErrBox"),
-    wordErrBox : document.getElementById("wordErrBox"),
-    uncodedBox : document.getElementById("uncodedBox"),
-    ShannonBox : document.getElementById("ShannonBox")
+    plotCheckBoxes: {
+        ML_dec      : document.getElementById("VIDecBox"),
+        BD_dec      : document.getElementById("BDDecBox"),
+        ss_MAP_dec  : document.getElementById("ssMAPDecBox"),
+        RM_dec      : document.getElementById("RMDecBox"),
+        BP_dec      : document.getElementById("BPDecBox"),  
+        LD_OS_dec   : document.getElementById("LDOSDecBox"), 
+        bitErr      : document.getElementById("bitErrBox"), 
+        wordTot     : document.getElementById("wordTotBox"),
+        wordErr     : document.getElementById("wordErrBox"),
+        wordFail    : document.getElementById("wordFailBox"),  
+        uncoded     : document.getElementById("uncodedBox"),  
+        Shannon     : document.getElementById("ShannonBox")
+    },
 }
 
 export const Type = {
@@ -122,11 +133,12 @@ export const Type = {
         "soft": 1
     },
     decoding: {
-        "VI_dec": 0,
-        "BD_dec": 1,
-        "BCJR_dec": 2,
-        "RM_dec" : 3,
-        "BP_dec" : 4,
+        "ML_dec"    : 0,
+        "BD_dec"    : 1,
+        "ss_MAP_dec": 2,
+        "RM_dec"    : 3,
+        "BP_dec"    : 4,
+        "LD_OS_dec" : 5
     },
     running: {
         "sim"   : 1,
@@ -135,10 +147,11 @@ export const Type = {
     lineStyle: {
         solid   : '',  // PGFPlot default is solid
         dash    : 'dashed',
+        dot     : 'dotted',
         dashdot : 'dash dot',
         longdash: 'densely dashed'
     },
-    errors : ["bitErr", "wordErr"]
+    errors : ["bitErr", "wordTot", "wordErr", "wordFail"]
 }
 
 export const Config = {
@@ -166,10 +179,16 @@ export const Config = {
             value: "[1 0 1 1; 0 1 1 0]"
         },
         simType: Type.types["hard"],
-        decType: Type.decoding["VI_dec"],
+        decType: Type.decoding["ML_dec"],
         isSys: false,
-        isSim: Type.running["sim"]
+        isSim: Type.running["sim"],
+        ld_os_dec: {
+            order: 2,
+            delta: 0,
+            ellMax: 100
+        },
     },
+
     poly: {
         deg: 1,
         vec: "0"
@@ -181,52 +200,20 @@ export const Config = {
 export const dataCache = {};
 export const infoCache = {};
 
-export const currTrace = {
-    // Key should be matched with errKey in database
-    VI_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        } 
-    },
-    BD_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        } 
-    }, 
-    BCJR_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        }         
-    }, 
-    RM_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        }         
-    },   
-    BP_dec: {
-        bitErr: {             
-            traces: []
-        },
-        wordErr: {
-            traces: []
-        }         
-    },          
-    uncodedBitErr: {    // Only for bitErr
-        traces: []
-    },  
-    ShannonLimit: {     // Only for wordErr
-        traces: []
-    }
-};
+
+export const currTrace = Object.fromEntries(
+    Object.keys(Type.decoding).map(dec => [dec, decoderTrace()])
+);
+Object.assign(currTrace, {
+    uncodedBitErr: emptyTrace(),
+    ShannonLimit: emptyTrace()
+});
+function emptyTrace() {
+    return { traces: [] };
+}
+function decoderTrace() {
+    return Object.fromEntries(
+        Type.errors.map(err => [err, emptyTrace()])
+    );
+}
+

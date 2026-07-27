@@ -182,11 +182,12 @@
                         <label class="form-label">Decoding:</label>
                         <select id="decoding-select" class="form-input" style="width: auto;">
                             <option value="">-- Select Dec --</option>
-                            <option value="VI_dec" disabled>VI Decoding</option>
+                            <option value="ML_dec" disabled>ML Decoding</option>
                             <option value="BD_dec" disabled>BD Decoding</option>
-                            <option value="BCJR_dec" disabled>BCJR Decoding</option>
+                            <option value="ss_MAP_dec" disabled>s/s MAP Decoding</option>
                             <option value="RM_dec" disabled>Recursive Decoding</option>
                             <option value="BP_dec" disabled>BP Decoding</option>
+                            <option value="LD_OS_dec" disabled>LD-OS Decoding</option>
                         </select>
                         <label id="run-label" class="form-label"
                                 line1="Simulation: Acquire data points from simulation"
@@ -198,6 +199,17 @@
                             <option value="calc">Calculation</option>
                         </select>                                              
                     </div>
+                    <div id="lc-osd-params" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label-s1"> ------ LC-OS Dec params -- [ Order:</label>
+                            <input type="number" id="lc-osd-order" class="form-input" value="2">  
+                            <label class="form-label-s1"> Delta:</label>
+                            <input type="number" id="lc-osd-delta" class="form-input" value="0">  
+                            <label class="form-label-s1"> ELL-Max:</label>
+                            <input tyabel clpe="number" id="lc-osd-ell-max" class="form-input" value="100"> 
+                            <label class="form-label-s1"> ]</label>
+                        </div>                                                                  
+                    </div>                    
                 </div>
                 <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->
@@ -239,17 +251,23 @@
                 </div>
                 <div id="show-fields" style="display: none;">
                     <div class="form-group">
-                        <label class="form-label-s1"><input type="checkbox" id="VIDecBox" checked> VI Decoding</label> 
-                        <label class="form-label-s1"><input type="checkbox" id="BDDecBox" checked> BD Decoding</label>
-                        <label class="form-label-s1"><input type="checkbox" id="BCJRDecBox" checked> BCJR Decoding</label>
-                        <label class="form-label-s1"><input type="checkbox" id="RMDecBox" checked> RM Decoding</label>
-                        <label class="form-label-s1"><input type="checkbox" id="BPDecBox" checked> BP Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="VIDecBox" checked>ML Decoding</label> 
+                        <label class="form-label-s1"><input type="checkbox" id="BDDecBox" checked>BD Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="ssMAPDecBox" checked>s/s MAP Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="RMDecBox" checked>RM Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="BPDecBox" checked>BP Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="LDOSDecBox" checked>LD-OS Decoding</label>
                     </div>
                 </div>
                 <div class="form-group">
                     <div class="form-col-group">
-                        <label class="form-label-s1"><input type="checkbox" id="bitErrBox" checked> Bit Error</label>
-                        <label class="form-label-s1"><input type="checkbox" id="wordErrBox" checked> Word Error</label> 
+                        <label class="form-label-s1"><input type="checkbox" id="bitErrBox" checked> P<sub>Bit-Error</sub></label>
+                        <div class="form-group">
+                            <label class="form-label-s1"><input type="checkbox" id="wordTotBox" checked> P<sub>Word-Total</sub> = [</label> 
+                            <label class="form-label-s1"><input type="checkbox" id="wordErrBox" checked>P<sub>Error</sub></label> 
+                            <label class="form-label-s1">+</label>
+                            <label class="form-label-s1"><input type="checkbox" id="wordFailBox" checked>P<sub>Failure</sub> ]</label> 
+                        </div>
                     </div>
                     <div class="form-col-group">
                         <label class="form-label-s1"><input type="checkbox" id="uncodedBox" checked> Uncoded Bit Error</label>  

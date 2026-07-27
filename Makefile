@@ -74,7 +74,10 @@ $(OUT_BIN): $(SRC_BIN)
 ###################################################################
 
 ########################## CLEANING RULE ##########################
-# If not defined OUT_DIR, all data in output/ will be deleted
+clean-wasm:
+	rm -rf $(OUT_DIR)/wasm
+clean-native:
+	rm -rf $(OUT_DIR)/native
 clean-all:
 	rm -rf $(OUT_DIR)
 ###################################################################

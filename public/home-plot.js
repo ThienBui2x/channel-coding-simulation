@@ -2,61 +2,37 @@ import { Type, Config, dataCache, currTrace } from './home-config.js'
 
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
-    currTrace.VI_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.VIdec && status.bitErr);
-    }); 
-    currTrace.BD_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.BDdec && status.bitErr);
-    }); 
-    currTrace.BCJR_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.BCJRdec && status.bitErr);
-    });  
-    currTrace.RM_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.RMdec && status.bitErr);
-    });  
-    currTrace.BP_dec.bitErr.traces.forEach(t => {
-        t.visible = (status.BPdec && status.bitErr);
-    });               
+    const decoders = Object.keys(Type.decoding);
+    for (const dec of decoders) {
+        for (const err of Type.errors) {
+            currTrace[dec][err].traces.forEach(t => {
+                if (err === "wordErr" || err === "wordFail") 
+                    t.visible = status.wordTot && status[dec] && status[err];
+                else 
+                    t.visible = status[dec] && status[err];
+            });
+        }
+    }
     /* Uncoded Bit-Error is only applicable when Bit-Error is selected */
     currTrace.uncodedBitErr.traces.forEach(t => {
         t.visible = (status.bitErr === true) ? status.uncoded : false;
     });  
-    currTrace.VI_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.VIdec && status.wordErr);
-    }); 
-    currTrace.BD_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.BDdec && status.wordErr);
-    }); 
-    currTrace.BCJR_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.BCJRdec && status.wordErr);
-    }); 
-    currTrace.RM_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.RMdec && status.wordErr);
-    });  
-    currTrace.BP_dec.wordErr.traces.forEach(t => {
-        t.visible = (status.BPdec && status.wordErr);
-    });         
-    /* Shannon Limit is only applicable when Word-Error is selected */
+    /* Shannon Limit is only applicable when Word-Total-Error is selected */       
     currTrace.ShannonLimit.traces.forEach(t => {
-        t.visible = (status.wordErr === true) ? status.Shannon : false;
-    }); 
-    
+        t.visible = (status.wordTot === true) ? status.Shannon : false;
+    });    
+
     /* The '...' indicate a flat array [trace, trace, trace, trace]
      * Otherwise, we receive with [ [trace, trace], [trace, trace] ] 
+     *
+     * "currTrace.ShannonLimit.traces" is no longer added to "traces"
      */
+
     const traces = [
         ...currTrace.uncodedBitErr.traces,
-        ...currTrace.VI_dec.bitErr.traces,
-        ...currTrace.BD_dec.bitErr.traces,
-        ...currTrace.BCJR_dec.bitErr.traces,   
-        ...currTrace.RM_dec.bitErr.traces,  
-        ...currTrace.BP_dec.bitErr.traces,     
-        ...currTrace.VI_dec.wordErr.traces,
-        ...currTrace.BD_dec.wordErr.traces,
-        ...currTrace.BCJR_dec.wordErr.traces,  
-        ...currTrace.RM_dec.wordErr.traces,   
-        ...currTrace.BP_dec.wordErr.traces,     
-        ...currTrace.ShannonLimit.traces
+        ...decoders.flatMap(dec => 
+            Type.errors.flatMap(err => currTrace[dec][err].traces)
+        )        
     ];
     Plotly.react("graph", traces, getPlotLayout());
 }
@@ -98,11 +74,23 @@ function addToTraces(dataBase) {
     }
 
     /* Add Shannon-Limit Curve */
+    /* Shannon curves consider as "shape" NOT "trace" */
     const color = dataBase.wordErr.color;
-    const {x, y} = getShannonLimit(dataBase);
-    const trace = addPlotData(x, y, "", color, 'dashdot');
-    traces.push(trace);
-    currTrace.ShannonLimit.traces.push(trace);
+    const { x } = getShannonLimit(dataBase);
+    currTrace.ShannonLimit.traces.push({
+        type: "line",
+        x0: x[0],
+        x1: x[0],
+        y0: 0,
+        y1: 1,
+        xref: "x",
+        yref: "paper",
+        line: {
+            color: color,
+            dash: "longdash",
+            width: 2
+        }
+    });
 
     return traces;
 }
@@ -162,13 +150,13 @@ function getPlotLayout() {
     const layout = {
         xaxis: {
             title: 'Eb/N0 (dB)',
-            // range: [Config.sim.startVal, Config.sim.stopVal]
         },
         yaxis: {
             title: 'BER',
             type: 'log',
             tickformat: ".0e"
-        }
+        },
+        shapes: currTrace.ShannonLimit.traces
     };
     return layout;
 }
@@ -179,6 +167,7 @@ function addUndocedToTraces() {
     currTrace.uncodedBitErr.traces.push(trace);
     return [trace];
 }
+
 function getUncodedData() {
     const x = [];
     const y = [];
@@ -234,15 +223,9 @@ function getShannonLimit(codeData) {
     const R = k / n;
     const ebnoLinear = (Math.pow(2, R) - 1) / R;
     const ebnoDb = 10 * Math.log10(ebnoLinear);
-   
     const x = [];
-    const y = [];
     x.push(ebnoDb);
-    x.push(ebnoDb);
-    y.push(1e-0);
-    y.push(1e-8);
-
-    return {x, y};
+    return { x };
 }
 
 export function getCodeColor(index) {

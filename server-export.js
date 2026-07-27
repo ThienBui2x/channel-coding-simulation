@@ -3,9 +3,9 @@ const { getUniqueSimKey } = require("./server-utils");
 
 function exportToPGF (rx, res) {
     let decType = "";
-    if      (rx.codeCfg.decType === 0) decType = "VI_dec";
+    if      (rx.codeCfg.decType === 0) decType = "ML_dec";
     else if (rx.codeCfg.decType === 1) decType = "BD_dec";
-    else if (rx.codeCfg.decType === 2) decType = "BCJR_dec";
+    else if (rx.codeCfg.decType === 2) decType = "ss_MAP_dec";
     else if (rx.codeCfg.decType === 3) decType = "RM_dec";
     else if (rx.codeCfg.decType === 4) decType = "BP_dec";  
     let simType = "hard";
@@ -35,7 +35,7 @@ function exportToPGF (rx, res) {
         },      
         infoKey: ""
     };
-    /* Bhattacharyya Bound as wordErr in VI Decoding (calc) */
+    /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
     if (rx.codeCfg.decType === 0 && Boolean(rx.codeCfg.isSim) === false) {     
         dataNew.wordErr.name = `Bhattacharyya Bound of ${rx.codeCfg.type} [F${rx.codeCfg.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
     }

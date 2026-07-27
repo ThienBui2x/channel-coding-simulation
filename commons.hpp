@@ -27,6 +27,11 @@ struct SimConfig {
  *  'true' -> run simulation with SimConfig
  *  'false -> run calculated closed-form formular or Bhattacharya Bound
  */
+struct LC_OS_Dec {
+    int order;
+    int delta;
+    int ellMax;
+};
 struct CodeConfig {
     string type;
     int param;
@@ -41,6 +46,7 @@ struct CodeConfig {
     int decodingType;
     bool isSystematic;
     bool isSimulation;
+    LC_OS_Dec lc_osd;
 };
 
 template<typename T>
@@ -49,6 +55,7 @@ struct Perr {
     size_t k;
     std::vector<T> bitErr;
     std::vector<T> wordErr;
+    std::vector<T> wordFail;
     std::string infoMsg;
 };
 
@@ -58,11 +65,12 @@ enum SimType {
 };
 
 enum DecType {
-    VI_DECODING = 0,
+    ML_DECODING = 0,
     BD_DECODING,
-    BCJR_DECODING,
+    ss_MAP_DECODING,
     REC_DECODING,
-    BP_DECODING
+    BP_DECODING,
+    LC_OS_DECODING
 };
 
 #endif

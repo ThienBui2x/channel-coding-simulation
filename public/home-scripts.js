@@ -1,4 +1,4 @@
-import { UI, currTrace, dataCache } from './home-config.js'
+import { UI, Type, currTrace, dataCache } from './home-config.js'
 import { updateCurrPlot } from './home-plot.js'
 import { isInfoAvailable } from './home-data.js'
 
@@ -104,56 +104,36 @@ UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 
 /* --------------------------- Showing Option for Decoding ----------------------------- */
 function updateDecodingOptions() {
-    const decodeOptions = {
-        VI_dec : UI.decode.querySelector('option[value="VI_dec"]'),
-        BD_dec : UI.decode.querySelector('option[value="BD_dec"]'),
-        BCJR_dec : UI.decode.querySelector('option[value="BCJR_dec"]'),
-        RM_dec : UI.decode.querySelector('option[value="RM_dec"]'),
-        BP_dec : UI.decode.querySelector('option[value="BP_dec"]'),
-    };  
-    if (UI.type.value === "hard") {
-        decodeOptions["VI_dec"].disabled = false;
-        decodeOptions["BD_dec"].disabled = false;
-        decodeOptions["BCJR_dec"].disabled = true;  
-        decodeOptions["RM_dec"].disabled = false; 
-        decodeOptions["BP_dec"].disabled = true;        
+    let decodeOptions = {};
+    for (const decKey of Object.keys(Type.decoding)) {
+        decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
     }
-    else if (UI.type.value === "soft") {
-        decodeOptions["VI_dec"].disabled = false;
-        decodeOptions["BD_dec"].disabled = true;
-        decodeOptions["BCJR_dec"].disabled = false;  
-        decodeOptions["RM_dec"].disabled = true; 
-        decodeOptions["BP_dec"].disabled = false; 
-    } else {
-        decodeOptions["VI_dec"].disabled = true;
-        decodeOptions["BD_dec"].disabled = true;
-        decodeOptions["BCJR_dec"].disabled = true; 
-        decodeOptions["RM_dec"].disabled = true;
-        decodeOptions["BP_dec"].disabled = true;            
-    }
-    if (UI.typeRunning.value === "calc") {
-        decodeOptions["VI_dec"].disabled = false;
+    if (UI.typeRunning.value === "calc") { 
+        decodeOptions["ML_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
-        decodeOptions["BCJR_dec"].disabled = true;
+        decodeOptions["ss_MAP_dec"].disabled = true;
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
+        decodeOptions["LD_OS_dec"].disabled = true;
 
         UI.type.value = "";
         UI.type.disabled = true;
     } 
     else {
         if (UI.type.value === "") {
-            decodeOptions["VI_dec"].disabled = true;
+            decodeOptions["ML_dec"].disabled = true;
             decodeOptions["BD_dec"].disabled = true;
-            decodeOptions["BCJR_dec"].disabled = true; 
+            decodeOptions["ss_MAP_dec"].disabled = true; 
             decodeOptions["RM_dec"].disabled = true; 
-            decodeOptions["BP_dec"].disabled = true;             
+            decodeOptions["BP_dec"].disabled = true; 
+            decodeOptions["LD_OS_dec"].disabled = true;            
         } else {
-            decodeOptions["VI_dec"].disabled = false;
+            decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
-            decodeOptions["BCJR_dec"].disabled = (UI.type.value === "hard");
+            decodeOptions["ss_MAP_dec"].disabled = (UI.type.value === "hard");
             decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
+            decodeOptions["LD_OS_dec"].disabled = (UI.type.value === "hard");;
         }
         UI.type.disabled = false;
     }
@@ -162,7 +142,10 @@ function updateDecodingOptions() {
         if (decodeOptions[key].disabled && UI.decode.value === key) {
             UI.decode.value = "";
         }
-    }    
+    }
+    /* Showing parameters for LC-OS Decoding */
+    if (UI.decode.value === "LD_OS_dec") UI.lc_osd_params.style.display = "block";
+    else UI.lc_osd_params.style.display = "none";
 }
 UI.type.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
@@ -202,81 +185,30 @@ UI.cacheData.addEventListener("change", updateCodeInfo);
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 function getPlottingCheckBoxStates () {
-    return {
-        VIdec   :   UI.VIDecBox.checked,
-        BDdec   :   UI.BDDecBox.checked,
-        BCJRdec :   UI.BCJRDecBox.checked,
-        RMdec   :   UI.RMDecBox.checked,
-        BPdec   :   UI.BPDecBox.checked,
-        bitErr  :   UI.bitErrBox.checked,
-        wordErr :   UI.wordErrBox.checked,
-        uncoded :   UI.uncodedBox.checked,
-        Shannon :   UI.ShannonBox.checked
-    };
-}
-function updatePlottingCheckBoxes(selected) {
-    switch (selected) {
-        case "uncoded-en":
-            UI.uncodedBox.disabled = false;
-            break;
-        case "uncoded-dis":
-            UI.uncodedBox.disabled = true;
-            break;
-        case "Shannon-en":
-            UI.ShannonBox.disabled = false;
-            break;
-        case "Shannon-dis":
-            UI.ShannonBox.disabled = true;
-            break;
-        default:
-            break;
+    const state = {};
+    for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
+        state[key] = box.checked;
     }
+    return state;
 }
-
 UI.showButton.addEventListener("click", () => {
     if (UI.showSections.style.display === "none") 
         UI.showSections.style.display = "block";
     else    
         UI.showSections.style.display = "none";
 });
-UI.VIDecBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-});
-UI.BDDecBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-});
-UI.BCJRDecBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-});
-UI.RMDecBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-});
-UI.BPDecBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-});
-UI.bitErrBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-    /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
-    updatePlottingCheckBoxes(UI.bitErrBox.checked ? "uncoded-en" : "uncoded-dis");
-});
-UI.wordErrBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-    /* Shannon Limit is only applicable  when Word-Error is selected */
-    updatePlottingCheckBoxes(UI.wordErrBox.checked ? "Shannon-en" : "Shannon-dis");
-});
-UI.uncodedBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-});
-UI.ShannonBox.addEventListener("change", () => {
-    const status = getPlottingCheckBoxStates();
-    updateCurrPlot(status);
-});
+for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
+    box.addEventListener("change", () => {
+        updateCurrPlot(getPlottingCheckBoxStates());
+
+        /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
+        if (key === "bitErr") UI.plotCheckBoxes.uncoded.disabled = !box.checked;
+        /* Shannon Limit is only applicable  when Word-Total-Error is selected */
+        if (key === "wordTot") {
+            UI.plotCheckBoxes.wordErr.disabled = !box.checked;
+            UI.plotCheckBoxes.wordFail.disabled = !box.checked;
+            UI.plotCheckBoxes.Shannon.disabled = !box.checked;
+        }
+    })
+}
 /* ------------------------ End of Plotting Show-Data Customization  ------------------- */

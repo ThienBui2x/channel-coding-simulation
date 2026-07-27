@@ -221,9 +221,6 @@ window.addEventListener("load", () => {
         UI.runButton.disabled = true;
 
         if(parseToConfig("RUN_EVENT") === 0) return;
-
-        startTimer();
-        UI.runOut.textContent = "Plotting ...";
       
         const dataCache = isDataAvailable();  
         if (dataCache) {
@@ -244,6 +241,8 @@ window.addEventListener("load", () => {
             return;
         } 
         
+        UI.runOut.textContent = "Plotting ...";
+        startTimer();
         if (Config.isGrantAccess) {
             openSim();
         } else {
@@ -321,9 +320,11 @@ function openSim() {
 }
 
 function startTimer() {
+    if (timerID != null) return;    /* Avoid multiple run */
+    /* timeouts in ms */
     timerID = setTimeout(() => {
         openTimeout();
-    }, 0.5 * 60 * 1000);
+    }, 5 * 60 * 1000);
 }
 
 function stopTimer() {
