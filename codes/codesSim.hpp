@@ -158,13 +158,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                                 break;
                             }
                             case BD_DECODING: {
-                                if (codeCfg.type == "GRS" || codeCfg.type == "RS") {
-                                    c_hat = code.dec_WBA(r);
-                                } else {
-                                    if(code.is_cyclic()) {
-                                        c_hat = code.dec_Meggitt(r);
-                                    } else c_hat = code.dec_BD(r); 
-                                }
+                                c_hat = code.dec_BD(r); 
                                 break;
                             }
                             case REC_DECODING: {                        
