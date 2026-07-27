@@ -28,7 +28,6 @@ struct SimConfig {
  *  'false -> run calculated closed-form formular or Bhattacharya Bound
  */
 struct LC_OS_Dec {
-    int order;
     int delta;
     int ellMax;
 };

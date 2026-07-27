@@ -16,7 +16,6 @@ onmessage = async (e) => {
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
         const lc_osd = {
-            order  : Number(msg.Config.code.ld_os_dec.order),
             delta  : Number(msg.Config.code.ld_os_dec.delta),
             ellMax : Number(msg.Config.code.ld_os_dec.ellMax)
         };

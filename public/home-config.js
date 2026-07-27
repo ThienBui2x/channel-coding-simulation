@@ -71,7 +71,6 @@ export const UI = {
     decode : document.getElementById("decoding-select"),
     lc_osd_params : document.getElementById("lc-osd-params"),
     lc_osd: {
-        orders : document.getElementById("lc-osd-order"),
         delta  : document.getElementById("lc-osd-delta"),
         ellMax: document.getElementById("lc-osd-ell-max"),
     },
@@ -183,9 +182,8 @@ export const Config = {
         isSys: false,
         isSim: Type.running["sim"],
         ld_os_dec: {
-            order: 2,
-            delta: 0,
-            ellMax: 100
+            delta: 4,
+            ellMax: 1024
         },
     },
 

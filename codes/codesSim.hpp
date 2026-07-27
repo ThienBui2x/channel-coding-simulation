@@ -159,11 +159,9 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             }
                             case BD_DECODING: {
                                 if (codeCfg.type == "GRS" || codeCfg.type == "RS") {
-                                    cout << "INFO: Given code is RS/GRS -- use Welch–Berlekamp decoding" << endl;
                                     c_hat = code.dec_WBA(r);
                                 } else {
                                     if(code.is_cyclic()) {
-                                        cout << "INFO: Given code is cyclic -- use Meggitt decoding" << endl;
                                         c_hat = code.dec_Meggitt(r);
                                     } else c_hat = code.dec_BD(r); 
                                 }
@@ -208,7 +206,6 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             case LC_OS_DECODING: {
                                 c_hat = code.dec_LC_OSD(
                                     L, 
-                                    codeCfg.lc_osd.order,
                                     codeCfg.lc_osd.delta,
                                     codeCfg.lc_osd.ellMax    
                                 );
