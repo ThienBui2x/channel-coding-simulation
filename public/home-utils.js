@@ -38,10 +38,35 @@ export function polyVecToDeg(polyVecStr) {
 }
 /* ----------------- End of Direct Conversion from PolyVec to PolyDeg ------------------ */
 
-export function toUnderscore(vecStr) {     // toUnderscoreString()
+/* ------------------ Convert to standard array for Polynomial Vector------------------- */
+export function toUnderscore(vecStr) { 
     return vecStr
         .replace(/[\[\]\(\)\{\}\s]/g, "")
         .replace(/[;,]/g, "_")
         .replace(/_+/g, "_")
         .replace(/^_|_$/g, "");
+}
+export function toCppArray(vecStr) {
+    const nums = vecStr
+        .replace(/[\[\]\(\)\{\}\s]/g, "") // optional cleanup safety
+        .split("_")                      // <-- key change
+        .filter(Boolean);
+
+    return `std::array{${nums.join(",")}}`;
+}
+/* ------------- End of Convert to standard array for Polynomial Vector----------------- */
+
+export function downloadBlob(blob, fileName) {
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+
+    document.body.appendChild(a);
+    a.click();
+
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }

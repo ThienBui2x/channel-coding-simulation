@@ -1,16 +1,19 @@
 import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
 import { getPlotData, getCodeColor } from './home-plot.js'
-import { toUnderscore } from './home-utils.js'
+import { isPrime, toUnderscore, toCppArray } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
 export function parseToConfig (type) {
+    if (!isPrime(parseInt(UI.field.value))) {
+        UI.runOut.textContent = "Please Select Prime Field Number!";
+        return;
+    }    
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
     const polyVec = UI.polyVec.value;
-    Config.isExtended = UI.extFieldBox.checked ;
+    Config.isExtended = UI.extFieldBox.checked ;  
     if (Config.isExtended === true) {
-        /* Field now is extended */
         UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
         Config.code.fieldVal = fieldVal ** polyDeg;   
         Config.poly.deg = polyDeg;
@@ -20,6 +23,11 @@ export function parseToConfig (type) {
         Config.code.fieldVal = fieldVal;
         Config.poly.deg = 1;
         Config.poly.vec = "0";          
+    }   
+
+    if (UI.code.value === "") {
+        UI.runOut.textContent = "Please Select Code!";
+        return 0;
     }    
     Config.code.type = UI.code.value;
     if (UI.code.value === "Lin") {
@@ -48,24 +56,42 @@ export function parseToConfig (type) {
         Config.code.multiplier = getVector(UI.multiplier.value);
         Config.code.paramVal = parseInt(UI.param["GRS"].value);
     }
-    
     Config.code.isSys = UI.systematicBox.checked;   
 
-    if (UI.decode.value === "LC_OS_dec") {
-        Config.code.ld_os_dec.delta = parseInt(UI.lc_osd.delta.value);
-        Config.code.ld_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
+    if (UI.type.value === "soft") {
+        if (parseInt(UI.field.value) !== 2) {
+            UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
+            return 0;
+        }
+    } 
+    else if (UI.type.value === "") {
+        console.log("GO HERE");
+        UI.runOut.textContent = "Please Select Simulation Type!";
+        return 0;            
+    }  
+    Config.code.simType = Type.types[UI.type.value];
+    
+    if (UI.decode.value === "") {
+        UI.runOut.textContent = "Please Select Decoding Type!";
+        return 0;
+    }    
+    else if (UI.decode.value === "LC_OS_dec") {
+        Config.code.lc_os_dec.delta = parseInt(UI.lc_osd.delta.value);
+        Config.code.lc_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
     }
-    if (UI.decode.value === "SA_list_dec") {
+    else if (UI.decode.value === "SA_list_dec") {
         Config.code.SA_list_dec.size = parseInt(UI.SA.size.value);
     }
-    if (UI.decode.value === "GSA_list_dec") {
+    else if (UI.decode.value === "GSA_list_dec") {
         Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
         Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
     }
-    if (UI.decode.value === "KVA_list_dec") {
+    else if (UI.decode.value === "KVA_list_dec") {
         Config.code.KVA_list_dec.strength = parseInt(UI.KVA.strength.value);
         Config.code.KVA_list_dec.size = parseInt(UI.KVA.size.value);
     }
+    Config.code.decType = Type.decoding[UI.decode.value];
+    Config.code.isSim = Type.running[UI.typeRunning.value];      
     
     switch (type) {
         case "GEN_INFO_EVENT":
@@ -78,11 +104,7 @@ export function parseToConfig (type) {
             Config.sim.maxVal = parseInt(UI.max.value);
             Config.sim.startVal = parseInt(UI.startEbNO.value);
             Config.sim.stopVal = parseInt(UI.stopEbNO.value);
-            Config.sim.stepVal = parseFloat(UI.stepEbNO.value);
-
-            Config.code.simType = Type.types[UI.type.value];
-            Config.code.decType = Type.decoding[UI.decode.value];
-            Config.code.isSim = Type.running[UI.typeRunning.value];              
+            Config.sim.stepVal = parseFloat(UI.stepEbNO.value);            
             break;
 
         default:
@@ -207,8 +229,8 @@ function getUniqueKey(isInfoOnly) {
     if (UI.typeRunning.value === "sim") {
         if (UI.decode.value === "LC_OS_dec") {
             key_posfix = `(${UI.decode.value} ` +
-                         `Delta: ${Config.code.ld_os_dec.delta} ` +
-                         `EllMax: ${Config.code.ld_os_dec.ellMax})`;
+                         `Delta: ${Config.code.lc_os_dec.delta} ` +
+                         `EllMax: ${Config.code.lc_os_dec.ellMax})`;
         }
         else if (UI.decode.value === "SA_list_dec") {
             key_posfix = `(${UI.decode.value} ` +
@@ -618,17 +640,196 @@ function escapeLatex(str) {
         .replace(/\^/g, '\\textasciicircum ');
 }
 
-export function downloadBlob(blob, fileName) {
+export function exportCppCode() {
+    const template = 
+`#include "cecco.hpp"
 
-    const url = URL.createObjectURL(blob);
+using namespace CECCO;
+using namespace std;
 
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
+int main() {
+    {{FIELD_DEFINE}}
 
-    document.body.appendChild(a);
-    a.click();
+    {{CODE_DEFINE}} 
 
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    size_t n = C.get_n();
+    size_t k = C.get_k();  
+        
+    /* Transmit */
+    auto u = Vector <F>(k).randomize();
+    std::cout << "Random message:               " << u << std::endl;
+    auto c = C.enc(u);
+
+    double EbNOdB = 0.0;
+    AWGN awgn (EbNOdB, 0.0, 2.0);
+    auto pe = awgn.get_pe();     
+    SDMC<F> channel(pe);
+
+    /* Receive */
+    Vector<F> c_hat, u_hat;    
+    {{DECODER_DEFINE}}  
+    
+    return 0;
+}`;
+
+    return template
+        .replace("{{FIELD_DEFINE}}", buildCppField())
+        .replace("{{CODE_DEFINE}}", buildCppCode())
+        .replace("{{DECODER_DEFINE}}", buildCppDecoder());
+}
+
+function buildCppField() {
+    if (Config.isExtended === true) {
+        const polyVec = toCppArray(toUnderscore(Config.poly.vec));
+        return `using F = Ext<Fp<${Config.code.fieldVal ** (1/Config.poly.deg)}>, ${polyVec}>;`;
+    } else {
+        return `using F = Fp<${Config.code.fieldVal}>;`;
+    }
+}
+
+function buildCppCode() {
+    let code = ``;
+    if (Config.code.type === "Rep") {
+        code += `RepetitionCode<F> C(${Config.code.paramVal});\n`;
+        if (Config.code.isSys) 
+            code += `    C = RepetitionCode<F>(C.get_equivalent_code_in_standard_form());`;
+    }
+    else if (Config.code.type === "Ham") {
+        code += `HammingCode<F> C(${Config.code.paramVal});\n`;
+        if (Config.code.isSys) 
+            code += `    C = HammingCode<F>(C.get_equivalent_code_in_standard_form());`;        
+    }
+    else if (Config.code.type === "Gol") {
+        code += `GolayCode<F> C;\n`;
+        if (Config.code.isSys)
+            code += `    C = GolayCode<F>(C.get_equivalent_code_in_standard_form());`;  
+    } 
+    else if (codeCfg.type === "RM") {
+        code += `RMCode C(${Config.code.orderVal}, ${Config.code.paramVal});\n`;
+    }
+    else if (codeCfg.type === "RS") {
+        code += `RSCode<F> C(${Config.code.alpha}, ${Config.code.beta}, ${Config.code.paramVal});\n`;
+        if (Config.code.isSys)
+            code += `    C = RSCode<F>(C.get_equivalent_code_in_standard_form());`; 
+    }  
+    return code;
+}
+
+function buildCppDecoder() {
+    let decoder = ``;
+    let failure = `
+    catch (...) {
+    // ignore all exceptions
+    }`;
+
+    if (UI.type.value === "hard") {
+        decoder += `auto r = channel(c);`;
+
+        if (UI.decode.value === "ML_dec") {
+            decoder += `
+    try {
+        c_hat = C.dec_ML(r);
+        u_hat = C.encinv(c_hat); 
+        cout << "Hard-input ML decoding message estimate: " << u_hat << endl;`;  
+        }
+        else if (UI.decode.value === "BD_dec") {
+            decoder += `
+    try {
+        c_hat = C.dec_BD(r);
+        u_hat = C.encinv(c_hat); 
+        cout << "Hard-input BD decoding message estimate: " << u_hat << endl;`;            
+            failure = `
+    catch (const decoding_failure& e) {
+        cout << "BD decoding failure!" << endl;      
+    }`;
+        }
+        else if (UI.decode.value === "RM_dec") {
+            decoder += `
+    try {
+        c_hat = C.dec_recursive(r);
+        u_hat = C.encinv(c_hat); 
+        cout << "Hard-input Recursive decoding message estimate: " << u_hat << endl;`;     
+        }
+        else if (UI.decode.value === "SA_list_dec") {
+            decoder += `
+    try {
+        ListProcessor lp;
+        c_hat = lp(C.dec_SA_list(r, ${Config.code.SA_list_dec.size}));
+        u_hat = C.encinv(c_hat); 
+        cout << "Hard-input SA List decoding message estimate: " << u_hat << endl;`;             
+        }
+        else if (UI.decode.value === "GSA_list_dec") {
+            decoder += `
+    try {
+        ListProcessor lp;
+        c_hat = lp(C.dec_GSA_list(r, ${Config.code.GSA_list_dec.mul}, ${Config.code.GSA_list_dec.size}));
+        u_hat = C.encinv(c_hat); 
+        cout << "Hard-input GSA List decoding message estimate: " << u_hat << endl;`;              
+        }
+    }
+    else if (UI.type.value === "soft") {
+        decoder += `
+    BI_AWGN bi_awgn(EbNOdB);
+    LLRCalculator<F> LLRs(bi_awgn);`;
+        if (Config.isExtended === true) {
+            decoder += `
+    /* Expanded to FiniteField of [2^m] */
+    Matrix<Fp<2>> M = c.as_matrix<Fp<2>>();
+    Matrix<double> L = LLRs(bi_awgn(M));`;
+        }
+        decoder += `
+    auto y = bi_awgn(c);
+    auto L = LLRs(y);`;
+     
+        if (UI.decode.value === "ML_dec") {
+            decoder += `
+    try {
+        c_hat = C.dec_ML_soft(L);
+        u_hat = C.encinv(c_hat); 
+        cout << "Soft-input ML decoding message estimate: " << u_hat << endl;`;             
+        }
+        else if (UI.decode.value === "ss_MAP_dec") {
+            decoder += `
+    try {
+        c_hat = C.dec_ssMAP(L);
+        /* The estimated result is not necessarily a codeword */
+        u_hat = c_hat.get_subvector(0, k);
+        cout << "Soft-input s/s MAP decoding message estimate: " << u_hat << endl;`;             
+        }
+        else if (UI.decode.value === "BP_dec") {
+            decoder += `
+    try {
+        c_hat = C.dec_BP(L);
+        u_hat = C.encinv(c_hat); 
+        cout << "Soft-input BP decoding message estimate: " << u_hat << endl;`;              
+        }
+        else if (UI.decode.value === "LC_OS_dec") {
+            decoder += `
+    try {
+        c_hat = C.dec_LC_OSD(L, ${Config.code.lc_os_dec.delta}, ${Config.code.lc_os_dec.ellMax});
+        u_hat = C.encinv(c_hat); 
+        cout << "Soft-input LC-OS decoding message estimate: " << u_hat << endl;`;              
+        }
+        else if (UI.decode.value === "KVA_list_dec") {
+            decoder += `
+    try {
+        ListProcessor lp;
+        c_hat = lp(C.dec_KVA_list(L, ${Config.code.KVA_list_dec.strength}, ${Config.code.KVA_list_dec.size}));
+        u_hat = C.encinv(c_hat); 
+        cout << "Soft-input KVA List decoding message estimate: " << u_hat << endl;`;             
+        }
+    }
+
+    /* Evalulation */
+    decoder += `
+        if (u_hat == u) {
+            cout << "... this is correct decoding." << endl;
+        } else {
+            cout << "... this is wrong decoding/a word error with " << dH(u, u_hat)
+                    << " (message) symbol errors" << endl;
+        }
+    }`; 
+    decoder += failure;     /* Some decoders contain failure cases */
+
+    return decoder;
 }

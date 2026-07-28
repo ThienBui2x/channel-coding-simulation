@@ -91,6 +91,8 @@ export const UI = {
     typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
     systematicBox : document.getElementById("systematicBox"),
+    constructButton : document.getElementById("construct-btn"),
+
     cacheData : document.getElementById('data-select'),
     texFile : document.getElementById('tex-file'),
     fileName : document.getElementById("file-name"),
@@ -198,7 +200,7 @@ export const Config = {
         decType: Type.decoding["ML_dec"],
         isSys: false,
         isSim: Type.running["sim"],
-        ld_os_dec: {
+        lc_os_dec: {
             delta: 4,
             ellMax: 1024
         },
