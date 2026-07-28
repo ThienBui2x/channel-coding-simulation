@@ -155,7 +155,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                         auto r = channel(c);  
                         switch (codeCfg.decodingType) {
                             case ML_DECODING: {
-                                c_hat = code.dec_Viterbi(r);
+                                c_hat = code.dec_ML(r);
                                 break;
                             }
                             case BD_DECODING: {
@@ -203,12 +203,12 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     #endif        
                         switch (codeCfg.decodingType) {
                             case ML_DECODING: {
-                                c_hat = code.dec_Viterbi_soft(L);
+                                c_hat = code.dec_ML_soft(L);
                                 u_hat = code.encinv(c_hat); 
                                 break;
                             }
                             case ss_MAP_DECODING: {
-                                c_hat = code.dec_BCJR(L);  
+                                c_hat = code.dec_ssMAP(L);  
                                 u_hat = c_hat.get_subvector(0, berData.k); 
                                 break;
                             }
