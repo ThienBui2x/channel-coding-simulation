@@ -704,10 +704,10 @@ function buildCppCode() {
         if (Config.code.isSys)
             code += `    C = GolayCode<F>(C.get_equivalent_code_in_standard_form());`;  
     } 
-    else if (codeCfg.type === "RM") {
+    else if (Config.code.type === "RM") {
         code += `RMCode C(${Config.code.orderVal}, ${Config.code.paramVal});\n`;
     }
-    else if (codeCfg.type === "RS") {
+    else if (Config.code.type === "RS") {
         code += `RSCode<F> C(${Config.code.alpha}, ${Config.code.beta}, ${Config.code.paramVal});\n`;
         if (Config.code.isSys)
             code += `    C = RSCode<F>(C.get_equivalent_code_in_standard_form());`; 
