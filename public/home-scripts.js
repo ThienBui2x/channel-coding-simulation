@@ -51,12 +51,20 @@ UI.code.addEventListener("change", function () {
 
     if (!value) return;
 
-    // Show selected section
+    /* Show selected section */
     if (UI.codeSections[value]) {
         UI.codeSections[value].style.display = "block";
     }
     /* Show shared fields */
     UI.sharedSection.style.display = "block";
+    /* Standard form availability */
+    if (UI.code.value === "RM" || UI.code.value === "CC") {
+        UI.systematicLabel.setAttribute("line1", "This code doesn't have standard-form");
+        UI.systematicBox.disabled = true;
+    } else{
+        UI.systematicLabel.setAttribute("line1", "");
+        UI.systematicBox.disabled = false;
+    }
 });
 
 /* Example for matrix input format */
@@ -108,6 +116,15 @@ function updateDecodingOptions() {
     for (const decKey of Object.keys(Type.decoding)) {
         decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
     }
+    if (UI.code.value === "GRS") {
+        decodeOptions["SA_list_dec"].disabled = (UI.type.value === "soft");
+        decodeOptions["GSA_list_dec"].disabled = (UI.type.value === "soft");
+        decodeOptions["KVA_list_dec"].disabled = (UI.type.value === "hard");   
+    } else {
+        decodeOptions["SA_list_dec"].disabled = true;
+        decodeOptions["GSA_list_dec"].disabled = true;
+        decodeOptions["KVA_list_dec"].disabled = true;
+    }  
     if (UI.typeRunning.value === "calc") { 
         decodeOptions["ML_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
@@ -115,24 +132,16 @@ function updateDecodingOptions() {
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
         decodeOptions["LC_OS_dec"].disabled = true;
-        decodeOptions["SA_list_dec"].disabled = true;
-        decodeOptions["GSA_list_dec"].disabled = true;
-        decodeOptions["KVA_list_dec"].disabled = true;
-
         UI.type.value = "";
         UI.type.disabled = true;
-    } 
-    else {
+    } else {
         if (UI.type.value === "") {
             decodeOptions["ML_dec"].disabled = true;
             decodeOptions["BD_dec"].disabled = true;
             decodeOptions["ss_MAP_dec"].disabled = true; 
             decodeOptions["RM_dec"].disabled = true; 
             decodeOptions["BP_dec"].disabled = true; 
-            decodeOptions["LC_OS_dec"].disabled = true; 
-            decodeOptions["SA_list_dec"].disabled = true;
-            decodeOptions["GSA_list_dec"].disabled = true;
-            decodeOptions["KVA_list_dec"].disabled = true;                       
+            decodeOptions["LC_OS_dec"].disabled = true;                     
         } else {
             decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
@@ -140,12 +149,6 @@ function updateDecodingOptions() {
             decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
             decodeOptions["LC_OS_dec"].disabled = (UI.type.value === "hard");
-            if (UI.code.value === "GRS") {
-                decodeOptions["SA_list_dec"].disabled = (UI.type.value === "soft");
-                decodeOptions["GSA_list_dec"].disabled = (UI.type.value === "soft");
-                decodeOptions["KVA_list_dec"].disabled = (UI.type.value === "hard");   
-            }
-         
         }
         UI.type.disabled = false;
     }
@@ -168,6 +171,7 @@ function updateDecodingOptions() {
     if (UI.decode.value === "KVA_list_dec") UI.KVA_params.style.display = "block";
     else UI.KVA_params.style.display = "none";
 }
+UI.code.addEventListener("change", updateDecodingOptions);
 UI.type.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
