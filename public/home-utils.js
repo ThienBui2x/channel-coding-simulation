@@ -42,14 +42,14 @@ export function polyVecToDeg(polyVecStr) {
 export function toUnderscore(vecStr) { 
     return vecStr
         .replace(/[\[\]\(\)\{\}\s]/g, "")
-        .replace(/[;,]/g, "_")
-        .replace(/_+/g, "_")
-        .replace(/^_|_$/g, "");
+        .replace(/[;,]/g, "_");
 }
 export function toCppArray(vecStr) {
+    if (vecStr === "0") return vecStr;      // Skipped!
     const nums = vecStr
-        .replace(/[\[\]\(\)\{\}\s]/g, "") // optional cleanup safety
-        .split("_")                      // <-- key change
+        .replace(/[\[\]\(\)\{\}\s]/g, "")
+        .replace(/[;,]/g, "_")
+        .split("_")                   
         .filter(Boolean);
 
     return `std::array{${nums.join(",")}}`;

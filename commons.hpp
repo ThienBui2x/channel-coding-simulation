@@ -14,6 +14,8 @@ using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
 using F = Fp<FIELD_ID>;
 #endif
 
+constexpr std::initializer_list<unsigned> octalList = OCTAL_LIST;
+
 struct SimConfig {
     int     errorBitsGoal;
     int     maxTotalBits;

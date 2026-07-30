@@ -44,6 +44,7 @@ export const UI = {
         RM  : document.getElementById("rmuller-fields"),
         RS  : document.getElementById("rsolomon-fields"),
         GRS : document.getElementById("grsolomon-fields"),
+        CC  : document.getElementById("convolution-fields"),
         Lin : document.getElementById("linear-fields")
     },
     GMatBox   : document.getElementById("GMatBox"),
@@ -60,6 +61,7 @@ export const UI = {
         RM  : document.getElementById("code-rlength"),
         RS  : document.getElementById("code-dim"),
         GRS : document.getElementById("code-gdim"),
+        CC  : document.getElementById("code-size"),
     },
     order : document.getElementById("code-order"),
     type : document.getElementById("type-select"),
@@ -67,6 +69,7 @@ export const UI = {
     beta : document.getElementById("code-beta"),
     locator : document.getElementById("code-locator"),
     multiplier: document.getElementById("code-multiplier"),
+    octals: document.getElementById("code-octals"),
 
     decode : document.getElementById("decoding-select"),
     lc_osd_params : document.getElementById("lc-osd-params"),
@@ -90,6 +93,7 @@ export const UI = {
     },        
     typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
+    systematicLabel : document.getElementById("systematic-label"),
     systematicBox : document.getElementById("systematicBox"),
     constructButton : document.getElementById("construct-btn"),
 
@@ -191,6 +195,7 @@ export const Config = {
         beta: 0,
         locator: "{1,2,3}",     // alpha = 2
         multiplier: "{1,2,3}",  // beta = 0 -> normalized
+        octalList: "{05,07}",
         matrix: {
             type: "G",
             hash: "Gxxxxxxxx",

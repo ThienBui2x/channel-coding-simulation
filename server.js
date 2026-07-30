@@ -264,9 +264,17 @@ app.use("/output", express.static(path.join(ROOT, "output")));
 // =====================================================
 // ⚙️ 7. API ENDPOINT (WASM COMPILATION LOGIC)
 // =====================================================
-app.get("/wasm", async (req, res) => {
+app.post("/wasm", async (req, res) => {
     console.log(`#########################################################################`);
-    const rx = getWasmRequestData (req);
+    let rx;
+    try {
+        rx = getWasmRequestData (req.body);
+    } catch (err) {
+        console.error("Wasm job creation failed:", err);
+        return res.status(400).json({
+            message : err.message
+        });        
+    } 
     try {
         /* prevents duplicate builds */
         const jobKey = `${rx.fieldVal}-${rx.polyVec}`;
@@ -312,7 +320,6 @@ app.get("/wasm/:id", async (req, res) => {
 // =====================================================
 // ⚙️ 7. API ENDPOINT (NATIVE RUN LOGIC)
 // =====================================================
-/* POST here for heavy workload JSON */
 app.post("/native", async (req, res) => {
     console.log(`#########################################################################`);
     let rx;
@@ -369,20 +376,23 @@ app.use((req, res, next) => {
 // =====================================================
 // 📦 10. ADD-ONs FUNCTIONs
 // =====================================================
-function getWasmRequestData(req) {
-    let rx = {
-        fieldVal    : parseInt(req.query.fieldVal, 10),
-        polyDeg     : parseInt(req.query.polyDeg, 10),
-        polyVec     : req.query.polyVec,
-        extFieldVal : 2
+function getWasmRequestData(body) {
+    console.log(">>> Our Wasm Request Data <<<");
+    if (!body || typeof body !== "object") {
+        throw new Error("Invalid request body");
+    }
+    console.log("Received Data: ", body);
+    const rx = {
+        fieldVal    : body.fieldVal,
+        polyVec     : body.polyVec,
+        extFieldVal : body.extFieldVal,
+        octalList   : body.octalList,
     };
-    rx.extFieldVal = rx.fieldVal ** rx.polyDeg;
-    console.log(">>> Our incomming Data <<<");
+
     console.log(" + BaseFieldVal is: ", rx.fieldVal);
     console.log(" + ExtFieldVal is: ", rx.extFieldVal);
-    console.log(" + PolyDeg is: ", rx.polyDeg);
-    console.log(" + PolyVec is: ", rx.polyVec); 
-    console.log(">>> ------------------ <<<");  
+    console.log(" + PolyVec is: ", rx.polyVec);  
+    console.log(" + OctalList is: ", rx.octalList);    
     return rx;
 }
 
@@ -441,17 +451,11 @@ function getOutDir (type, rx) {
 
 function getBuildDefines(rx) {
     let buildCfg = {
-        field_Id: rx.fieldVal
-    }; 
-    if (rx.polyVec === "0") {
-        /* Include also Polynominal Calculation */
-        console.log(">>> Request Binding with Base Fields");
-        buildCfg["extend_field"] = 0;      
-    } else { 
-        console.log(">>> Request Biding with Extended Fields");
-        buildCfg["extend_field"] = 1;
-        buildCfg["poly_Vec"] = toCppArray(rx.polyVec) ;
-    }
+        field_Id: rx.fieldVal,
+        extend_field: (rx.polyVec === "0") ? 0 : 1,
+        poly_Vec: toCppArray(rx.polyVec),
+        octal_list  : `\"${rx.octalList}\"`,
+    };   
     const defines = toMakeDefines(buildCfg);
     console.log("+ DEFINEs are: ", defines);  
     return defines; 
@@ -581,15 +585,6 @@ function runCommand(command, args) {
     });
 }
 
-/* Convert to standard array for Polynomial Vector */
-function toCppArray(vecStr) {
-    const nums = vecStr
-        .replace(/[\[\]\(\)\{\}\s]/g, "") // optional cleanup safety
-        .split("_")                      // <-- key change
-        .filter(Boolean);
-
-    return `std::array{${nums.join(",")}}`;
-}
 function toMakeDefines(cfg) {
     return Object.entries(cfg)
         .map(([key, value]) => {
@@ -597,4 +592,12 @@ function toMakeDefines(cfg) {
             return `-D${macroKey}=${value}`;
         })
         .join(" ");
+}
+function toCppArray(vecStr) {
+    const nums = vecStr
+        .replace(/[\[\]\(\)\{\}\s]/g, "") // optional cleanup safety
+        .split("_")                      // <-- key change
+        .filter(Boolean);
+
+    return `std::array{${nums.join(",")}}`;
 }

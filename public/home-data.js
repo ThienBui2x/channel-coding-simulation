@@ -5,94 +5,124 @@ import { isPrime, toUnderscore, toCppArray } from './home-utils.js'
 let colorIndex = 1;     /* Global Color Index Counter */
 
 export function parseToConfig (type) {
-    if (!isPrime(parseInt(UI.field.value))) {
-        UI.runOut.textContent = "Please Select Prime Field Number!";
-        return;
-    }    
-    const fieldVal = parseInt(UI.field.value);
-    const polyDeg = parseInt(UI.polyDeg.value);
-    const polyVec = UI.polyVec.value;
-    Config.isExtended = UI.extFieldBox.checked ;  
-    if (Config.isExtended === true) {
-        UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
-        Config.code.fieldVal = fieldVal ** polyDeg;   
-        Config.poly.deg = polyDeg;
-        Config.poly.vec = polyVec;              
-    } else {
-        UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
-        Config.code.fieldVal = fieldVal;
-        Config.poly.deg = 1;
-        Config.poly.vec = "0";          
-    }   
+    /* Parsing Field Information */
+    {
+        /* Assertion for finite field */
+        if (!isPrime(parseInt(UI.field.value))) {
+            UI.runOut.textContent = "Please Select Prime Field Number!";
+            return 0;
+        }   
+        const fieldVal = parseInt(UI.field.value);
+        const polyDeg = parseInt(UI.polyDeg.value);
+        const polyVec = UI.polyVec.value;
 
-    if (UI.code.value === "") {
-        UI.runOut.textContent = "Please Select Code!";
-        return 0;
-    }    
-    Config.code.type = UI.code.value;
-    if (UI.code.value === "Lin") {
-        if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
-        else {
-            if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
+        /* Break condition for POLY_CALC_EVENT */
+        if (type === "POLY_CALC_EVENT") {
+            Config.code.fieldVal = fieldVal; 
+            Config.poly.deg = polyDeg;
+            Config.poly.vec = "0";
+            return 1;
+        }
+
+        Config.isExtended = UI.extFieldBox.checked ;  
+        if (Config.isExtended === true) {
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+            Config.code.fieldVal = fieldVal ** polyDeg;   
+            Config.poly.deg = polyDeg;
+            Config.poly.vec = polyVec;                         
+        } else {
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+            Config.code.fieldVal = fieldVal;
+            Config.poly.deg = 1;
+            Config.poly.vec = "0";          
+        }  
+    }
+ 
+    /* Parsing Code Information */
+    {
+        /* Assertion for valid code type */
+        if (UI.code.value === "") {
+            UI.runOut.textContent = "Please Select Code!";
+            return 0;
+        } 
+        Config.code.type = UI.code.value;
+        Config.code.isSys = UI.systematicBox.checked; 
+        /* Parsing code parameters for different code types */
+        if (UI.code.value === "Lin") {
+            if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
             else {
-                UI.runOut.textContent = "Please choose Matrix Type";
+                if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
+                else {
+                    UI.runOut.textContent = "Please choose Matrix Type";
+                    return 0;
+                }
+            }
+            Config.code.matrix.value = getMatrix(UI.matrix.value);
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
+        } 
+        else if (UI.code.value === "Gol") 
+            Config.code.paramVal = 0;
+        else if (UI.code.value === "RM") {
+            Config.code.orderVal = parseInt(UI.order.value);  
+            Config.code.paramVal = parseInt(UI.param["RM"].value);
+        }
+        else if (UI.code.value === "RS") {
+            Config.code.alpha = parseInt(UI.alpha.value);
+            Config.code.beta = parseInt(UI.beta.value);
+            Config.code.paramVal = parseInt(UI.param["RS"].value);
+        }
+        else if (UI.code.value === "GRS") {
+            Config.code.locator = getVector(UI.locator.value);
+            Config.code.multiplier = getVector(UI.multiplier.value);
+            Config.code.paramVal = parseInt(UI.param["GRS"].value);
+        }
+        else if (UI.code.value === "CC") {
+            Config.code.octalList = UI.octals.value;
+            Config.code.paramVal = parseInt(UI.param["CC"].value);
+        } 
+        else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);         
+    }
+
+    /* Parsing Decoder Information */
+    {
+        /* Assertions for decoder types */
+        if (UI.type.value === "soft") {
+            if (parseInt(UI.field.value) !== 2) {
+                UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
                 return 0;
             }
-        }
-        Config.code.matrix.value = getMatrix(UI.matrix.value);
-        Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
-    } else {
-        if (UI.code.value === "Gol") Config.code.paramVal = 0;
-        else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
-    }
-    if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);   
-    if (UI.code.value === "RS") {
-        Config.code.alpha = parseInt(UI.alpha.value);
-        Config.code.beta = parseInt(UI.beta.value);
-        Config.code.paramVal = parseInt(UI.param["RS"].value);
-    }
-    if (UI.code.value === "GRS") {
-        Config.code.locator = getVector(UI.locator.value);
-        Config.code.multiplier = getVector(UI.multiplier.value);
-        Config.code.paramVal = parseInt(UI.param["GRS"].value);
-    }
-    Config.code.isSys = UI.systematicBox.checked;   
-
-    if (UI.type.value === "soft") {
-        if (parseInt(UI.field.value) !== 2) {
-            UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
+        } 
+        else if (UI.type.value === "") {
+            UI.runOut.textContent = "Please Select Simulation Type!";
+            return 0;            
+        }   
+        Config.code.simType = Type.types[UI.type.value];   
+        
+        /* Parsing decoder parameters */
+        if (UI.decode.value === "") {
+            UI.runOut.textContent = "Please Select Decoding Type!";
             return 0;
+        }    
+        else if (UI.decode.value === "LC_OS_dec") {
+            Config.code.lc_os_dec.delta = parseInt(UI.lc_osd.delta.value);
+            Config.code.lc_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
         }
-    } 
-    else if (UI.type.value === "") {
-        console.log("GO HERE");
-        UI.runOut.textContent = "Please Select Simulation Type!";
-        return 0;            
-    }  
-    Config.code.simType = Type.types[UI.type.value];
-    
-    if (UI.decode.value === "") {
-        UI.runOut.textContent = "Please Select Decoding Type!";
-        return 0;
-    }    
-    else if (UI.decode.value === "LC_OS_dec") {
-        Config.code.lc_os_dec.delta = parseInt(UI.lc_osd.delta.value);
-        Config.code.lc_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
+        else if (UI.decode.value === "SA_list_dec") {
+            Config.code.SA_list_dec.size = parseInt(UI.SA.size.value);
+        }
+        else if (UI.decode.value === "GSA_list_dec") {
+            Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
+            Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
+        }
+        else if (UI.decode.value === "KVA_list_dec") {
+            Config.code.KVA_list_dec.strength = parseInt(UI.KVA.strength.value);
+            Config.code.KVA_list_dec.size = parseInt(UI.KVA.size.value);
+        }
+
+        Config.code.decType = Type.decoding[UI.decode.value];
+        Config.code.isSim = Type.running[UI.typeRunning.value]; 
     }
-    else if (UI.decode.value === "SA_list_dec") {
-        Config.code.SA_list_dec.size = parseInt(UI.SA.size.value);
-    }
-    else if (UI.decode.value === "GSA_list_dec") {
-        Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
-        Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
-    }
-    else if (UI.decode.value === "KVA_list_dec") {
-        Config.code.KVA_list_dec.strength = parseInt(UI.KVA.strength.value);
-        Config.code.KVA_list_dec.size = parseInt(UI.KVA.size.value);
-    }
-    Config.code.decType = Type.decoding[UI.decode.value];
-    Config.code.isSim = Type.running[UI.typeRunning.value];      
-    
+   
     switch (type) {
         case "GEN_INFO_EVENT":
             Config.sim.isInfoOnly = true;
@@ -106,10 +136,10 @@ export function parseToConfig (type) {
             Config.sim.stopVal = parseInt(UI.stopEbNO.value);
             Config.sim.stepVal = parseFloat(UI.stepEbNO.value);            
             break;
-
         default:
             break;
-    }  
+    }
+    return 1;  
 }
 
 export function isDataAvailable () {
@@ -680,7 +710,7 @@ int main() {
 
 function buildCppField() {
     if (Config.isExtended === true) {
-        const polyVec = toCppArray(toUnderscore(Config.poly.vec));
+        const polyVec = toCppArray(Config.poly.vec);
         return `using F = Ext<Fp<${Config.code.fieldVal ** (1/Config.poly.deg)}>, ${polyVec}>;`;
     } else {
         return `using F = Fp<${Config.code.fieldVal}>;`;

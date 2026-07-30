@@ -129,18 +129,31 @@ onmessage = async (e) => {
 };
 
 async function loadWasm(Config) {    
-    const urlReqPrefix = `${SERVER}/wasm?`;
+    const urlReqStr = `${SERVER}/wasm?`;
+    const formatPolyVec = toUnderscore(Config.poly.vec);
+    let baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
+    /* Force to compile with base finite field */
+    if (formatPolyVec == "0")
+        baseFieldVal = Config.code.fieldVal;
 
-    let urlReqStr = `${urlReqPrefix}fieldVal=${Config.code.fieldVal}&polyDeg=${1}&polyVec=${"0"}`;
-    let fortmatPolyVec = toUnderscore("0");
-    if (Config.isExtended === true) {
-        const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
-        fortmatPolyVec = toUnderscore(Config.poly.vec);
-        urlReqStr = `${urlReqPrefix}fieldVal=${baseFieldVal}&polyDeg=${Config.poly.deg}&polyVec=${fortmatPolyVec}`;
-    }
-   
+    const req = {
+        fieldVal    : baseFieldVal,
+        polyVec     : formatPolyVec,
+        extFieldVal : Config.code.fieldVal,
+        octalList   : Config.code.octalList,
+    }   
     /* 1st Fetch to create Job from server */
-    const reqJob = await fetch(urlReqStr);
+    const reqJob = await fetch(
+        urlReqStr,
+        {
+            method: "POST",
+            headers: {"content-type": "application/json"},
+            body: JSON.stringify(req)
+        }
+    );
+    if (!reqJob.ok) {
+        throw new Error(`Wasm job creation failed: HTTP ${reqJob.status}`);
+    }
     const resJob = await reqJob.json();
     const jobId = resJob.jobId;
     
@@ -166,7 +179,7 @@ async function loadWasm(Config) {
     }
 
     /* Locate the matching 'output' (a.k.a 'output') directory */
-    const base = `${SERVER}/output/wasm/finiteField_${Config.code.fieldVal}/polyVector_${fortmatPolyVec}/`;
+    const base = `${SERVER}/output/wasm/finiteField_${Config.code.fieldVal}/polyVector_${formatPolyVec}/`;
 
     /* HTTP failure capture */
     if (!res.ok) {
@@ -209,10 +222,10 @@ async function loadWasm(Config) {
 async function scheduleNative (Config, simCfg, codeCfg) {
     const urlReqStr = `${SERVER}/native?`;
     const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
-    const fortmatPolyVec = toUnderscore(Config.poly.vec);
+    const formatPolyVec = toUnderscore(Config.poly.vec);
     const req = {
         fieldVal: baseFieldVal,
-        polyVec: fortmatPolyVec,
+        polyVec: formatPolyVec,
         extFieldVal : Config.code.fieldVal,
         matrixHash : Config.code.matrix.hash,
         simCfg: simCfg,

@@ -28,9 +28,10 @@ INCLUDES = \
 # Defined Macros for preprocessing - controlled by server!
 # For local test only
 DEFINES = \
-  -DEXTEND_FIELD=0	\
-  -DFIELD_ID=2		\
-  -DPOLY_VEC=std::array{1,1,1}
+  -DEXTEND_FIELD=0					\
+  -DFIELD_ID=2						\
+  -DPOLY_VEC="std::array{1,1,1}"	\
+  -DOCTAL_LIST="{05, 07}"
 
 # Flags
 EM_FLAGS = \

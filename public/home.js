@@ -97,18 +97,11 @@ window.addEventListener("load", () => {
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
 
-        /* Assertion input parameters */
-        if (!isPrime(parseInt(UI.field.value))) {
-            UI.polyOut.textContent = "Please Select Prime Field Number!";
-            return;
-        }
+        if(parseToConfig("POLY_CALC_EVENT") === 0) return;
+
         /* Avoid multiple Runs */
         UI.polyButton.disabled = true;
 
-        Config.code.fieldVal = parseInt(UI.field.value);
-        Config.poly.deg = parseInt(UI.polyDeg.value);
-        Config.poly.vec = UI.polyVec.value;
-        
         UI.polyOut.textContent = "Calculating...";
 
         mySimRequest.postMessage({
