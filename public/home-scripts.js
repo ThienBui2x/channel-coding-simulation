@@ -124,7 +124,12 @@ function updateDecodingOptions() {
         decodeOptions["SA_list_dec"].disabled = true;
         decodeOptions["GSA_list_dec"].disabled = true;
         decodeOptions["KVA_list_dec"].disabled = true;
-    }  
+    }
+    if (UI.code.value === "CC") {
+        decodeOptions["VI_list_dec"].disabled = (UI.type.value === "soft");
+    }  else {
+        decodeOptions["VI_list_dec"].disabled = true;
+    }
     if (UI.typeRunning.value === "calc") { 
         decodeOptions["ML_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;

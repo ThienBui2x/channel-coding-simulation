@@ -156,14 +156,17 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                         switch (codeCfg.decodingType) {
                             case ML_DECODING: {
                                 c_hat = code.dec_ML(r);
+                                u_hat = code.encinv(c_hat);  
                                 break;
                             }
                             case BD_DECODING: {
                                 c_hat = code.dec_BD(r); 
+                                u_hat = code.encinv(c_hat);  
                                 break;
                             }
                             case REC_DECODING: {                        
                                 c_hat = code.dec_recursive(r);
+                                u_hat = code.encinv(c_hat);  
                                 break;
                             }
                             case SA_LDECODING: {
@@ -173,6 +176,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                                                 codeCfg.SA.size
                                             )
                                         );
+                                u_hat = code.encinv(c_hat);  
                                 break;
                             }
                             case GSA_LDECODING: {
@@ -183,12 +187,22 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                                                 codeCfg.GSA.size
                                             )
                                         );
+                                u_hat = code.encinv(c_hat);          
                                 break;
-                            }                               
+                            }  
+                            case VI_LDECODING: {
+                                c_hat = lp(
+                                            code.dec_Viterbi_list(
+                                                r,
+                                                codeCfg.param
+                                            )
+                                        );
+                                u_hat = code.encinv(c_hat);         
+                            }                           
                             default:
                                 break;
                         } 
-                        u_hat = code.encinv(c_hat);                  
+                                        
                     } else { /* codeCfg.simType == SOFT */    
 #if FIELD_ID==2  
                         BI_AWGN bi_awgn(EbNOdB);

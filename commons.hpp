@@ -101,6 +101,7 @@ enum DecType {
     LC_OS_DECODING,
     SA_LDECODING,
     GSA_LDECODING,
+    VI_LDECODING,
     KVA_LDECODING
 };
 
