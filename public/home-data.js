@@ -1,28 +1,29 @@
 import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
 import { getPlotData, getCodeColor } from './home-plot.js'
-import { isPrime, toUnderscore, toCppArray } from './home-utils.js'
+import { isPrime, toUnderscore, formatOctalList, toCppArray } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
 export function parseToConfig (type) {
+    const fieldVal = parseInt(UI.field.value);
+    const polyDeg = parseInt(UI.polyDeg.value);
+    const polyVec = toUnderscore(UI.polyVec.value);
+
+    /* Break condition for POLY_CALC_EVENT */
+    if (type === "POLY_CALC_EVENT") {
+        Config.code.fieldVal = fieldVal; 
+        Config.poly.deg = polyDeg;
+        Config.poly.vec = "0";
+        return 1;
+    }
+
     /* Parsing Field Information */
     {
         /* Assertion for finite field */
         if (!isPrime(parseInt(UI.field.value))) {
             UI.runOut.textContent = "Please Select Prime Field Number!";
             return 0;
-        }   
-        const fieldVal = parseInt(UI.field.value);
-        const polyDeg = parseInt(UI.polyDeg.value);
-        const polyVec = UI.polyVec.value;
-
-        /* Break condition for POLY_CALC_EVENT */
-        if (type === "POLY_CALC_EVENT") {
-            Config.code.fieldVal = fieldVal; 
-            Config.poly.deg = polyDeg;
-            Config.poly.vec = "0";
-            return 1;
-        }
+        } 
 
         Config.isExtended = UI.extFieldBox.checked ;  
         if (Config.isExtended === true) {
@@ -47,6 +48,8 @@ export function parseToConfig (type) {
         } 
         Config.code.type = UI.code.value;
         Config.code.isSys = UI.systematicBox.checked; 
+        /* Preset octalList to "{0}" to redirect the correct output directory */
+        Config.code.octalList = "{0}";
         /* Parsing code parameters for different code types */
         if (UI.code.value === "Lin") {
             if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
@@ -77,10 +80,18 @@ export function parseToConfig (type) {
             Config.code.paramVal = parseInt(UI.param["GRS"].value);
         }
         else if (UI.code.value === "CC") {
-            Config.code.octalList = UI.octals.value;
+            Config.code.octalList = formatOctalList(UI.octals.value);
             Config.code.paramVal = parseInt(UI.param["CC"].value);
         } 
-        else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);         
+        else {
+            Config.code.paramVal = parseInt(UI.param[UI.code.value].value);  
+        }       
+    }
+
+    /* Break condition for GEN_INFO_EVENT */
+    if (type === "GEN_INFO_EVENT") {
+        Config.sim.isInfoOnly = true;
+        return 1;
     }
 
     /* Parsing Decoder Information */
@@ -122,22 +133,15 @@ export function parseToConfig (type) {
         Config.code.decType = Type.decoding[UI.decode.value];
         Config.code.isSim = Type.running[UI.typeRunning.value]; 
     }
-   
-    switch (type) {
-        case "GEN_INFO_EVENT":
-            Config.sim.isInfoOnly = true;
-            break;
 
-        case "RUN_EVENT":
-            Config.sim.isInfoOnly = false;
-            Config.sim.goalVal = parseInt(UI.goal.value);
-            Config.sim.maxVal = parseInt(UI.max.value);
-            Config.sim.startVal = parseInt(UI.startEbNO.value);
-            Config.sim.stopVal = parseInt(UI.stopEbNO.value);
-            Config.sim.stepVal = parseFloat(UI.stepEbNO.value);            
-            break;
-        default:
-            break;
+    /* Parsing Simulation Information */
+    {
+        Config.sim.isInfoOnly = false;
+        Config.sim.goalVal = parseInt(UI.goal.value);
+        Config.sim.maxVal = parseInt(UI.max.value);
+        Config.sim.startVal = parseInt(UI.startEbNO.value);
+        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
+        Config.sim.stepVal = parseFloat(UI.stepEbNO.value);  
     }
     return 1;  
 }
@@ -234,7 +238,7 @@ export function getInfoNew (res) {
 
 function getUniqueKey(isInfoOnly) {
     /* Construct unique key for each run */
-    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${toUnderscore(Config.poly.vec)})`;  
+    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
 
     let key_infix = ``;
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
@@ -243,6 +247,8 @@ function getUniqueKey(isInfoOnly) {
         key_infix = `(alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "GRS") 
         key_infix = `(a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
+    else if (Config.code.type === "CC")
+        key_infix = `(G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
     
     let isSys = "";

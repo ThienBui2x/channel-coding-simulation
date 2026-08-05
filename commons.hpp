@@ -14,7 +14,19 @@ using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
 using F = Fp<FIELD_ID>;
 #endif
 
+#if EXTEND_FIELD
+#if K_CC==1
+const Vector<Polynomial<F>> octalList = OCTAL_LIST;
+#else
+const Matrix<Polynomial<F>> octalList = OCTAL_LIST;
+#endif /* K_CC */
+#else
+#if K_CC==1
 constexpr std::initializer_list<unsigned> octalList = OCTAL_LIST;
+#else
+constexpr std::initializer_list<std::initializer_list<unsigned>> octalList = OCTAL_LIST;
+#endif /* K_CC */
+#endif /* EXTEND_FIELD */
 
 struct SimConfig {
     int     errorBitsGoal;

@@ -130,15 +130,14 @@ onmessage = async (e) => {
 
 async function loadWasm(Config) {    
     const urlReqStr = `${SERVER}/wasm?`;
-    const formatPolyVec = toUnderscore(Config.poly.vec);
     let baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
     /* Force to compile with base finite field */
-    if (formatPolyVec == "0")
+    if (Config.poly.vec == "0")
         baseFieldVal = Config.code.fieldVal;
 
     const req = {
         fieldVal    : baseFieldVal,
-        polyVec     : formatPolyVec,
+        polyVec     : Config.poly.vec,
         extFieldVal : Config.code.fieldVal,
         octalList   : Config.code.octalList,
     }   
@@ -179,7 +178,10 @@ async function loadWasm(Config) {
     }
 
     /* Locate the matching 'output' (a.k.a 'output') directory */
-    const base = `${SERVER}/output/wasm/finiteField_${Config.code.fieldVal}/polyVector_${formatPolyVec}/`;
+    let base =  `${SERVER}/output/wasm/` +
+                `finiteField_${Config.code.fieldVal}/` +
+                `polyVector_${Config.poly.vec}/` +
+                `G_cc_${toUnderscore(Config.code.octalList)}/`;
 
     /* HTTP failure capture */
     if (!res.ok) {
@@ -222,10 +224,9 @@ async function loadWasm(Config) {
 async function scheduleNative (Config, simCfg, codeCfg) {
     const urlReqStr = `${SERVER}/native?`;
     const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
-    const formatPolyVec = toUnderscore(Config.poly.vec);
     const req = {
         fieldVal: baseFieldVal,
-        polyVec: formatPolyVec,
+        polyVec: Config.poly.vec,
         extFieldVal : Config.code.fieldVal,
         matrixHash : Config.code.matrix.hash,
         simCfg: simCfg,

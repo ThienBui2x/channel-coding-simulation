@@ -38,35 +38,39 @@ export function polyVecToDeg(polyVecStr) {
 }
 /* ----------------- End of Direct Conversion from PolyVec to PolyDeg ------------------ */
 
-/* ------------------ Convert to standard array for Polynomial Vector------------------- */
+/* ------------------ Convert to standard array for Polynomial Vector ------------------ */
+export function toCppArray(vecStr) {
+    if (vecStr === "0") return vecStr;      /* Skipped! */
+    const nums = vecStr
+        .split("_")                   
+        .filter(Boolean);
+    return `std::array{${nums.join(",")}}`;
+}
+/* ------------- End of Convert to standard array for Polynomial Vector ---------------- */
+
+/* ---------------- Format the Octal lists for Convolutional Code ---------------------- */
+export function formatOctalList(octalList) {
+    /* Normalize whitespace & pre-zero-padding */
+    return octalList
+        .replace(/\s+/g, "")
+        .replace(/\b0+(\d)/g, "$1");
+}
+/* ------------ End of Format the Octal lists for Convolutional Code ------------------- */
+
+/* ------------------------------- Auxiliary functions  -------------------------------- */
 export function toUnderscore(vecStr) { 
     return vecStr
         .replace(/[\[\]\(\)\{\}\s]/g, "")
         .replace(/[;,]/g, "_");
 }
-export function toCppArray(vecStr) {
-    if (vecStr === "0") return vecStr;      // Skipped!
-    const nums = vecStr
-        .replace(/[\[\]\(\)\{\}\s]/g, "")
-        .replace(/[;,]/g, "_")
-        .split("_")                   
-        .filter(Boolean);
-
-    return `std::array{${nums.join(",")}}`;
-}
-/* ------------- End of Convert to standard array for Polynomial Vector----------------- */
 
 export function downloadBlob(blob, fileName) {
-
     const url = URL.createObjectURL(blob);
-
     const a = document.createElement("a");
     a.href = url;
     a.download = fileName;
-
     document.body.appendChild(a);
     a.click();
-
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }

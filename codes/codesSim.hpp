@@ -327,14 +327,10 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         }
         berData = getSimData (code, simCfg, codeCfg);
     }
-    else if (codeCfg.type == "CC") {
-#if (!EXTEND_FIELD && FIELD_ID==2)        
+    else if (codeCfg.type == "CC") {      
         ConvolutionalCode<F> code(octalList, codeCfg.param, termination_t::zero_terminated);
         /* ConvolutionalCode does not have "get_equivalent_code_in_standard_form" method */
-        berData = getSimData (code, simCfg, codeCfg);
-#else
-        cerr << "INFO: The implementation is now only supported for binary field.\n";
-#endif          
+        berData = getSimData (code, simCfg, codeCfg);        
     }
 
     return berData;

@@ -195,7 +195,7 @@ export const Config = {
         beta: 0,
         locator: "{1,2,3}",     // alpha = 2
         multiplier: "{1,2,3}",  // beta = 0 -> normalized
-        octalList: "{05,07}",
+        octalList: "{0}",
         matrix: {
             type: "G",
             hash: "Gxxxxxxxx",
