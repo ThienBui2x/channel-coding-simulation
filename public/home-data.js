@@ -118,9 +118,6 @@ export function parseToConfig (type) {
             Config.code.lc_os_dec.delta = parseInt(UI.lc_osd.delta.value);
             Config.code.lc_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
         }
-        else if (UI.decode.value === "SA_list_dec") {
-            Config.code.SA_list_dec.size = parseInt(UI.SA.size.value);
-        }
         else if (UI.decode.value === "GSA_list_dec") {
             Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
             Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
@@ -267,10 +264,6 @@ function getUniqueKey(isInfoOnly) {
             key_posfix = `(${UI.decode.value} ` +
                          `Delta: ${Config.code.lc_os_dec.delta} ` +
                          `EllMax: ${Config.code.lc_os_dec.ellMax})`;
-        }
-        else if (UI.decode.value === "SA_list_dec") {
-            key_posfix = `(${UI.decode.value} ` +
-                         `Size: ${Config.code.SA_list_dec.size})`;
         }
         else if (UI.decode.value === "GSA_list_dec") {
             key_posfix = `(${UI.decode.value} ` +
@@ -784,15 +777,7 @@ function buildCppDecoder() {
     try {
         c_hat = C.dec_recursive(r);
         u_hat = C.encinv(c_hat); 
-        cout << "Hard-input Recursive decoding message estimate: " << u_hat << endl;`;     
-        }
-        else if (UI.decode.value === "SA_list_dec") {
-            decoder += `
-    try {
-        ListProcessor lp;
-        c_hat = lp(C.dec_SA_list(r, ${Config.code.SA_list_dec.size}));
-        u_hat = C.encinv(c_hat); 
-        cout << "Hard-input SA List decoding message estimate: " << u_hat << endl;`;             
+        cout << "Hard-input Recursive decoding message estimate: " << u_hat << endl;`;                 
         }
         else if (UI.decode.value === "GSA_list_dec") {
             decoder += `

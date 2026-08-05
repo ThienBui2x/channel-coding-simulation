@@ -45,9 +45,6 @@ struct LC_OS_Dec {
     int delta;
     int ellMax;
 };
-struct SA_LDec {
-    int size;
-};
 struct GSA_LDec {
     int mul;
     int size;
@@ -72,7 +69,6 @@ struct CodeConfig {
     bool isSystematic;
     bool isSimulation;
     LC_OS_Dec lc_osd;
-    SA_LDec SA;
     GSA_LDec GSA;
     KVA_LDec KVA;
 };
@@ -99,7 +95,6 @@ enum DecType {
     REC_DECODING,
     BP_DECODING,
     LC_OS_DECODING,
-    SA_LDECODING,
     GSA_LDECODING,
     VI_LDECODING,
     KVA_LDECODING

@@ -19,12 +19,9 @@ onmessage = async (e) => {
             delta  : Number(msg.Config.code.lc_os_dec.delta),
             ellMax : Number(msg.Config.code.lc_os_dec.ellMax)
         };
-        const SA = {
-            size : Number(msg.Config.code.SA_list_dec.size)
-        };
         const GSA = {
             mul  : Number(msg.Config.code.GSA_list_dec.mul),
-            size : Number(msg.Config.code.SA_list_dec.size)
+            size : Number(msg.Config.code.GSA_list_dec.size)
         };
         const KVA = {
             strength : Number(msg.Config.code.KVA_list_dec.strength),
@@ -46,7 +43,6 @@ onmessage = async (e) => {
             isSys: Boolean(msg.Config.code.isSys),
             isSim : Boolean(msg.Config.code.isSim),
             lc_osd : lc_osd,
-            SA  : SA,
             GSA : GSA,
             KVA : KVA
         };          

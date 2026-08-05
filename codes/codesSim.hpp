@@ -169,16 +169,6 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                                 u_hat = code.encinv(c_hat);  
                                 break;
                             }
-                            case SA_LDECODING: {
-                                c_hat = lp(
-                                            code.dec_SA_list(
-                                                r, 
-                                                codeCfg.SA.size
-                                            )
-                                        );
-                                u_hat = code.encinv(c_hat);  
-                                break;
-                            }
                             case GSA_LDECODING: {
                                 c_hat = lp(
                                             code.dec_GSA_list(

@@ -117,11 +117,9 @@ function updateDecodingOptions() {
         decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
     }
     if (UI.code.value === "GRS") {
-        decodeOptions["SA_list_dec"].disabled = (UI.type.value === "soft");
         decodeOptions["GSA_list_dec"].disabled = (UI.type.value === "soft");
         decodeOptions["KVA_list_dec"].disabled = (UI.type.value === "hard");   
     } else {
-        decodeOptions["SA_list_dec"].disabled = true;
         decodeOptions["GSA_list_dec"].disabled = true;
         decodeOptions["KVA_list_dec"].disabled = true;
     }
@@ -166,9 +164,6 @@ function updateDecodingOptions() {
     /* Showing parameters for LC-OS Decoding */
     if (UI.decode.value === "LC_OS_dec") UI.lc_osd_params.style.display = "block";
     else UI.lc_osd_params.style.display = "none";
-    /* Showing parameters for SA List Decoding */
-    if (UI.decode.value === "SA_list_dec") UI.SA_params.style.display = "block";
-    else UI.SA_params.style.display = "none";
     /* Showing parameters for GSA List Decoding */
     if (UI.decode.value === "GSA_list_dec") UI.GSA_params.style.display = "block";
     else UI.GSA_params.style.display = "none";

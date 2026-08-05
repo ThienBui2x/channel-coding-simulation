@@ -77,10 +77,6 @@ export const UI = {
         delta  : document.getElementById("lc-osd-delta"),
         ellMax: document.getElementById("lc-osd-ell-max"),
     },
-    SA_params : document.getElementById("SA-params"),
-    SA: {
-        size : document.getElementById("SA-size"),
-    },
     GSA_params : document.getElementById("GSA-params"),
     GSA: {
         mul  : document.getElementById("GSA-mul"),
@@ -136,7 +132,6 @@ export const UI = {
         RM_dec      : document.getElementById("RMDecBox"),
         BP_dec      : document.getElementById("BPDecBox"),  
         LC_OS_dec   : document.getElementById("LCOSDecBox"), 
-        SA_list_dec : document.getElementById("SALDecBox"), 
         GSA_list_dec: document.getElementById("GSALDecBox"), 
         VI_list_dec : document.getElementById("VILDecBox"), 
         KVA_list_dec: document.getElementById("KVALDecBox"), 
@@ -162,10 +157,9 @@ export const Type = {
         "RM_dec"        : 3,
         "BP_dec"        : 4,
         "LC_OS_dec"     : 5,
-        "SA_list_dec"   : 6,
-        "GSA_list_dec"  : 7,
-        "VI_list_dec"   : 8,
-        "KVA_list_dec"  : 9
+        "GSA_list_dec"  : 6,
+        "VI_list_dec"   : 7,
+        "KVA_list_dec"  : 8
     },
     running: {
         "sim"   : 1,
@@ -213,9 +207,6 @@ export const Config = {
         lc_os_dec: {
             delta: 4,
             ellMax: 1024
-        },
-        SA_list_dec: {
-            size: 2
         },
         GSA_list_dec: {
             mul: 2,
