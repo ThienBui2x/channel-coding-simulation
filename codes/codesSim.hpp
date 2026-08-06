@@ -107,6 +107,8 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     for (int i = 0; i <= points; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
         double EbNOdB = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
+        /* Compensate loss by rate (n/k) */
+        EbNOdB = EbNOdB - 10 * log10(berData.n) + 10 * log10(berData.k);
 
         int errorBits = 0;
         int totalBits = 0;
