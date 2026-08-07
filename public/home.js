@@ -4,7 +4,8 @@ import { plotSelectedData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
-import { exportCacheDataToCSV, exportCacheDataToPGF, exportCppCode } from './home-data.js'
+import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
+import { exportCppCode } from './home-codegen.js'
 import { isPrime, downloadBlob } from './home-utils.js'
 
 let timerID = null;
