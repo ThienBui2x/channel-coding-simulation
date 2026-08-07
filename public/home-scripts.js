@@ -51,12 +51,20 @@ UI.code.addEventListener("change", function () {
 
     if (!value) return;
 
-    // Show selected section
+    /* Show selected section */
     if (UI.codeSections[value]) {
         UI.codeSections[value].style.display = "block";
     }
     /* Show shared fields */
     UI.sharedSection.style.display = "block";
+    /* Standard form availability */
+    if (UI.code.value === "RM" || UI.code.value === "CC") {
+        UI.systematicLabel.setAttribute("line1", "This code doesn't have standard-form");
+        UI.systematicBox.disabled = true;
+    } else{
+        UI.systematicLabel.setAttribute("line1", "");
+        UI.systematicBox.disabled = false;
+    }
 });
 
 /* Example for matrix input format */
@@ -108,32 +116,42 @@ function updateDecodingOptions() {
     for (const decKey of Object.keys(Type.decoding)) {
         decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
     }
+    if (UI.code.value === "GRS") {
+        decodeOptions["GSA_list_dec"].disabled = (UI.type.value === "soft");
+        decodeOptions["KVA_list_dec"].disabled = (UI.type.value === "hard");   
+    } else {
+        decodeOptions["GSA_list_dec"].disabled = true;
+        decodeOptions["KVA_list_dec"].disabled = true;
+    }
+    if (UI.code.value === "CC") {
+        decodeOptions["VI_list_dec"].disabled = (UI.type.value === "soft");
+    }  else {
+        decodeOptions["VI_list_dec"].disabled = true;
+    }
     if (UI.typeRunning.value === "calc") { 
         decodeOptions["ML_dec"].disabled = false;
         decodeOptions["BD_dec"].disabled = false;
         decodeOptions["ss_MAP_dec"].disabled = true;
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
-        decodeOptions["LD_OS_dec"].disabled = true;
-
+        decodeOptions["LC_OS_dec"].disabled = true;
         UI.type.value = "";
         UI.type.disabled = true;
-    } 
-    else {
+    } else {
         if (UI.type.value === "") {
             decodeOptions["ML_dec"].disabled = true;
             decodeOptions["BD_dec"].disabled = true;
             decodeOptions["ss_MAP_dec"].disabled = true; 
             decodeOptions["RM_dec"].disabled = true; 
             decodeOptions["BP_dec"].disabled = true; 
-            decodeOptions["LD_OS_dec"].disabled = true;            
+            decodeOptions["LC_OS_dec"].disabled = true;                     
         } else {
             decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["ss_MAP_dec"].disabled = (UI.type.value === "hard");
             decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
-            decodeOptions["LD_OS_dec"].disabled = (UI.type.value === "hard");;
+            decodeOptions["LC_OS_dec"].disabled = (UI.type.value === "hard");
         }
         UI.type.disabled = false;
     }
@@ -144,9 +162,16 @@ function updateDecodingOptions() {
         }
     }
     /* Showing parameters for LC-OS Decoding */
-    if (UI.decode.value === "LD_OS_dec") UI.lc_osd_params.style.display = "block";
+    if (UI.decode.value === "LC_OS_dec") UI.lc_osd_params.style.display = "block";
     else UI.lc_osd_params.style.display = "none";
+    /* Showing parameters for GSA List Decoding */
+    if (UI.decode.value === "GSA_list_dec") UI.GSA_params.style.display = "block";
+    else UI.GSA_params.style.display = "none";
+    /* Showing parameters for KVA List Decoding */
+    if (UI.decode.value === "KVA_list_dec") UI.KVA_params.style.display = "block";
+    else UI.KVA_params.style.display = "none";
 }
+UI.code.addEventListener("change", updateDecodingOptions);
 UI.type.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
@@ -159,7 +184,7 @@ function updateRunTypeDescription () {
         UI.typeRunLabel.setAttribute("line2", "Calculation: Acquire data points from closed-form formular");  
     }
     else {
-        UI.typeRunLabel.setAttribute("line1", "VI-dec returns Bhattacharyya bounds");
+        UI.typeRunLabel.setAttribute("line1", "ML-dec returns Bhattacharyya bounds");
         UI.typeRunLabel.setAttribute("line2", "BD-dec returns closed-form results");
     }
 }

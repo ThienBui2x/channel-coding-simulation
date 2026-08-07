@@ -1,83 +1,146 @@
 import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
 import { getPlotData, getCodeColor } from './home-plot.js'
-import { toUnderscore } from './home-utils.js'
+import { isPrime, toUnderscore, formatOctalList } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
 export function parseToConfig (type) {
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
-    const polyVec = UI.polyVec.value;
-    Config.isExtended = UI.extFieldBox.checked ;
-    if (Config.isExtended === true) {
-        /* Field now is extended */
-        UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
-        Config.code.fieldVal = fieldVal ** polyDeg;   
+    const polyVec = toUnderscore(UI.polyVec.value);
+
+    /* Break condition for POLY_CALC_EVENT */
+    if (type === "POLY_CALC_EVENT") {
+        Config.code.fieldVal = fieldVal; 
         Config.poly.deg = polyDeg;
-        Config.poly.vec = polyVec;              
-    } else {
-        UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
-        Config.code.fieldVal = fieldVal;
-        Config.poly.deg = 1;
-        Config.poly.vec = "0";          
-    }    
-    Config.code.type = UI.code.value;
-    if (UI.code.value === "Lin") {
-        if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
-        else {
-            if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
+        Config.poly.vec = "0";
+        return 1;
+    }
+
+    /* Parsing Field Information */
+    {
+        /* Assertion for finite field */
+        if (!isPrime(parseInt(UI.field.value))) {
+            UI.runOut.textContent = "Please Select Prime Field Number!";
+            return 0;
+        } 
+
+        Config.isExtended = UI.extFieldBox.checked ;  
+        if (Config.isExtended === true) {
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+            Config.code.fieldVal = fieldVal ** polyDeg;   
+            Config.poly.deg = polyDeg;
+            Config.poly.vec = polyVec;                         
+        } else {
+            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+            Config.code.fieldVal = fieldVal;
+            Config.poly.deg = 1;
+            Config.poly.vec = "0";          
+        }  
+    }
+ 
+    /* Parsing Code Information */
+    {
+        /* Assertion for valid code type */
+        if (UI.code.value === "") {
+            UI.runOut.textContent = "Please Select Code!";
+            return 0;
+        } 
+        Config.code.type = UI.code.value;
+        Config.code.isSys = UI.systematicBox.checked; 
+        /* Preset octalList to "{0}" to redirect the correct output directory */
+        Config.code.octalList = "{0}";
+        /* Parsing code parameters for different code types */
+        if (UI.code.value === "Lin") {
+            if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
             else {
-                UI.runOut.textContent = "Please choose Matrix Type";
+                if (UI.HMatBox.checked === true) Config.code.matrix.type = "H";
+                else {
+                    UI.runOut.textContent = "Please choose Matrix Type";
+                    return 0;
+                }
+            }
+            Config.code.matrix.value = getMatrix(UI.matrix.value);
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
+        } 
+        else if (UI.code.value === "Gol") 
+            Config.code.paramVal = 0;
+        else if (UI.code.value === "RM") {
+            Config.code.orderVal = parseInt(UI.order.value);  
+            Config.code.paramVal = parseInt(UI.param["RM"].value);
+        }
+        else if (UI.code.value === "RS") {
+            Config.code.alpha = parseInt(UI.alpha.value);
+            Config.code.beta = parseInt(UI.beta.value);
+            Config.code.paramVal = parseInt(UI.param["RS"].value);
+        }
+        else if (UI.code.value === "GRS") {
+            Config.code.locator = getVector(UI.locator.value);
+            Config.code.multiplier = getVector(UI.multiplier.value);
+            Config.code.paramVal = parseInt(UI.param["GRS"].value);
+        }
+        else if (UI.code.value === "CC") {
+            Config.code.octalList = formatOctalList(UI.octals.value);
+            Config.code.paramVal = parseInt(UI.param["CC"].value);
+        } 
+        else {
+            Config.code.paramVal = parseInt(UI.param[UI.code.value].value);  
+        }       
+    }
+
+    /* Break condition for GEN_INFO_EVENT */
+    if (type === "GEN_INFO_EVENT") {
+        Config.sim.isInfoOnly = true;
+        return 1;
+    }
+
+    /* Parsing Decoder Information */
+    {
+        /* Assertions for decoder types */
+        if (UI.type.value === "soft") {
+            if (parseInt(UI.field.value) !== 2) {
+                UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
                 return 0;
             }
+        } 
+        else if (UI.type.value === "") {
+            UI.runOut.textContent = "Please Select Simulation Type!";
+            return 0;            
+        }   
+        Config.code.simType = Type.types[UI.type.value];   
+        
+        /* Parsing decoder parameters */
+        if (UI.decode.value === "") {
+            UI.runOut.textContent = "Please Select Decoding Type!";
+            return 0;
+        }    
+        else if (UI.decode.value === "LC_OS_dec") {
+            Config.code.lc_os_dec.delta = parseInt(UI.lc_osd.delta.value);
+            Config.code.lc_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
         }
-        Config.code.matrix.value = getMatrix(UI.matrix.value);
-        Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
-    } else {
-        if (UI.code.value === "Gol") Config.code.paramVal = 0;
-        else Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
-    }
-    if (UI.code.value === "RM") Config.code.orderVal = parseInt(UI.order.value);   
-    if (UI.code.value === "RS") {
-        Config.code.alpha = parseInt(UI.alpha.value);
-        Config.code.beta = parseInt(UI.beta.value);
-        Config.code.paramVal = parseInt(UI.param["RS"].value);
-    }
-    if (UI.code.value === "GRS") {
-        Config.code.locator = getVector(UI.locator.value);
-        Config.code.multiplier = getVector(UI.multiplier.value);
-        Config.code.paramVal = parseInt(UI.param["GRS"].value);
-    }
-    
-    Config.code.isSys = UI.systematicBox.checked;   
+        else if (UI.decode.value === "GSA_list_dec") {
+            Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
+            Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
+        }
+        else if (UI.decode.value === "KVA_list_dec") {
+            Config.code.KVA_list_dec.strength = parseInt(UI.KVA.strength.value);
+            Config.code.KVA_list_dec.size = parseInt(UI.KVA.size.value);
+        }
 
-    if (UI.decode.value === "LD_OS_dec") {
-        Config.code.ld_os_dec.order = parseInt(UI.lc_osd.orders.value);
-        Config.code.ld_os_dec.delta = parseInt(UI.lc_osd.delta.value);
-        Config.code.ld_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
+        Config.code.decType = Type.decoding[UI.decode.value];
+        Config.code.isSim = Type.running[UI.typeRunning.value]; 
     }
-    
-    switch (type) {
-        case "GEN_INFO_EVENT":
-            Config.sim.isInfoOnly = true;
-            break;
 
-        case "RUN_EVENT":
-            Config.sim.isInfoOnly = false;
-            Config.sim.goalVal = parseInt(UI.goal.value);
-            Config.sim.maxVal = parseInt(UI.max.value);
-            Config.sim.startVal = parseInt(UI.startEbNO.value);
-            Config.sim.stopVal = parseInt(UI.stopEbNO.value);
-            Config.sim.stepVal = parseFloat(UI.stepEbNO.value);
-
-            Config.code.simType = Type.types[UI.type.value];
-            Config.code.decType = Type.decoding[UI.decode.value];
-            Config.code.isSim = Type.running[UI.typeRunning.value];              
-            break;
-
-        default:
-            break;
-    }  
+    /* Parsing Simulation Information */
+    {
+        Config.sim.isInfoOnly = false;
+        Config.sim.goalVal = parseInt(UI.goal.value);
+        Config.sim.maxVal = parseInt(UI.max.value);
+        Config.sim.startVal = parseInt(UI.startEbNO.value);
+        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
+        Config.sim.stepVal = parseFloat(UI.stepEbNO.value);  
+    }
+    return 1;  
 }
 
 export function isDataAvailable () {
@@ -172,7 +235,7 @@ export function getInfoNew (res) {
 
 function getUniqueKey(isInfoOnly) {
     /* Construct unique key for each run */
-    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${toUnderscore(Config.poly.vec)})`;  
+    const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
 
     let key_infix = ``;
     if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
@@ -181,6 +244,8 @@ function getUniqueKey(isInfoOnly) {
         key_infix = `(alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "GRS") 
         key_infix = `(a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
+    else if (Config.code.type === "CC")
+        key_infix = `(G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
     
     let isSys = "";
@@ -195,12 +260,22 @@ function getUniqueKey(isInfoOnly) {
 
     /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
-        if (UI.decode.value === "LD_OS_dec") {
+        if (UI.decode.value === "LC_OS_dec") {
             key_posfix = `(${UI.decode.value} ` +
-                         `Order: ${Config.code.ld_os_dec.order} ` +
-                         `Delta: ${Config.code.ld_os_dec.delta} ` +
-                         `EllMax: ${Config.code.ld_os_dec.ellMax})`;
-        } else key_posfix = `(${UI.decode.value})`;
+                         `Delta: ${Config.code.lc_os_dec.delta} ` +
+                         `EllMax: ${Config.code.lc_os_dec.ellMax})`;
+        }
+        else if (UI.decode.value === "GSA_list_dec") {
+            key_posfix = `(${UI.decode.value} ` +
+                         `Multi: ${Config.code.GSA_list_dec.mul} ` +
+                         `Size: ${Config.code.GSA_list_dec.size})`;
+        }
+        else if (UI.decode.value === "KVA_list_dec") {
+            key_posfix = `(${UI.decode.value} ` +
+                         `Strength: ${Config.code.KVA_list_dec.strength}) ` +
+                         `Size: ${Config.code.KVA_list_dec.size})`;
+        }
+        else key_posfix = `(${UI.decode.value})`;
         key_posfix += ` (${UI.type.value}) ${isSys}` +
                      `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
@@ -594,17 +669,3 @@ function escapeLatex(str) {
         .replace(/\^/g, '\\textasciicircum ');
 }
 
-export function downloadBlob(blob, fileName) {
-
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-
-    document.body.appendChild(a);
-    a.click();
-
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-}

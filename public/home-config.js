@@ -44,6 +44,7 @@ export const UI = {
         RM  : document.getElementById("rmuller-fields"),
         RS  : document.getElementById("rsolomon-fields"),
         GRS : document.getElementById("grsolomon-fields"),
+        CC  : document.getElementById("convolution-fields"),
         Lin : document.getElementById("linear-fields")
     },
     GMatBox   : document.getElementById("GMatBox"),
@@ -60,6 +61,7 @@ export const UI = {
         RM  : document.getElementById("code-rlength"),
         RS  : document.getElementById("code-dim"),
         GRS : document.getElementById("code-gdim"),
+        CC  : document.getElementById("code-size"),
     },
     order : document.getElementById("code-order"),
     type : document.getElementById("type-select"),
@@ -67,17 +69,30 @@ export const UI = {
     beta : document.getElementById("code-beta"),
     locator : document.getElementById("code-locator"),
     multiplier: document.getElementById("code-multiplier"),
+    octals: document.getElementById("code-octals"),
 
     decode : document.getElementById("decoding-select"),
     lc_osd_params : document.getElementById("lc-osd-params"),
     lc_osd: {
-        orders : document.getElementById("lc-osd-order"),
         delta  : document.getElementById("lc-osd-delta"),
         ellMax: document.getElementById("lc-osd-ell-max"),
     },
+    GSA_params : document.getElementById("GSA-params"),
+    GSA: {
+        mul  : document.getElementById("GSA-mul"),
+        size : document.getElementById("GSA-size"),
+    },
+    KVA_params : document.getElementById("KVA-params"),
+    KVA: {
+        strength : document.getElementById("KVA-strength"),
+        size     : document.getElementById("KVA-size"),
+    },        
     typeRunLabel : document.getElementById("run-label"),
     typeRunning : document.getElementById("run-select"),
+    systematicLabel : document.getElementById("systematic-label"),
     systematicBox : document.getElementById("systematicBox"),
+    constructButton : document.getElementById("construct-btn"),
+
     cacheData : document.getElementById('data-select'),
     texFile : document.getElementById('tex-file'),
     fileName : document.getElementById("file-name"),
@@ -116,7 +131,10 @@ export const UI = {
         ss_MAP_dec  : document.getElementById("ssMAPDecBox"),
         RM_dec      : document.getElementById("RMDecBox"),
         BP_dec      : document.getElementById("BPDecBox"),  
-        LD_OS_dec   : document.getElementById("LDOSDecBox"), 
+        LC_OS_dec   : document.getElementById("LCOSDecBox"), 
+        GSA_list_dec: document.getElementById("GSALDecBox"), 
+        VI_list_dec : document.getElementById("VILDecBox"), 
+        KVA_list_dec: document.getElementById("KVALDecBox"), 
         bitErr      : document.getElementById("bitErrBox"), 
         wordTot     : document.getElementById("wordTotBox"),
         wordErr     : document.getElementById("wordErrBox"),
@@ -133,12 +151,15 @@ export const Type = {
         "soft": 1
     },
     decoding: {
-        "ML_dec"    : 0,
-        "BD_dec"    : 1,
-        "ss_MAP_dec": 2,
-        "RM_dec"    : 3,
-        "BP_dec"    : 4,
-        "LD_OS_dec" : 5
+        "ML_dec"        : 0,
+        "BD_dec"        : 1,
+        "ss_MAP_dec"    : 2,
+        "RM_dec"        : 3,
+        "BP_dec"        : 4,
+        "LC_OS_dec"     : 5,
+        "GSA_list_dec"  : 6,
+        "VI_list_dec"   : 7,
+        "KVA_list_dec"  : 8
     },
     running: {
         "sim"   : 1,
@@ -173,6 +194,7 @@ export const Config = {
         beta: 0,
         locator: "{1,2,3}",     // alpha = 2
         multiplier: "{1,2,3}",  // beta = 0 -> normalized
+        octalList: "{0}",
         matrix: {
             type: "G",
             hash: "Gxxxxxxxx",
@@ -182,13 +204,19 @@ export const Config = {
         decType: Type.decoding["ML_dec"],
         isSys: false,
         isSim: Type.running["sim"],
-        ld_os_dec: {
-            order: 2,
-            delta: 0,
-            ellMax: 100
+        lc_os_dec: {
+            delta: 4,
+            ellMax: 1024
         },
+        GSA_list_dec: {
+            mul: 2,
+            size: 4
+        },
+        KVA_list_dec: {
+            strength: 7,
+            size: 8
+        }
     },
-
     poly: {
         deg: 1,
         vec: "0"

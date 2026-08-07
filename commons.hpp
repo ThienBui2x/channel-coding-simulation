@@ -14,6 +14,20 @@ using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
 using F = Fp<FIELD_ID>;
 #endif
 
+#if EXTEND_FIELD
+#if K_CC==1
+const Vector<Polynomial<F>> octalList = OCTAL_LIST;
+#else
+const Matrix<Polynomial<F>> octalList = OCTAL_LIST;
+#endif /* K_CC */
+#else
+#if K_CC==1
+constexpr std::initializer_list<unsigned> octalList = OCTAL_LIST;
+#else
+constexpr std::initializer_list<std::initializer_list<unsigned>> octalList = OCTAL_LIST;
+#endif /* K_CC */
+#endif /* EXTEND_FIELD */
+
 struct SimConfig {
     int     errorBitsGoal;
     int     maxTotalBits;
@@ -28,10 +42,18 @@ struct SimConfig {
  *  'false -> run calculated closed-form formular or Bhattacharya Bound
  */
 struct LC_OS_Dec {
-    int order;
     int delta;
     int ellMax;
 };
+struct GSA_LDec {
+    int mul;
+    int size;
+};
+struct KVA_LDec {
+    int strength;
+    int size;
+};
+
 struct CodeConfig {
     string type;
     int param;
@@ -47,6 +69,8 @@ struct CodeConfig {
     bool isSystematic;
     bool isSimulation;
     LC_OS_Dec lc_osd;
+    GSA_LDec GSA;
+    KVA_LDec KVA;
 };
 
 template<typename T>
@@ -70,7 +94,10 @@ enum DecType {
     ss_MAP_DECODING,
     REC_DECODING,
     BP_DECODING,
-    LC_OS_DECODING
+    LC_OS_DECODING,
+    GSA_LDECODING,
+    VI_LDECODING,
+    KVA_LDECODING
 };
 
 #endif

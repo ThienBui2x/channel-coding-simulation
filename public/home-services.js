@@ -16,9 +16,16 @@ onmessage = async (e) => {
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
         const lc_osd = {
-            order  : Number(msg.Config.code.ld_os_dec.order),
-            delta  : Number(msg.Config.code.ld_os_dec.delta),
-            ellMax : Number(msg.Config.code.ld_os_dec.ellMax)
+            delta  : Number(msg.Config.code.lc_os_dec.delta),
+            ellMax : Number(msg.Config.code.lc_os_dec.ellMax)
+        };
+        const GSA = {
+            mul  : Number(msg.Config.code.GSA_list_dec.mul),
+            size : Number(msg.Config.code.GSA_list_dec.size)
+        };
+        const KVA = {
+            strength : Number(msg.Config.code.KVA_list_dec.strength),
+            size     : Number(msg.Config.code.KVA_list_dec.size)
         };
         const codeCfg = {
             type : String(msg.Config.code.type),
@@ -35,7 +42,9 @@ onmessage = async (e) => {
             decType : Number(msg.Config.code.decType),
             isSys: Boolean(msg.Config.code.isSys),
             isSim : Boolean(msg.Config.code.isSim),
-            lc_osd : lc_osd
+            lc_osd : lc_osd,
+            GSA : GSA,
+            KVA : KVA
         };          
         switch (msg.type) {
             case "POLY_CALC_EVENT":
@@ -116,18 +125,30 @@ onmessage = async (e) => {
 };
 
 async function loadWasm(Config) {    
-    const urlReqPrefix = `${SERVER}/wasm?`;
+    const urlReqStr = `${SERVER}/wasm?`;
+    let baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
+    /* Force to compile with base finite field */
+    if (Config.poly.vec == "0")
+        baseFieldVal = Config.code.fieldVal;
 
-    let urlReqStr = `${urlReqPrefix}fieldVal=${Config.code.fieldVal}&polyDeg=${1}&polyVec=${"0"}`;
-    let fortmatPolyVec = toUnderscore("0");
-    if (Config.isExtended === true) {
-        const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
-        fortmatPolyVec = toUnderscore(Config.poly.vec);
-        urlReqStr = `${urlReqPrefix}fieldVal=${baseFieldVal}&polyDeg=${Config.poly.deg}&polyVec=${fortmatPolyVec}`;
-    }
-   
+    const req = {
+        fieldVal    : baseFieldVal,
+        polyVec     : Config.poly.vec,
+        extFieldVal : Config.code.fieldVal,
+        octalList   : Config.code.octalList,
+    }   
     /* 1st Fetch to create Job from server */
-    const reqJob = await fetch(urlReqStr);
+    const reqJob = await fetch(
+        urlReqStr,
+        {
+            method: "POST",
+            headers: {"content-type": "application/json"},
+            body: JSON.stringify(req)
+        }
+    );
+    if (!reqJob.ok) {
+        throw new Error(`Wasm job creation failed: HTTP ${reqJob.status}`);
+    }
     const resJob = await reqJob.json();
     const jobId = resJob.jobId;
     
@@ -153,7 +174,10 @@ async function loadWasm(Config) {
     }
 
     /* Locate the matching 'output' (a.k.a 'output') directory */
-    const base = `${SERVER}/output/wasm/finiteField_${Config.code.fieldVal}/polyVector_${fortmatPolyVec}/`;
+    let base =  `${SERVER}/output/wasm/` +
+                `finiteField_${Config.code.fieldVal}/` +
+                `polyVector_${Config.poly.vec}/` +
+                `G_cc_${toUnderscore(Config.code.octalList)}/`;
 
     /* HTTP failure capture */
     if (!res.ok) {
@@ -196,10 +220,9 @@ async function loadWasm(Config) {
 async function scheduleNative (Config, simCfg, codeCfg) {
     const urlReqStr = `${SERVER}/native?`;
     const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
-    const fortmatPolyVec = toUnderscore(Config.poly.vec);
     const req = {
         fieldVal: baseFieldVal,
-        polyVec: fortmatPolyVec,
+        polyVec: Config.poly.vec,
         extFieldVal : Config.code.fieldVal,
         matrixHash : Config.code.matrix.hash,
         simCfg: simCfg,

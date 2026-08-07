@@ -4,8 +4,9 @@ import { plotSelectedData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
-import { exportCacheDataToCSV, exportCacheDataToPGF, downloadBlob } from './home-data.js'
-import { isPrime } from './home-utils.js'
+import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
+import { exportCppCode } from './home-codegen.js'
+import { isPrime, downloadBlob } from './home-utils.js'
 
 let timerID = null;
 let mySimRequest = new Worker("home-services.js", { type: "module" });  
@@ -97,18 +98,11 @@ window.addEventListener("load", () => {
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
 
-        /* Assertion input parameters */
-        if (!isPrime(parseInt(UI.field.value))) {
-            UI.polyOut.textContent = "Please Select Prime Field Number!";
-            return;
-        }
+        if(parseToConfig("POLY_CALC_EVENT") === 0) return;
+
         /* Avoid multiple Runs */
         UI.polyButton.disabled = true;
 
-        Config.code.fieldVal = parseInt(UI.field.value);
-        Config.poly.deg = parseInt(UI.polyDeg.value);
-        Config.poly.vec = UI.polyVec.value;
-        
         UI.polyOut.textContent = "Calculating...";
 
         mySimRequest.postMessage({
@@ -122,20 +116,10 @@ window.addEventListener("load", () => {
     UI.genButton.addEventListener("click", async () => {  
         UI.genOut.textContent = "";
 
-        /* Assertion input parameters */
-        if (UI.code.value === "") {
-            UI.genOut.textContent = "Please Select Code!";
-            return;
-        }
-        if (!isPrime(parseInt(UI.field.value))) {
-            UI.genOut.textContent = "Please Select Prime Field Number!";
-            return;
-        }
+        if(parseToConfig("GEN_INFO_EVENT") === 0) return;
 
         /* Avoid multiple Runs */
-        UI.genButton.disabled = true;
-
-        if(parseToConfig("GEN_INFO_EVENT") === 0) return;
+        UI.genButton.disabled = true;        
 
         const infoCache = isInfoAvailable("default");
         if (infoCache) {
@@ -153,6 +137,15 @@ window.addEventListener("load", () => {
             Config: Config
         });
     });    
+
+    UI.constructButton.addEventListener("click", async () => { 
+        if(parseToConfig("RUN_EVENT") === 0) return;
+
+        const fileName = `${UI.code.value}Code.cpp`;
+        const cppFile = exportCppCode();
+        const blob = new Blob([cppFile], { type: "text/plain" }); 
+        downloadBlob(blob, fileName);        
+    });     
 
     UI.matrixFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
@@ -194,33 +187,10 @@ window.addEventListener("load", () => {
         UI.codeOut.textContent = "";
         UI.errOut.textContent = "";
 
-        /* Assertion input parameters */
-        if (UI.code.value === "") {
-            UI.runOut.textContent = "Please Select Code!";
-            return;
-        }
-        if (!isPrime(parseInt(UI.field.value))) {
-            UI.runOut.textContent = "Please Select Prime Field Number!";
-            return;
-        }
-        if (UI.type.value === "soft") {
-            if (parseInt(UI.field.value) !== 2) {
-                UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
-                return;
-            }
-        } 
-        else if (UI.type.value === "") {
-            UI.runOut.textContent = "Please Select Simulation Type!";
-            return;            
-        }
-        if (UI.decode.value === "") {
-            UI.runOut.textContent = "Please Select Decoding Type!";
-            return;
-        }
-        /* Avoid multiple Runs */
-        UI.runButton.disabled = true;
-
         if(parseToConfig("RUN_EVENT") === 0) return;
+
+        /* Avoid multiple Runs */
+        UI.runButton.disabled = true;        
       
         const dataCache = isDataAvailable();  
         if (dataCache) {

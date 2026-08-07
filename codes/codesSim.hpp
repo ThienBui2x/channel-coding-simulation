@@ -107,6 +107,8 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     for (int i = 0; i <= points; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
         double EbNOdB = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
+        /* Compensate loss by rate (n/k) */
+        EbNOdB = EbNOdB - 10 * log10(berData.n) + 10 * log10(berData.k);
 
         int errorBits = 0;
         int totalBits = 0;
@@ -150,33 +152,49 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                     auto u = Vector <F>(berData.k).randomize();
                     auto c = code.enc(u);
                     Vector <F> c_hat, u_hat;
+                    ListProcessor lp;
                     if (codeCfg.simType == HARD) {
                         auto r = channel(c);  
                         switch (codeCfg.decodingType) {
                             case ML_DECODING: {
-                                c_hat = code.dec_Viterbi(r);
+                                c_hat = code.dec_ML(r);
+                                u_hat = code.encinv(c_hat);  
                                 break;
                             }
                             case BD_DECODING: {
-                                if (codeCfg.type == "GRS" || codeCfg.type == "RS") {
-                                    cout << "INFO: Given code is RS/GRS -- use Welch–Berlekamp decoding" << endl;
-                                    c_hat = code.dec_WBA(r);
-                                } else {
-                                    if(code.is_cyclic()) {
-                                        cout << "INFO: Given code is cyclic -- use Meggitt decoding" << endl;
-                                        c_hat = code.dec_Meggitt(r);
-                                    } else c_hat = code.dec_BD(r); 
-                                }
+                                c_hat = code.dec_BD(r); 
+                                u_hat = code.encinv(c_hat);  
                                 break;
                             }
                             case REC_DECODING: {                        
                                 c_hat = code.dec_recursive(r);
+                                u_hat = code.encinv(c_hat);  
                                 break;
                             }
+                            case GSA_LDECODING: {
+                                c_hat = lp(
+                                            code.dec_GSA_list(
+                                                r, 
+                                                codeCfg.GSA.mul, 
+                                                codeCfg.GSA.size
+                                            )
+                                        );
+                                u_hat = code.encinv(c_hat);          
+                                break;
+                            }  
+                            case VI_LDECODING: {
+                                c_hat = lp(
+                                            code.dec_Viterbi_list(
+                                                r,
+                                                codeCfg.param
+                                            )
+                                        );
+                                u_hat = code.encinv(c_hat);         
+                            }                           
                             default:
                                 break;
                         } 
-                        u_hat = code.encinv(c_hat);                  
+                                        
                     } else { /* codeCfg.simType == SOFT */    
 #if FIELD_ID==2  
                         BI_AWGN bi_awgn(EbNOdB);
@@ -191,12 +209,12 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     #endif        
                         switch (codeCfg.decodingType) {
                             case ML_DECODING: {
-                                c_hat = code.dec_Viterbi_soft(L);
+                                c_hat = code.dec_ML_soft(L);
                                 u_hat = code.encinv(c_hat); 
                                 break;
                             }
                             case ss_MAP_DECODING: {
-                                c_hat = code.dec_BCJR(L);  
+                                c_hat = code.dec_ssMAP(L);  
                                 u_hat = c_hat.get_subvector(0, berData.k); 
                                 break;
                             }
@@ -207,14 +225,24 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                             }  
                             case LC_OS_DECODING: {
                                 c_hat = code.dec_LC_OSD(
-                                    L, 
-                                    codeCfg.lc_osd.order,
-                                    codeCfg.lc_osd.delta,
-                                    codeCfg.lc_osd.ellMax    
-                                );
+                                            L, 
+                                            codeCfg.lc_osd.delta,
+                                            codeCfg.lc_osd.ellMax    
+                                        );
                                 u_hat = code.encinv(c_hat);
                                 break;
-                            }                       
+                            } 
+                            case KVA_LDECODING: {
+                                c_hat = lp(
+                                            code.dec_KVA_list(
+                                                L, 
+                                                codeCfg.KVA.strength, 
+                                                codeCfg.KVA.size
+                                            )
+                                        );
+                                u_hat = code.encinv(c_hat);
+                                break;
+                            }                                               
                             default:
                                 break;
                         }  
@@ -304,6 +332,15 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
             code = GRSCode<F>(code.get_equivalent_code_in_standard_form());
         }
         berData = getSimData (code, simCfg, codeCfg);
+    }
+    else if (codeCfg.type == "CC") {      
+#if (EXTEND_FIELD || FIELD_ID==2)
+        ConvolutionalCode<F> code(octalList, codeCfg.param, termination_t::zero_terminated);
+        /* ConvolutionalCode does not have "get_equivalent_code_in_standard_form" method */
+        berData = getSimData (code, simCfg, codeCfg);   
+#else
+        cerr << "Convolutional Code is not supported for " << FIELD_ID << endl;
+#endif
     }
 
     return berData;

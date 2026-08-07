@@ -101,6 +101,7 @@
                         <option value="Lin">Linear Code</option>
                         <option value="RS">Reed-Solomon Code</option>
                         <option value="GRS">General RS Code</option>
+                        <option value="CC">Convolutional Code</option>
                     </select>
 
                     <!-- Repetition -->
@@ -152,7 +153,14 @@
                         <input type="text" id="code-multiplier" class="form-input" value="{1,2,3}"> 
                         <label class="form-label">Dim:</label>
                         <input type="number" id="code-gdim" class="form-input" value="2">
-                     </div>               
+                    </div>
+                    <!-- Convolutional Code -->     
+                    <div id="convolution-fields" style="display:none;">
+                        <label class="form-label">Octal list:</label>
+                        <input type="text" id="code-octals" class="form-input" value="{05, 07}"> 
+                        <label class="form-label">Size:</label>
+                        <input type="number" id="code-size" class="form-input" value="6">
+                    </div>         
                 </div>
                 <!-- General Linear Code -->
                 <div id="linear-fields" style="display:none;">
@@ -169,7 +177,9 @@
               
                 <div id="shared-fields" style="display:none;">
                     <div class="form-group">
-                        <label class="form-label"><input type="checkbox" id="systematicBox"> Enforce standard form</label>
+                        <label id="systematic-label" class="form-label"><input type="checkbox" id="systematicBox"> 
+                            Enforce standard form
+                        </label>
                     </div>  
                     <div class="custom-line"></div>                 
                     <div class="form-group">
@@ -187,7 +197,10 @@
                             <option value="ss_MAP_dec" disabled>s/s MAP Decoding</option>
                             <option value="RM_dec" disabled>Recursive Decoding</option>
                             <option value="BP_dec" disabled>BP Decoding</option>
-                            <option value="LD_OS_dec" disabled>LD-OS Decoding</option>
+                            <option value="LC_OS_dec" disabled>LC-OS Decoding</option>
+                            <option value="GSA_list_dec" disabled>GSA List Decoding</option>
+                            <option value="VI_list_dec" disabled>VI List Decoding</option>
+                            <option value="KVA_list_dec" disabled>KVA List Decoding</option>
                         </select>
                         <label id="run-label" class="form-label"
                                 line1="Simulation: Acquire data points from simulation"
@@ -201,18 +214,41 @@
                     </div>
                     <div id="lc-osd-params" style="display: none;">
                         <div class="form-group">
-                            <label class="form-label-s1"> ------ LC-OS Dec params -- [ Order:</label>
-                            <input type="number" id="lc-osd-order" class="form-input" value="2">  
+                            <label class="form-label-s1"> ------ LC-OS Dec params -- [ </label>
                             <label class="form-label-s1"> Delta:</label>
-                            <input type="number" id="lc-osd-delta" class="form-input" value="0">  
+                            <input type="number" id="lc-osd-delta" class="form-input" value="4">  
                             <label class="form-label-s1"> ELL-Max:</label>
-                            <input tyabel clpe="number" id="lc-osd-ell-max" class="form-input" value="100"> 
+                            <input tyabel clpe="number" id="lc-osd-ell-max" class="form-input" value="1024"> 
                             <label class="form-label-s1"> ]</label>
                         </div>                                                                  
-                    </div>                    
+                    </div>  
+                    <div id="GSA-params" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label-s1"> ------ GSA List Dec params -- [ </label>
+                            <label class="form-label-s1"> Multiplicity:</label>
+                            <input type="number" id="GSA-mul" class="form-input" value="2">  
+                            <label class="form-label-s1"> Size:</label>
+                            <input type="number" id="GSA-size" class="form-input" value="4">  
+                            <label class="form-label-s1"> ]</label>
+                        </div>                                                                  
+                    </div>
+                    <div id="KVA-params" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label-s1"> ------ KVA List Dec params -- [ </label>
+                            <label class="form-label-s1"> Strength:</label>
+                            <input type="number" id="KVA-strength" class="form-input" value="7">  
+                            <label class="form-label-s1"> Size:</label>
+                            <input type="number" id="KVA-size" class="form-input" value="8">  
+                            <label class="form-label-s1"> ]</label>
+                        </div>                                                                  
+                    </div>  
+                    <button id="construct-btn" class="form-button">Download Code Construction</button>                                                                                                 
                 </div>
                 <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- WebData Simualtion -----</label>
+                </div>
                 <div class="form-group">
                     <label class="form-label">Select cached dataset:</label>
 
@@ -246,17 +282,20 @@
                     <label class="form-label-h1">----- Plotting Area -----</label>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Showing Options:</label>
+                    <label class="form-label">Showing Decoding Options:</label>
                     <button id="show-btn" class="form-button"> Expand </button>
                 </div>
                 <div id="show-fields" style="display: none;">
                     <div class="form-group">
-                        <label class="form-label-s1"><input type="checkbox" id="VIDecBox" checked>ML Decoding</label> 
-                        <label class="form-label-s1"><input type="checkbox" id="BDDecBox" checked>BD Decoding</label>
-                        <label class="form-label-s1"><input type="checkbox" id="ssMAPDecBox" checked>s/s MAP Decoding</label>
-                        <label class="form-label-s1"><input type="checkbox" id="RMDecBox" checked>RM Decoding</label>
-                        <label class="form-label-s1"><input type="checkbox" id="BPDecBox" checked>BP Decoding</label>
-                        <label class="form-label-s1"><input type="checkbox" id="LDOSDecBox" checked>LD-OS Decoding</label>
+                        <label class="form-label-s1"><input type="checkbox" id="VIDecBox" checked>ML Dec</label> 
+                        <label class="form-label-s1"><input type="checkbox" id="BDDecBox" checked>BD Dec</label>
+                        <label class="form-label-s1"><input type="checkbox" id="ssMAPDecBox" checked>s/s MAP Dec</label>
+                        <label class="form-label-s1"><input type="checkbox" id="RMDecBox" checked>RM Dec</label>
+                        <label class="form-label-s1"><input type="checkbox" id="BPDecBox" checked>BP Dec</label>
+                        <label class="form-label-s1"><input type="checkbox" id="LCOSDecBox" checked>LC-OS Dec</label>
+                        <label class="form-label-s1"><input type="checkbox" id="GSALDecBox" checked>GSA LDec</label>
+                        <label class="form-label-s1"><input type="checkbox" id="VILDecBox" checked>VI LDec</label>
+                        <label class="form-label-s1"><input type="checkbox" id="KVALDecBox" checked>KVA LDec</label>
                     </div>
                 </div>
                 <div class="form-group">
@@ -278,7 +317,7 @@
                 <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->             
                 <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- Code Informations -----</label>
+                    <label class="form-label-h1">----- Code Infos Area -----</label>
                 </div>
                 <div class="form-group">  
                     <label class="form-label" line1="Only accept parameters from webpage">[!]</label>                      
