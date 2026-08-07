@@ -149,7 +149,7 @@ function addPlotData(x, y, name, color, lineType) {
 function getPlotLayout() {
     const layout = {
         xaxis: {
-            title: 'Eb/N0 (dB)',
+            title: 'Eb/N0 constituent (dB)',
         },
         yaxis: {
             title: 'BER',
@@ -175,9 +175,9 @@ function getUncodedData() {
     const points = (Config.sim.stopVal - Config.sim.startVal) / Config.sim.stepVal;
 
     for (let i = 0; i <= points; i++) {
-        const ebnoDb = Config.sim.startVal + i * Config.sim.stepVal;
+        const ebnoDb_const = Config.sim.startVal + i * Config.sim.stepVal;
         // 1. dB → linear
-        const ebnoLinear = Math.pow(10, ebnoDb / 10);
+        const ebnoLinear = Math.pow(10, ebnoDb_const / 10);
 
         // 2. compute Q-function input
         const qArgument = Math.sqrt(2 * ebnoLinear);
@@ -185,7 +185,7 @@ function getUncodedData() {
         // 3. BER
         const ber = Q(qArgument);
 
-        x.push(ebnoDb);
+        x.push(ebnoDb_const);
         y.push(ber);
     }
     return { x, y };

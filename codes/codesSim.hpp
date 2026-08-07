@@ -106,9 +106,9 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
     
     for (int i = 0; i <= points; i++)  {
         /* Eb per msg bit (Eb constituent) - in dB */
-        double EbNOdB = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
+        double EbNOdB_const = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
         /* Compensate loss by rate (n/k) */
-        EbNOdB = EbNOdB - 10 * log10(berData.n) + 10 * log10(berData.k);
+        double EbNOdB_sup = EbNOdB_const - 10 * log10(berData.n) + 10 * log10(berData.k);
 
         int errorBits = 0;
         int totalBits = 0;
@@ -116,7 +116,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
         int failureWords = 0;
         int totalWords = 0;    
 
-        AWGN awgn (EbNOdB, 0.0, 2.0);
+        AWGN awgn (EbNOdB_sup, 0.0, 2.0);
         auto pe = awgn.get_pe();     
         SDMC<F> channel(pe);   
         
@@ -143,7 +143,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                 try {
                     if (totalBits >= simCfg.maxTotalBits) {
                         cout << "WARNINGs: Max bits simulation is reached " << simCfg.maxTotalBits;
-                        cout << " with EBNOdB = " << EbNOdB << endl;
+                        cout << " with EBNO constituent = " << EbNOdB_const << " dB" << endl;
                         break;
                     }
                     totalBits += berData.k;  
@@ -197,7 +197,7 @@ inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig cod
                                         
                     } else { /* codeCfg.simType == SOFT */    
 #if FIELD_ID==2  
-                        BI_AWGN bi_awgn(EbNOdB);
+                        BI_AWGN bi_awgn(EbNOdB_sup);
                         LLRCalculator<F> LLRs(bi_awgn);
     #if EXTEND_FIELD
                         /* Expanded to FiniteField of [2^m] */
