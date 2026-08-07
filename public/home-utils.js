@@ -50,10 +50,9 @@ export function toCppArray(vecStr) {
 
 /* ---------------- Format the Octal lists for Convolutional Code ---------------------- */
 export function formatOctalList(octalList) {
-    /* Normalize whitespace & pre-zero-padding */
+    /* Normalize whitespace */
     return octalList
-        .replace(/\s+/g, "")
-        .replace(/\b0+(\d)/g, "$1");
+        .replace(/\s+/g, "");
 }
 /* ------------ End of Format the Octal lists for Convolutional Code ------------------- */
 

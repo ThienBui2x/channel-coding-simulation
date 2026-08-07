@@ -29,6 +29,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("beta",          &CodeConfig::beta)
         .field("locator",       &CodeConfig::locator)
         .field("multiplier",    &CodeConfig::multiplier)
+        .field("octal",         &CodeConfig::octal)  
         .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
         .field("isSys",         &CodeConfig::isSystematic)

@@ -48,8 +48,6 @@ export function parseToConfig (type) {
         } 
         Config.code.type = UI.code.value;
         Config.code.isSys = UI.systematicBox.checked; 
-        /* Preset octalList to "{0}" to redirect the correct output directory */
-        Config.code.octalList = "{0}";
         /* Parsing code parameters for different code types */
         if (UI.code.value === "Lin") {
             if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";

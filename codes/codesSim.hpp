@@ -86,6 +86,44 @@ inline GRSCode<F> buildGRSCode (CodeConfig& codeCfg) {
     return code;    
 }
 
+inline ConvolutionalCode<F> buildConvolutionalCode(CodeConfig& codeCfg) {
+#if (!EXTEND_FIELD && FIELD_ID==2)
+    std::vector<std::vector<unsigned>> rows;
+    std::vector<unsigned> row;
+    std::string num;
+
+    for (char c : codeCfg.octal) {
+        if (std::isdigit(c)) {
+            num += c;
+        } else {
+            // End of number
+            if (!num.empty()) {
+                row.push_back(std::stoul(num, nullptr, 8));  // OCTAL PARSE
+                num.clear();
+            }
+            // End of row
+            if (c == '}') {
+                if (!row.empty()) {
+                    rows.push_back(row);
+                    row.clear();
+                }
+            }
+        }
+    }
+    const size_t k_cc = rows.size();
+    if (k_cc == 1) {
+        return ConvolutionalCode<F> (rows[0], codeCfg.param, termination_t::zero_terminated);
+    }  
+    return ConvolutionalCode<F> (rows, codeCfg.param, termination_t::zero_terminated); 
+#else
+#if (EXTEND_FIELD && FIELD_ID==2)
+    cerr << "Convolutional Code is now not supported for extension fields" << endl;
+#else
+    cerr << "Convolutional Code is now not supported for " << FIELD_ID << endl;
+#endif
+#endif
+}
+
 template<typename CodeType>
 inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig codeCfg) {
     Perr<double> berData;
@@ -333,14 +371,10 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         }
         berData = getSimData (code, simCfg, codeCfg);
     }
-    else if (codeCfg.type == "CC") {      
-#if (EXTEND_FIELD || FIELD_ID==2)
-        ConvolutionalCode<F> code(octalList, codeCfg.param, termination_t::zero_terminated);
+    else if (codeCfg.type == "CC") {    
+        ConvolutionalCode<F> code = buildConvolutionalCode(codeCfg);  
         /* ConvolutionalCode does not have "get_equivalent_code_in_standard_form" method */
-        berData = getSimData (code, simCfg, codeCfg);   
-#else
-        cerr << "Convolutional Code is not supported for " << FIELD_ID << endl;
-#endif
+        berData = getSimData (code, simCfg, codeCfg);  
     }
 
     return berData;

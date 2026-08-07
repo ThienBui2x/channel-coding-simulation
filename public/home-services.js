@@ -35,6 +35,7 @@ onmessage = async (e) => {
             beta: Number(msg.Config.code.beta),
             locator: String(msg.Config.code.locator),
             multiplier: String(msg.Config.code.multiplier),
+            octal: String(msg.Config.code.octalList),
             matType: String(msg.Config.code.matrix.type),
             matHash: String(msg.Config.code.matrix.hash),
             matrix: String(msg.Config.code.matrix.value),                    
@@ -134,8 +135,7 @@ async function loadWasm(Config) {
     const req = {
         fieldVal    : baseFieldVal,
         polyVec     : Config.poly.vec,
-        extFieldVal : Config.code.fieldVal,
-        octalList   : Config.code.octalList,
+        extFieldVal : Config.code.fieldVal
     }   
     /* 1st Fetch to create Job from server */
     const reqJob = await fetch(
@@ -176,8 +176,7 @@ async function loadWasm(Config) {
     /* Locate the matching 'output' (a.k.a 'output') directory */
     let base =  `${SERVER}/output/wasm/` +
                 `finiteField_${Config.code.fieldVal}/` +
-                `polyVector_${Config.poly.vec}/` +
-                `G_cc_${toUnderscore(Config.code.octalList)}/`;
+                `polyVector_${Config.poly.vec}/`;
 
     /* HTTP failure capture */
     if (!res.ok) {
