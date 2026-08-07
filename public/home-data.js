@@ -137,6 +137,7 @@ export function parseToConfig (type) {
         Config.sim.startVal = parseInt(UI.startEbNO.value);
         Config.sim.stopVal = parseInt(UI.stopEbNO.value);
         Config.sim.stepVal = parseFloat(UI.stepEbNO.value);  
+        Config.sim.seedVal = parseInt(UI.seed.value);
     }
     return 1;  
 }

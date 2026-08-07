@@ -126,6 +126,9 @@ inline ConvolutionalCode<F> buildConvolutionalCode(CodeConfig& codeCfg) {
 
 template<typename CodeType>
 inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig codeCfg) {
+    /* Set deterministic seed for all threads */
+    RNG::seed(simCfg.seed);
+    
     Perr<double> berData;
 
     /* Get Code Info Only */

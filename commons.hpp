@@ -15,12 +15,13 @@ using F = Fp<FIELD_ID>;
 #endif
 
 struct SimConfig {
-    int     errorBitsGoal;
-    int     maxTotalBits;
-    int     startEbNO;
-    int     stopEbNO;
-    double  stepEbNO;
-    bool    isInfoOnly;
+    int         errorBitsGoal;
+    int         maxTotalBits;
+    int         startEbNO;
+    int         stopEbNO;
+    double      stepEbNO;
+    uint32_t    seed;
+    bool        isInfoOnly;
 };
 
 /* bool isSimulation 

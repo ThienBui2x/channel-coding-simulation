@@ -29,11 +29,6 @@ export const UI = {
     polyVec : document.getElementById("polyVec-select"),
     polyVecBox : document.getElementById("polyVecBox"),
     polyButton : document.getElementById("poly-btn"),
-    goal : document.getElementById("goal-select"),
-    startEbNO : document.getElementById("start-select"),
-    stopEbNO : document.getElementById("stop-select"),
-    stepEbNO : document.getElementById("step-select"),
-    max : document.getElementById("max-select"),
 
     code : document.getElementById("code-select"),
     /* Keys of 'codeSections' are values from "code-select" */
@@ -92,6 +87,13 @@ export const UI = {
     systematicLabel : document.getElementById("systematic-label"),
     systematicBox : document.getElementById("systematicBox"),
     constructButton : document.getElementById("construct-btn"),
+
+    goal : document.getElementById("goal-select"),
+    startEbNO : document.getElementById("start-select"),
+    stopEbNO : document.getElementById("stop-select"),
+    stepEbNO : document.getElementById("step-select"),
+    max : document.getElementById("max-select"),
+    seed : document.getElementById("seed-select"),
 
     cacheData : document.getElementById('data-select'),
     texFile : document.getElementById('tex-file'),
@@ -183,6 +185,7 @@ export const Config = {
         startVal: -2,
         stopVal: 8,
         stepVal: 1.0,
+        seedVal: 1234,
         isInfoOnly: false,
     },
     code: {

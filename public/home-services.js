@@ -13,6 +13,7 @@ onmessage = async (e) => {
             startEbNO : Number(msg.Config.sim.startVal),
             stopEbNO : Number(msg.Config.sim.stopVal),
             stepEbNO : Number(msg.Config.sim.stepVal),
+            seed : Number(msg.Config.sim.seedVal),
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
         const lc_osd = {
