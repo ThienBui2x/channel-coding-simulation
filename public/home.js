@@ -1,7 +1,7 @@
-import { UI, Type, Config, dataCache } from './home-config.js'
+import { UI, Type, Config, ExpConfig, dataCache } from './home-config.js'
 import { login, register } from './home-auth.js'
 import { plotSelectedData } from './home-plot.js'
-import { parseToConfig, parseMatrixFile } from './home-data.js'
+import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
@@ -65,7 +65,20 @@ mySimRequest.onerror = (e) => {
     console.error("error object:", e.error);
 };    
 
-/* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
+/* "DOMContentLoaded" - takes place just right after the HTML is parsed */
+window.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+
+    /* Parsing Base64-encoded using 'cfg' keyword */
+    const cfgParam = params.get("cfg");
+    if (cfgParam) {
+        /* Convert to JSON string from URL query parameter */
+        const text = atob(cfgParam); 
+        parseJSONSettingFile(text); 
+    }
+});
+
+/* "load" - takes place later when everything is loaded (image, Plotly,...) */
 window.addEventListener("load", () => {
     UI.logButton.addEventListener("click", async () => {
         UI.logPass.value = "";
@@ -177,6 +190,31 @@ window.addEventListener("load", () => {
         const text = await file.text();        
         const dataNew = parseTexFile(text, key); 
         plotSelectedData(dataNew, updateCacheData());
+    });
+
+    UI.expCfgButton.addEventListener("click", async () => { 
+        UI.msgOut.textContent = "";
+        UI.runOut.textContent = "";
+        UI.errOut.textContent = "";
+
+        if(parseToConfig("RUN_EVENT") === 0) return;
+
+        /* Convert to JSON with default dump format (null) & 4-spaces indentation */
+        const encoded = btoa(JSON.stringify(ExpConfig));
+        const shareURL = `${window.location.origin}/?cfg=${encoded}`;
+        ExpConfig.shareURL = shareURL;
+        const jsonText = JSON.stringify(ExpConfig, null, 4);
+        const blob = new Blob([jsonText], { type: "text/plain" }); 
+        downloadBlob(blob, "Settings.json");  
+    });
+    
+    UI.impCfgFile.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        /* Convert to JSON string from JSON file */
+        const text = await file.text();
+        parseJSONSettingFile(text);  
     });
 
     UI.runButton.addEventListener("click", async () => {        

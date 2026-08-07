@@ -98,6 +98,10 @@ export const UI = {
     cacheData : document.getElementById('data-select'),
     texFile : document.getElementById('tex-file'),
     fileName : document.getElementById("file-name"),
+
+    expCfgButton : document.getElementById("expcfg-btn"),
+    impCfgFile : document.getElementById("json-file"),
+
     runButton : document.getElementById("run-btn"),
     abortButton : document.getElementById("abort-btn"),
     exportButton : document.getElementById("export-btn"),
@@ -226,6 +230,12 @@ export const Config = {
     },
     isExtended: false,
     email: ""
+}
+
+export const ExpConfig = {
+    poly: {},
+    code: {},
+    sim: {},
 }
 
 export const dataCache = {};

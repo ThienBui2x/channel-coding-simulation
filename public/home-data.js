@@ -1,10 +1,15 @@
-import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
+import { UI, Type, Config, ExpConfig, dataCache, infoCache } from './home-config.js'
 import { getPlotData, getCodeColor } from './home-plot.js'
 import { isPrime, toUnderscore, formatOctalList } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
 export function parseToConfig (type) {
+    /* Reset Export Simulation Settings */
+    ExpConfig.sim = {};
+    ExpConfig.code = {};
+    ExpConfig.poly = {};
+
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
     const polyVec = toUnderscore(UI.polyVec.value);
@@ -36,7 +41,14 @@ export function parseToConfig (type) {
             Config.code.fieldVal = fieldVal;
             Config.poly.deg = 1;
             Config.poly.vec = "0";          
-        }  
+        }
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.code.fieldVal = fieldVal;     /* Base-field */
+            ExpConfig.poly.deg = Config.poly.deg;
+            ExpConfig.poly.vec = Config.poly.vec;
+        }
     }
  
     /* Parsing Code Information */
@@ -48,6 +60,13 @@ export function parseToConfig (type) {
         } 
         Config.code.type = UI.code.value;
         Config.code.isSys = UI.systematicBox.checked; 
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.code.type = Config.code.type;
+            ExpConfig.code.isSys = Config.code.isSys;
+        }
+
         /* Parsing code parameters for different code types */
         if (UI.code.value === "Lin") {
             if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
@@ -59,30 +78,69 @@ export function parseToConfig (type) {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);  
+            
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.matrix = {};
+                ExpConfig.code.matrix.type = Config.code.matrix.type;
+                ExpConfig.code.matrix.value = Config.code.matrix.value;
+                ExpConfig.code.matrix.hash = Config.code.matrix.hash;
+            }
         } 
         else if (UI.code.value === "Gol") 
             Config.code.paramVal = 0;
         else if (UI.code.value === "RM") {
             Config.code.orderVal = parseInt(UI.order.value);  
             Config.code.paramVal = parseInt(UI.param["RM"].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.orderVal = Config.code.orderVal;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         }
         else if (UI.code.value === "RS") {
             Config.code.alpha = parseInt(UI.alpha.value);
             Config.code.beta = parseInt(UI.beta.value);
             Config.code.paramVal = parseInt(UI.param["RS"].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.alpha = Config.code.alpha;
+                ExpConfig.code.beta = Config.code.beta;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         }
         else if (UI.code.value === "GRS") {
             Config.code.locator = getVector(UI.locator.value);
             Config.code.multiplier = getVector(UI.multiplier.value);
             Config.code.paramVal = parseInt(UI.param["GRS"].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.locator = Config.code.locator;
+                ExpConfig.code.multiplier = Config.code.multiplier;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         }
         else if (UI.code.value === "CC") {
             Config.code.octalList = formatOctalList(UI.octals.value);
             Config.code.paramVal = parseInt(UI.param["CC"].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.octalList = Config.code.octalList;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         } 
         else {
             Config.code.paramVal = parseInt(UI.param[UI.code.value].value);  
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         }       
     }
 
@@ -106,6 +164,11 @@ export function parseToConfig (type) {
             return 0;            
         }   
         Config.code.simType = Type.types[UI.type.value];   
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.code.simType = UI.type.value;
+        }
         
         /* Parsing decoder parameters */
         if (UI.decode.value === "") {
@@ -115,18 +178,44 @@ export function parseToConfig (type) {
         else if (UI.decode.value === "LC_OS_dec") {
             Config.code.lc_os_dec.delta = parseInt(UI.lc_osd.delta.value);
             Config.code.lc_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.lc_os_dec = {};
+                ExpConfig.code.lc_os_dec.delta = Config.code.lc_os_dec.delta;
+                ExpConfig.code.lc_os_dec.ellMax = Config.code.lc_os_dec.ellMax;
+            }
         }
         else if (UI.decode.value === "GSA_list_dec") {
             Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
             Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.GSA_list_dec = {};
+                ExpConfig.code.GSA_list_dec.mul = Config.code.GSA_list_dec.mul;
+                ExpConfig.code.GSA_list_dec.size = Config.code.GSA_list_dec.size;
+            }
         }
         else if (UI.decode.value === "KVA_list_dec") {
             Config.code.KVA_list_dec.strength = parseInt(UI.KVA.strength.value);
             Config.code.KVA_list_dec.size = parseInt(UI.KVA.size.value);
-        }
 
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.KVA_list_dec = {};
+                ExpConfig.code.KVA_list_dec.strength = Config.code.KVA_list_dec.strength;
+                ExpConfig.code.KVA_list_dec.size = Config.code.KVA_list_dec.size;
+            }
+        }
         Config.code.decType = Type.decoding[UI.decode.value];
         Config.code.isSim = Type.running[UI.typeRunning.value]; 
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.code.decType = UI.decode.value;
+            ExpConfig.code.isSim = UI.typeRunning.value;
+        }
     }
 
     /* Parsing Simulation Information */
@@ -138,6 +227,16 @@ export function parseToConfig (type) {
         Config.sim.stopVal = parseInt(UI.stopEbNO.value);
         Config.sim.stepVal = parseFloat(UI.stepEbNO.value);  
         Config.sim.seedVal = parseInt(UI.seed.value);
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.sim.goalVal = Config.sim.goalVal;
+            ExpConfig.sim.maxVal = Config.sim.maxVal;
+            ExpConfig.sim.startVal = Config.sim.startVal;
+            ExpConfig.sim.stopVal = Config.sim.stopVal;
+            ExpConfig.sim.stepVal = Config.sim.stepVal;
+            ExpConfig.sim.seedVal = Config.sim.seedVal;
+        }
     }
     return 1;  
 }
@@ -454,6 +553,88 @@ export function parseTexFile(text, key) {
     Config.sim.stopVal = minEbNO + (plots[0].errData.length-1) * stepEbNO;
 
     return dataNew;
+}
+
+export function parseJSONSettingFile (text) {
+    const cfg = JSON.parse(text);
+    /* Parsing Field Information */
+    {
+        UI.field.value = cfg.code.fieldVal;
+        UI.extFieldBox.checked = cfg.poly.vec != "0";
+        UI.extFieldBox.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.polyDeg.value = cfg.poly.deg;
+        UI.polyVec.value = cfg.poly.vec;
+    }
+
+    /* Parsing Code Information */
+    {
+        UI.systematicBox.checked = cfg.code.isSys;
+        UI.code.value = cfg.code.type;
+        UI.code.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.param[cfg.code.type].value = cfg.code.paramVal;
+        switch (cfg.code.type) {
+            case "Lin":
+                UI.GMatBox.checked = (cfg.code.matrix.type === "G");
+                UI.HMatBox.checked = (cfg.code.matrix.type === "H");
+                UI.matrix.value = cfg.code.matrix.value;
+                UI.matHash.value = cfg.code.matrix.hash;
+                break;
+            case "RM":
+                UI.order.value = cfg.code.orderVal;
+                break;
+            case "RS":
+                UI.alpha.value = cfg.code.alpha;
+                UI.beta.value = cfg.code.beta;
+                break;
+            case "GRS":
+                UI.locator.value = cfg.code.locator;
+                UI.multiplier.value = cfg.code.multiplier;
+                break;
+            case "CC":
+                UI.octals.value = cfg.code.octalList;
+                break;  
+            default:
+                break;  
+        }
+    }
+
+    /* Parsing Decoders Information */
+    {
+        UI.type.value = cfg.code.simType;
+        UI.type.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.decode.value = cfg.code.decType;
+        UI.decode.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.typeRunning.value = cfg.code.isSim;
+        UI.typeRunning.dispatchEvent(new Event("change"));  /* Event triggered required */
+
+        /* Parsing unique decoder parameters */
+        switch (cfg.code.decType) {
+            case "LC_OS_dec":
+                UI.lc_osd.delta.value = cfg.code.lc_os_dec.delta;
+                UI.lc_osd.ellMax.value = cfg.code.lc_os_dec.ellMax;
+                break;
+            case "GSA_list_dec":
+                UI.GSA.mul.value = cfg.code.GSA_list_dec.mul;
+                UI.GSA.size.value = cfg.code.GSA_list_dec.size;
+                break;
+            case "KVA_list_dec":
+                UI.KVA.strength.value = cfg.code.KVA_list_dec.strength;
+                UI.KVA.size.value = cfg.code.KVA_list_dec.size;
+                break;
+            default:
+                break;
+        }
+    }
+
+    /* Parsing Simulation Information */
+    {
+        UI.goal.value = cfg.sim.goalVal;
+        UI.max.value = cfg.sim.maxVal;
+        UI.startEbNO.value = cfg.sim.startVal;
+        UI.stopEbNO.value = cfg.sim.stopVal;
+        UI.stepEbNO.value = cfg.sim.stepVal;
+        UI.seed.value = cfg.sim.seedVal;
+    }
 }
 
 export function updateCacheData () {

@@ -153,7 +153,7 @@
                     <div class="custom-line"></div>  
                     <!-------------------------------------------------------------------------->
                     <div class="form-group" style="justify-content: center;">
-                        <label class="form-label-h1">----- Decodes Information -----</label>
+                        <label class="form-label-h1">----- Decoder Information -----</label>
                     </div>                              
                     <div class="form-group">
                         <label class="form-label">Types:</label>
@@ -253,7 +253,7 @@
                 <div class="custom-line"></div>                  
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- WebData Simualtion -----</label>
+                    <label class="form-label-h1">----- WebData Simulation -----</label>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Select cached dataset:</label>
@@ -274,7 +274,15 @@
                     <button id="export-btn" class="form-button">Export Data</button>
                     <p id="file-output">Please choose data to export!</p>
                 </div>
-
+                <div class="custom-line"></div> 
+                <!-------------------------------------------------------------------------->
+                <div class="form-group">
+                    <label class="form-label">Simulation Settings:</label>
+                    <button id="expcfg-btn" class="form-button">Export</button>
+                    <label class="form-label">| Import</label>
+                    <input type="file" id="json-file" accept=".json">
+                    
+                </div>
                 <div class="form-group">
                     <button id="run-btn" class="form-button">Run</button>
                     <button id="abort-btn" class="form-button">Abort</button>
@@ -282,6 +290,7 @@
                     <p id="msg-output" style="color: #16b911"></p>
                 </div>
             </div>
+            <!-------------------------------------------------------------------------->
             <!-------------------------------------------------------------------------->
             <div class="plot-section">
                 <div class="form-group" style="justify-content: center;">
@@ -336,7 +345,7 @@
                 </div>              
                 <div class="form-group">
                     <textarea id="code-output" class="form-box" readonly spellcheck="false"
-                        style="height: 100px;">
+                        style="height: 250px;">
                         Your generated code will appear here...
                     </textarea>
                 </div>
