@@ -76,6 +76,7 @@ export const UI = {
     GSA: {
         mul  : document.getElementById("GSA-mul"),
         size : document.getElementById("GSA-size"),
+        tmax : document.getElementById("GSA-tmax"),
     },
     KVA_params : document.getElementById("KVA-params"),
     KVA: {
@@ -121,6 +122,7 @@ export const UI = {
     cancelButton : document.getElementById("cancel-btn"),
 
     polyOut : document.getElementById("poly-output"),
+    tmaxOut : document.getElementById("tmax-output"),
     genOut : document.getElementById("gen-output"),
     runOut : document.getElementById("run-output"),
     msgOut : document.getElementById("msg-output"),

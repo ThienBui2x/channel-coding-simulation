@@ -177,6 +177,35 @@ UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
 
+/* ------------------------ Calculate t_max for GSA Decoding --------------------------- */
+function N_delta (d, s) {
+    return (d+1 - s/2*Math.floor(d/s))*(Math.floor(d/s) + 1);
+}
+function updateNewDecodingRadius() {
+    /* This action occurs before the parseToConfig function */
+    UI.tmaxOut.textContent = "";
+    UI.GSA.tmax.value = "";
+    let q = parseInt(UI.field.value);
+    if (UI.extFieldBox.checked) { /* Extended-field */
+        q = q ** parseInt(UI.polyDeg.value);
+    }
+    const n = q - 1;
+    const k = parseInt(UI.param["GRS"].value);
+    const m = parseInt(UI.GSA.mul.value);
+    const numEqs = n*m*(m+1)/2;
+    console.log("q,n,k,m,numEqs: ", q,n,k,m,numEqs);
+    const deltaMax = Math.ceil(Math.sqrt(2*(k-1)*numEqs)) + 10;
+    let delta = 1;
+    for(; delta <= deltaMax;) {
+        delta = delta + 1;
+        if (numEqs > N_delta(delta-1,k-1) && numEqs < N_delta(delta,k-1)) break;
+    }
+    if (delta > deltaMax) UI.tmaxOut.textContent = "Cannot calculate new t-max";
+    else UI.GSA.tmax.value = n - (Math.floor(delta/m)+1);   
+}
+UI.GSA.mul.addEventListener("input", updateNewDecodingRadius);
+/* -------------------- End of Calculate t_max for GSA Decoding ------------------------ */
+
 /* ----------------------- Further Description for Running Type  ----------------------- */
 function updateRunTypeDescription () {
     if (UI.typeRunning.value === "sim") {
