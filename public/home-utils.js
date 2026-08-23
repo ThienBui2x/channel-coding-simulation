@@ -57,6 +57,11 @@ export function formatOctalList(octalList) {
 /* ------------ End of Format the Octal lists for Convolutional Code ------------------- */
 
 /* ------------------------------- Auxiliary functions  -------------------------------- */
+export function strToArray(str) {
+    if (!str) return [];
+    return str.split("_").map(x => parseInt(x));
+}
+
 export function toUnderscore(vecStr) { 
     return vecStr
         .replace(/[\[\]\(\)\{\}\s]/g, "")

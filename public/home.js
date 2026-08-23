@@ -6,6 +6,7 @@ import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './ho
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
+import { GFpm } from './home-lut.js'
 import { isPrime, downloadBlob } from './home-utils.js'
 
 let timerID = null;
@@ -107,7 +108,6 @@ window.addEventListener("load", () => {
         UI.beforeLog.style.display = "flex";
         UI.afterLog.style.display = "none"; 
     });     
-
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
 
@@ -125,7 +125,17 @@ window.addEventListener("load", () => {
             Config: Config
         });
     });
+    UI.expLutButton.addEventListener("click", async () => {
+        if(parseToConfig("LUT_TABLE_EXP_EVENT") === 0) return;
 
+        const gf = new GFpm(Config.code.fieldVal,
+                            Config.poly.deg,
+                            Config.poly.vec);
+        const LUTFile = gf.generateVH();
+
+        const blob = new Blob([LUTFile], { type: "text/plain" }); 
+        downloadBlob(blob, `GF${Config.code.fieldVal}_${Config.poly.vec}_LUT_Table.vh`);  
+    });    
     UI.genButton.addEventListener("click", async () => {  
         UI.genOut.textContent = "";
 
@@ -150,7 +160,6 @@ window.addEventListener("load", () => {
             Config: Config
         });
     });    
-
     UI.constructButton.addEventListener("click", async () => { 
         if(parseToConfig("RUN_EVENT") === 0) return;
 
@@ -159,7 +168,6 @@ window.addEventListener("load", () => {
         const blob = new Blob([cppFile], { type: "text/plain" }); 
         downloadBlob(blob, fileName);        
     });     
-
     UI.matrixFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -177,7 +185,6 @@ window.addEventListener("load", () => {
         }
         UI.matrix.value = Config.code.matrix.value;
     });
-
     UI.texFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -191,7 +198,6 @@ window.addEventListener("load", () => {
         const dataNew = parseTexFile(text, key); 
         plotSelectedData(dataNew, updateCacheData());
     });
-
     UI.expCfgButton.addEventListener("click", async () => { 
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
@@ -207,7 +213,6 @@ window.addEventListener("load", () => {
         const blob = new Blob([jsonText], { type: "text/plain" }); 
         downloadBlob(blob, "Settings.json");  
     });
-    
     UI.impCfgFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -216,7 +221,6 @@ window.addEventListener("load", () => {
         const text = await file.text();
         parseJSONSettingFile(text);  
     });
-
     UI.runButton.addEventListener("click", async () => {        
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
@@ -260,7 +264,6 @@ window.addEventListener("load", () => {
             });            
         }
     });
-
     UI.abortButton.addEventListener("click", async () => {
 
         mySimRequest.terminate();
@@ -270,7 +273,6 @@ window.addEventListener("load", () => {
         UI.polyButton.disabled = false;
         UI.runButton.disabled = false;
     });
-
     UI.exportButton.addEventListener("click", async () => {
         const fileName = UI.fileName.value;
 
@@ -348,7 +350,6 @@ function openTimeout() {
     
         UI.timeWindow.classList.add("hidden");
     };
-
     UI.cancelButton.onclick = () => {
         mySimRequest.terminate();
         mySimRequest = new Worker("home-services.js", { type: "module" }); 

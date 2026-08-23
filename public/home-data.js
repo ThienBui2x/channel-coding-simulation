@@ -43,6 +43,12 @@ export function parseToConfig (type) {
             Config.poly.vec = "0";          
         }
 
+        /* Break condition for LUT_TABLE_EXP_EVENT */
+        if (type === "LUT_TABLE_EXP_EVENT") {
+            /* No further setup needed for fieldVal, polyDeg or polyVec */
+            return 1;
+        }
+
         /* Parsing to Export Setting Config */
         {
             ExpConfig.code.fieldVal = fieldVal;     /* Base-field */

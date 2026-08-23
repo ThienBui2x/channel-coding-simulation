@@ -41,7 +41,6 @@
                             <label class="form-label">Polynomial Degree (m):</label>
                             <input type="number" id="polyDeg-select" class="form-input" value="2" min="1"> 
                         </div>
-
                         <div class="form-group">
                             <input type="checkbox" id="polyVecBox">
                             <label class="form-label">Polynomial Vector:</label>
@@ -50,9 +49,47 @@
                     </div>
 
                     <div class="form-col-group">
-                        <button id="poly-btn" class="form-button" disabled>Calc Polynomial Vec/Deg</button>
-                        <p id="poly-output">Ready</p>
+                        <div class="form-group">
+                            <button id="poly-btn" class="form-button" disabled>Calc Polynomial Vec/Deg</button>
+                            <p id="poly-output">Ready</p>
+                        </div>
+                        <div class="form-group">
+                            <button id="lut-btn" class="form-button">Export LUT Table</button>
+                        </div>
                     </div>
+                </div>
+                <div class="custom-line"></div> 
+                <!-------------------------------------------------------------------------->
+                <div class="form-group" style="justify-content: center;">
+                    <label class="form-label-h1">----- Simulation Information -----</label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" line1="Target number of error bits"> Goal:</label>
+                    <select id="goal-select" class="form-input" style="width: auto;">
+                        <option value="200">200</option>
+                        <option value="500">500</option>
+                        <option value="1000">1000</option>
+                        <option value="5000">5000</option>
+                    </select>  
+                    <label class="form-label" line1="Maximum number of bits transimission"> Max:</label>
+                    <select id="max-select" class="form-input" style="width: auto;">
+                        <option value="1000000">10⁶</option>
+                        <option value="10000000">10⁷</option>
+                        <option value="100000000">10⁸</option>
+                    </select>
+                    <label class="form-label" line1="Start EbNO in dB"> Start:</label> 
+                    <input type="number" id="start-select" class="form-input" value="-2" min="-2">      
+                    <label class="form-label" line1="Stop EbNO in dB"> Stop:</label> 
+                    <input type="number" id="stop-select" class="form-input" value="8" min="-1">    
+                    <label class="form-label" line1="Step EbNO in dB"> Step:</label> 
+                    <select id="step-select" class="form-input">
+                        <option value="1">1</option>
+                        <option value="0.5">0,5</option>
+                        <option value="0.25">0,25</option>
+                        <option value="0.1">0,1</option>
+                    </select> 
+                    <label class="form-label"> RNG Seed:</label>                                                                                      
+                    <input type="number" id="seed-select" class="form-input" value="1234">
                 </div>
                 <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->
@@ -219,40 +256,7 @@
                     </div>  
                     <button id="construct-btn" class="form-button">Download Code Construction</button>                                                                                                 
                 </div>
-                <div class="custom-line"></div>
-                <!-------------------------------------------------------------------------->
-                <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- Simulation Information -----</label>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" line1="Target number of error bits"> Goal:</label>
-                    <select id="goal-select" class="form-input" style="width: auto;">
-                        <option value="200">200</option>
-                        <option value="500">500</option>
-                        <option value="1000">1000</option>
-                        <option value="5000">5000</option>
-                    </select>  
-                    <label class="form-label" line1="Maximum number of bits transimission"> Max:</label>
-                    <select id="max-select" class="form-input" style="width: auto;">
-                        <option value="1000000">10⁶</option>
-                        <option value="10000000">10⁷</option>
-                        <option value="100000000">10⁸</option>
-                    </select>
-                    <label class="form-label" line1="Start EbNO in dB"> Start:</label> 
-                    <input type="number" id="start-select" class="form-input" value="-2" min="-2">      
-                    <label class="form-label" line1="Stop EbNO in dB"> Stop:</label> 
-                    <input type="number" id="stop-select" class="form-input" value="8" min="-1">    
-                    <label class="form-label" line1="Step EbNO in dB"> Step:</label> 
-                    <select id="step-select" class="form-input">
-                        <option value="1">1</option>
-                        <option value="0.5">0,5</option>
-                        <option value="0.25">0,25</option>
-                        <option value="0.1">0,1</option>
-                    </select> 
-                    <label class="form-label"> RNG Seed:</label>                                                                                      
-                    <input type="number" id="seed-select" class="form-input" value="1234">
-                </div>
-                <div class="custom-line"></div>                  
+                <div class="custom-line"></div>                 
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
                     <label class="form-label-h1">----- WebData Simulation -----</label>

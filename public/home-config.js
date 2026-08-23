@@ -2,137 +2,157 @@
 export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
 
 export const UI = {
-    beforeLog : document.getElementById("before-log"), 
-    logButton : document.getElementById("log-btn"), 
-    regButton : document.getElementById("reg-btn"), 
+    /* ---------------------- Authentication ---------------------- */
+    beforeLog       : document.getElementById("before-log"), 
+    logButton       : document.getElementById("log-btn"), 
+    regButton       : document.getElementById("reg-btn"), 
 
-    afterLog : document.getElementById("after-log"), 
-    userOut : document.getElementById("user-output"), 
-    outButton : document.getElementById("out-btn"), 
+    afterLog        : document.getElementById("after-log"), 
+    userOut         : document.getElementById("user-output"), 
+    outButton       : document.getElementById("out-btn"), 
 
-    logWindow : document.getElementById("open-log"),
-    logUser : document.getElementById("log-user"),
-    logPass : document.getElementById("log-pass"), 
-    okLogButton : document.getElementById("ok-log-btn"), 
-    exitlLogButton : document.getElementById("exit-log-btn"),  
+    logWindow       : document.getElementById("open-log"),
+    logUser         : document.getElementById("log-user"),
+    logPass         : document.getElementById("log-pass"), 
+    okLogButton     : document.getElementById("ok-log-btn"), 
+    exitlLogButton  : document.getElementById("exit-log-btn"),  
    
-    regWindow : document.getElementById("open-reg"),
-    regUser : document.getElementById("reg-user"),
-    regPass : document.getElementById("reg-pass"),    
-    okRegButton : document.getElementById("ok-reg-btn"), 
-    exitRegButton : document.getElementById("exit-reg-btn"),  
+    regWindow       : document.getElementById("open-reg"),
+    regUser         : document.getElementById("reg-user"),
+    regPass         : document.getElementById("reg-pass"),    
+    okRegButton     : document.getElementById("ok-reg-btn"), 
+    exitRegButton   : document.getElementById("exit-reg-btn"),  
 
-    field : document.getElementById("field-select"),
-    extFieldBox: document.getElementById("enExtField"),
-    polyDeg : document.getElementById("polyDeg-select"),
-    polyDegBox : document.getElementById("polyDegBox"),
-    polyVec : document.getElementById("polyVec-select"),
-    polyVecBox : document.getElementById("polyVecBox"),
-    polyButton : document.getElementById("poly-btn"),
+    /* -------------------- Field Information --------------------- */
+    field           : document.getElementById("field-select"),
+    extFieldBox     : document.getElementById("enExtField"),
 
-    code : document.getElementById("code-select"),
+    polyDeg         : document.getElementById("polyDeg-select"),
+    polyDegBox      : document.getElementById("polyDegBox"),
+    polyVec         : document.getElementById("polyVec-select"),
+    polyVecBox      : document.getElementById("polyVecBox"),
+    polyButton      : document.getElementById("poly-btn"),
+    polyOut         : document.getElementById("poly-output"),
+
+    expLutButton    : document.getElementById("lut-btn"),
+
+    /* ----------------- Simulation Information ------------------- */
+    goal            : document.getElementById("goal-select"),
+    startEbNO       : document.getElementById("start-select"),
+    stopEbNO        : document.getElementById("stop-select"),
+    stepEbNO        : document.getElementById("step-select"),
+    max             : document.getElementById("max-select"),
+    seed            : document.getElementById("seed-select"),    
+    
+    /* --------------------- Code Information --------------------- */
+    code            : document.getElementById("code-select"),
     /* Keys of 'codeSections' are values from "code-select" */
     codeSections: {
-        Rep : document.getElementById("repetition-fields"),
-        Ham : document.getElementById("hamming-fields"),
-        Gol : document.getElementById("golay-fields"),
-        RM  : document.getElementById("rmuller-fields"),
-        RS  : document.getElementById("rsolomon-fields"),
-        GRS : document.getElementById("grsolomon-fields"),
-        CC  : document.getElementById("convolution-fields"),
-        Lin : document.getElementById("linear-fields")
+        Rep         : document.getElementById("repetition-fields"),
+        Ham         : document.getElementById("hamming-fields"),
+        Gol         : document.getElementById("golay-fields"),
+        RM          : document.getElementById("rmuller-fields"),
+        RS          : document.getElementById("rsolomon-fields"),
+        GRS         : document.getElementById("grsolomon-fields"),
+        CC          : document.getElementById("convolution-fields"),
+        Lin         : document.getElementById("linear-fields")
     },
-    GMatBox   : document.getElementById("GMatBox"),
-    HMatBox   : document.getElementById("HMatBox"),
-    ImportBox : document.getElementById("ImportBox"),
-    matrixFile: document.getElementById("matrix-file"),
-    matrix    : document.getElementById("matrix-input"),
+
+    GMatBox         : document.getElementById("GMatBox"),
+    HMatBox         : document.getElementById("HMatBox"),
+    ImportBox       : document.getElementById("ImportBox"),
+    matrixFile      : document.getElementById("matrix-file"),
+    matrix          : document.getElementById("matrix-input"),
 
     sharedSection : document.getElementById("shared-fields"),
     /* Keys of 'codeParam' are values from "code-select" */
     param: {
-        Rep : document.getElementById("code-length"),
-        Ham : document.getElementById("code-param"),
-        RM  : document.getElementById("code-rlength"),
-        RS  : document.getElementById("code-dim"),
-        GRS : document.getElementById("code-gdim"),
-        CC  : document.getElementById("code-size"),
+        Rep         : document.getElementById("code-length"),
+        Ham         : document.getElementById("code-param"),
+        RM          : document.getElementById("code-rlength"),
+        RS          : document.getElementById("code-dim"),
+        GRS         : document.getElementById("code-gdim"),
+        CC          : document.getElementById("code-size"),
     },
-    order : document.getElementById("code-order"),
-    type : document.getElementById("type-select"),
-    alpha : document.getElementById("code-alpha"),
-    beta : document.getElementById("code-beta"),
-    locator : document.getElementById("code-locator"),
-    multiplier: document.getElementById("code-multiplier"),
-    octals: document.getElementById("code-octals"),
+    order           : document.getElementById("code-order"),
+    type            : document.getElementById("type-select"),
+    alpha           : document.getElementById("code-alpha"),
+    beta            : document.getElementById("code-beta"),
+    locator         : document.getElementById("code-locator"),
+    multiplier      : document.getElementById("code-multiplier"),
+    octals          : document.getElementById("code-octals"),
 
-    decode : document.getElementById("decoding-select"),
-    lc_osd_params : document.getElementById("lc-osd-params"),
-    lc_osd: {
-        delta  : document.getElementById("lc-osd-delta"),
-        ellMax: document.getElementById("lc-osd-ell-max"),
-    },
-    GSA_params : document.getElementById("GSA-params"),
-    GSA: {
-        mul  : document.getElementById("GSA-mul"),
-        size : document.getElementById("GSA-size"),
-        tmax : document.getElementById("GSA-tmax"),
-    },
-    KVA_params : document.getElementById("KVA-params"),
-    KVA: {
-        strength : document.getElementById("KVA-strength"),
-        size     : document.getElementById("KVA-size"),
-    },        
-    typeRunLabel : document.getElementById("run-label"),
-    typeRunning : document.getElementById("run-select"),
     systematicLabel : document.getElementById("systematic-label"),
-    systematicBox : document.getElementById("systematicBox"),
+    systematicBox   : document.getElementById("systematicBox"),    
+
+    /* ------------------- Decoder Information -------------------- */
+    decode          : document.getElementById("decoding-select"),
+
+    lc_osd_params   : document.getElementById("lc-osd-params"),
+    lc_osd: {
+        delta       : document.getElementById("lc-osd-delta"),
+        ellMax      : document.getElementById("lc-osd-ell-max"),
+    },
+
+    GSA_params      : document.getElementById("GSA-params"),
+    GSA: {
+        mul         : document.getElementById("GSA-mul"),
+        size        : document.getElementById("GSA-size"),
+        tmax        : document.getElementById("GSA-tmax"),
+    },
+    tmaxOut         : document.getElementById("tmax-output"),
+
+    KVA_params      : document.getElementById("KVA-params"),
+    KVA: {
+        strength    : document.getElementById("KVA-strength"),
+        size        : document.getElementById("KVA-size"),
+    },  
+
+    typeRunLabel    : document.getElementById("run-label"),
+    typeRunning     : document.getElementById("run-select"),
+
     constructButton : document.getElementById("construct-btn"),
 
-    goal : document.getElementById("goal-select"),
-    startEbNO : document.getElementById("start-select"),
-    stopEbNO : document.getElementById("stop-select"),
-    stepEbNO : document.getElementById("step-select"),
-    max : document.getElementById("max-select"),
-    seed : document.getElementById("seed-select"),
+    /* ------------------- WebData Simulation -------------------- */ 
+    cacheData       : document.getElementById('data-select'),
+    texFile         : document.getElementById('tex-file'),
+    fileName        : document.getElementById("file-name"),
 
-    cacheData : document.getElementById('data-select'),
-    texFile : document.getElementById('tex-file'),
-    fileName : document.getElementById("file-name"),
+    exportButton    : document.getElementById("export-btn"),
+    fileOut         : document.getElementById("file-output"),
 
-    expCfgButton : document.getElementById("expcfg-btn"),
-    impCfgFile : document.getElementById("json-file"),
+    expCfgButton    : document.getElementById("expcfg-btn"),
+    impCfgFile      : document.getElementById("json-file"),
 
-    runButton : document.getElementById("run-btn"),
-    abortButton : document.getElementById("abort-btn"),
-    exportButton : document.getElementById("export-btn"),
+    runButton       : document.getElementById("run-btn"),
+    abortButton     : document.getElementById("abort-btn"),
+    runOut          : document.getElementById("run-output"),
+    msgOut          : document.getElementById("msg-output"),    
 
-    genButton : document.getElementById("gen-btn"),
-    matHash : document.getElementById("hash-output"),
+    /* ------------------ Simulation Scheduler -------------------- */
+    simWindow       : document.getElementById("open-sim"),
+    closeButton     : document.getElementById("closeModalBtn"),
+    email           : document.getElementById("email-input"),
+    waitButton      : document.getElementById("wait-btn"),
+    scheduleButton  : document.getElementById("schedule-btn"),
 
-    simWindow : document.getElementById("open-sim"),
-    closeButton : document.getElementById("closeModalBtn"),
-    email : document.getElementById("email-input"),
-    waitButton : document.getElementById("wait-btn"),
-    scheduleButton : document.getElementById("schedule-btn"),
+    timeWindow      : document.getElementById("open-timeout"),
+    timeoutBox      : document.getElementById("timeoutBox"),
+    continueButton  : document.getElementById("continue-btn"),
+    cancelButton    : document.getElementById("cancel-btn"),
 
-    timeWindow : document.getElementById("open-timeout"),
-    timeoutBox : document.getElementById("timeoutBox"),
-    continueButton : document.getElementById("continue-btn"),
-    cancelButton : document.getElementById("cancel-btn"),
+    /* ------------------ Live-Log Information -------------------- */
+    errOut          : document.getElementById("error-output"),
+    
+    /* ------------------- CodeGen Information -------------------- */
+    genButton       : document.getElementById("gen-btn"),
+    matHash         : document.getElementById("hash-output"),
+    genOut          : document.getElementById("gen-output"),
+    codeOut         : document.getElementById("code-output"),    
 
-    polyOut : document.getElementById("poly-output"),
-    tmaxOut : document.getElementById("tmax-output"),
-    genOut : document.getElementById("gen-output"),
-    runOut : document.getElementById("run-output"),
-    msgOut : document.getElementById("msg-output"),
-    fileOut : document.getElementById("file-output"),
-    errOut : document.getElementById("error-output"),
-    codeOut: document.getElementById("code-output"),
-
-    showButton : document.getElementById("show-btn"),
-    showSections : document.getElementById("show-fields"),
-
+    /* ------------------ Plotting Information -------------------- */
+    showButton      : document.getElementById("show-btn"),
+    showSections    : document.getElementById("show-fields"),
     plotCheckBoxes: {
         ML_dec      : document.getElementById("VIDecBox"),
         BD_dec      : document.getElementById("BDDecBox"),
