@@ -125,213 +125,241 @@ inline ConvolutionalCode<F> buildConvolutionalCode(CodeConfig& codeCfg) {
 }
 
 template<typename CodeType>
-inline Perr<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig codeCfg) {
-    /* Set deterministic seed for all threads */
-    RNG::seed(simCfg.seed);
-    
-    Perr<double> berData;
+inline SimRes<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig codeCfg) {
+    SimRes<double> res;
 
-    /* Get Code Info Only */
+    /* ---------------------------- Get Code Info Only ---------------------------- */
     if (simCfg.isInfoOnly) {
         std::ostringstream buffer;
         buffer << showall << code << "\n";
-        berData.infoMsg = buffer.str();
-        return berData;
+        res.infoMsg = buffer.str();
+        return res;
     }
 
-    /* Get Code Simulation */
-    berData.k = code.get_k();
-    berData.n = code.get_n();
+    /* --------------------------- Get Code Simulation ---------------------------- */
+    /* Set deterministic seed for all threads */
+    RNG::seed(simCfg.seed);
 
-    int points = (simCfg.stopEbNO - simCfg.startEbNO) / simCfg.stepEbNO;
-    
-    for (int i = 0; i <= points; i++)  {
-        /* Eb per msg bit (Eb constituent) - in dB */
-        double EbNOdB_const = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
-        /* Compensate loss by rate (n/k) */
-        double EbNOdB_sup = EbNOdB_const - 10 * log10(berData.n) + 10 * log10(berData.k);
+    res.n = code.get_n();
+    res.k = code.get_k();
 
-        int errorBits = 0;
-        int totalBits = 0;
-        int errorWords = 0;
-        int failureWords = 0;
-        int totalWords = 0;    
+    /* Find upper bound for px value min(pxMin, pxStop) */
+    double EbNOdB_sup_min = (double)simCfg.startEbNO - 10*log10(res.n) + 10*log10(res.k);
+    AWGN awgn0 (EbNOdB_sup_min, 0.0, 2.0);
+    double pxMin = min(1.0 - awgn0.get_pe(), simCfg.stopPx); 
+    int numOfPx = floor(pxMin/simCfg.stepPx + 1);
 
-        AWGN awgn (EbNOdB_sup, 0.0, 2.0);
-        auto pe = awgn.get_pe();     
-        SDMC<F> channel(pe);   
-        
-        if (codeCfg.isSimulation == false) {
-            switch (codeCfg.decodingType) {
-                /* Calculate Bhattacharyya Bound (stored in word-error)*/
-                case ML_DECODING: {
-                    auto gamma = channel.get_Bhattacharyya_param();
-                    berData.wordErr.push_back(code.Bhattacharyya_bound(gamma)); 
-                    break;
-                }
-                /* Calculate word-error by closed form formular */
-                case BD_DECODING: {  
-                    berData.wordErr.push_back(code.P_word(pe)); 
-                    break;
-                }
-                default:
-                    break;
-            }
-            berData.bitErr.push_back(0);
-            berData.wordFail.push_back(0);
-        } else {
-            while (errorBits < simCfg.errorBitsGoal) {
-                try {
-                    if (totalBits >= simCfg.maxTotalBits) {
-                        cout << "WARNINGs: Max bits simulation is reached " << simCfg.maxTotalBits;
-                        cout << " with EBNO constituent = " << EbNOdB_const << " dB" << endl;
+    cout << "INFOs: pxMin from peMax " << 1.0 - awgn0.get_pe();
+    cout << " VS pxStop from user "<< simCfg.stopPx << endl;
+
+    res.lenPerr = numOfPx;
+    res.perr.reserve(numOfPx); 
+
+    int points = (simCfg.stopEbNO - simCfg.startEbNO) / simCfg.stepEbNO; 
+    for (int j = 0; j < numOfPx; j++) {
+        /* Initialize simulation data for each px value */
+        Perr<double> perr;
+        perr.px = j*simCfg.stepPx;
+
+        for (int i = 0; i <= points; i++)  {
+            /* Initialize simulation data for each pe value */
+            int errorBits = 0;
+            int totalBits = 0;
+            int errorWords = 0;
+            int failureWords = 0;
+            int totalWords = 0;      
+
+            /* Eb per msg bit (Eb constituent) - in dB */
+            double EbNOdB_const = (double)(simCfg.startEbNO + i*simCfg.stepEbNO); 
+            /* Compensate loss by rate (n/k) */
+            double EbNOdB_sup = EbNOdB_const - 10*log10(res.n) + 10*log10(res.k);
+            AWGN awgn (EbNOdB_sup, 0.0, 2.0);
+            auto pe = awgn.get_pe(); 
+
+            /* Store EBNO_sup (dB) - x-axis of BER graphs */
+            if (j == 0) res.EbNO_sup.push_back(EbNOdB_sup);
+
+            /* ---------------------- Calculation Data Points ----------------------*/
+            if (codeCfg.isSimulation == false) {
+                SDMEC<F> channel(pe, 0.0); 
+                switch (codeCfg.decodingType) {
+                    /* Calculate Bhattacharyya Bound (stored in word-error)*/
+                    case ML_DECODING: {
+                        auto gamma = channel.get_Bhattacharyya_param();
+                        perr.wordErr.push_back(code.Bhattacharyya_bound(gamma)); 
                         break;
                     }
-                    totalBits += berData.k;  
-                    totalWords++;
+                    /* Calculate word-error by closed form formular */
+                    case BD_DECODING: {  
+                        perr.wordErr.push_back(code.P_word(pe)); 
+                        break;
+                    }
+                    default:
+                        break;
+                }
+                perr.bitErr.push_back(0);
+                perr.wordFail.push_back(0);                
+            } 
+            
+            /* ---------------------- Simulation Data Points -----------------------*/
+            if (codeCfg.isSimulation == true) {
+                SDMEC<F> channel(pe, perr.px); 
+                while (errorBits < simCfg.errorBitsGoal) {
+                    try {
+                        if (totalBits >= simCfg.maxTotalBits) {
+                            cout << "WARNINGs: Max bits simulation is reached ";
+                            cout << simCfg.maxTotalBits;
+                            cout << " with EBNO super-channel = " << EbNOdB_sup << " dB" << endl;
+                            break;
+                        }
+                        totalBits += res.k;  
+                        totalWords++;
 
-                    auto u = Vector <F>(berData.k).randomize();
-                    auto c = code.enc(u);
-                    Vector <F> c_hat, u_hat;
-                    ListProcessor lp;
-                    if (codeCfg.simType == HARD) {
-                        auto r = channel(c);  
-                        switch (codeCfg.decodingType) {
-                            case ML_DECODING: {
-                                c_hat = code.dec_ML(r);
-                                u_hat = code.encinv(c_hat);  
-                                break;
-                            }
-                            case BD_DECODING: {
-                                c_hat = code.dec_BD(r); 
-                                u_hat = code.encinv(c_hat);  
-                                break;
-                            }
-                            case REC_DECODING: {                        
-                                c_hat = code.dec_recursive(r);
-                                u_hat = code.encinv(c_hat);  
-                                break;
-                            }
-                            case GSA_LDECODING: {
-                                c_hat = lp(
-                                            code.dec_GSA_list(
-                                                r, 
-                                                codeCfg.GSA.mul, 
-                                                codeCfg.GSA.size
-                                            )
-                                        );
-                                u_hat = code.encinv(c_hat);          
-                                break;
-                            }  
-                            case VI_LDECODING: {
-                                c_hat = lp(
-                                            code.dec_Viterbi_list(
-                                                r,
-                                                codeCfg.param
-                                            )
-                                        );
-                                u_hat = code.encinv(c_hat);         
-                            }                           
-                            default:
-                                break;
-                        } 
-                                        
-                    } else { /* codeCfg.simType == SOFT */    
-#if FIELD_ID==2  
-                        BI_AWGN bi_awgn(EbNOdB_sup);
-                        LLRCalculator<F> LLRs(bi_awgn);
-    #if EXTEND_FIELD
-                        /* Expanded to FiniteField of [2^m] */
-                        Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();  
-                        Matrix<double> L = LLRs(bi_awgn(M));                        
-    #else
-                        auto y = bi_awgn(c);
-                        auto L = LLRs(y);
-    #endif        
-                        switch (codeCfg.decodingType) {
-                            case ML_DECODING: {
-                                c_hat = code.dec_ML_soft(L);
-                                u_hat = code.encinv(c_hat); 
-                                break;
-                            }
-                            case ss_MAP_DECODING: {
-                                c_hat = code.dec_ssMAP(L);  
-                                u_hat = c_hat.get_subvector(0, berData.k); 
-                                break;
-                            }
-                            case BP_DECODING: {
-                                c_hat = code.dec_BP(L);
-                                u_hat = code.encinv(c_hat); 
-                                break;
-                            }  
-                            case LC_OS_DECODING: {
-                                c_hat = code.dec_LC_OSD(
-                                            L, 
-                                            codeCfg.lc_osd.delta,
-                                            codeCfg.lc_osd.ellMax    
-                                        );
-                                u_hat = code.encinv(c_hat);
-                                break;
+                        auto u = Vector <F>(res.k).randomize();
+                        auto c = code.enc(u);
+                        Vector <F> c_hat, u_hat;
+                        ListProcessor lp;
+                        if (codeCfg.simType == HARD) {
+                            auto r = channel(c);  
+                            switch (codeCfg.decodingType) {
+                                case ML_DECODING: {
+                                    c_hat = code.dec_ML(r);
+                                    u_hat = code.encinv(c_hat);  
+                                    break;
+                                }
+                                case BD_DECODING: {
+                                    c_hat = code.dec_BD(r); 
+                                    u_hat = code.encinv(c_hat);  
+                                    break;
+                                }
+                                case REC_DECODING: {                        
+                                    c_hat = code.dec_recursive(r);
+                                    u_hat = code.encinv(c_hat);  
+                                    break;
+                                }
+                                case GSA_LDECODING: {
+                                    c_hat = lp(
+                                                code.dec_GSA_list(
+                                                    r, 
+                                                    codeCfg.GSA.mul, 
+                                                    codeCfg.GSA.size
+                                                )
+                                            );
+                                    u_hat = code.encinv(c_hat);          
+                                    break;
+                                }  
+                                case VI_LDECODING: {
+                                    c_hat = lp(
+                                                code.dec_Viterbi_list(
+                                                    r,
+                                                    codeCfg.param
+                                                )
+                                            );
+                                    u_hat = code.encinv(c_hat);         
+                                }                           
+                                default:
+                                    break;
                             } 
-                            case KVA_LDECODING: {
-                                c_hat = lp(
-                                            code.dec_KVA_list(
+                                            
+                        } else { /* codeCfg.simType == SOFT */    
+    #if FIELD_ID==2  
+                            BI_AWGN bi_awgn(EbNOdB_sup);
+                            LLRCalculator<F> LLRs(bi_awgn);
+        #if EXTEND_FIELD
+                            /* Expanded to FiniteField of [2^m] */
+                            Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();  
+                            Matrix<double> L = LLRs(bi_awgn(M));                        
+        #else
+                            auto y = bi_awgn(c);
+                            auto L = LLRs(y);
+        #endif        
+                            switch (codeCfg.decodingType) {
+                                case ML_DECODING: {
+                                    c_hat = code.dec_ML_soft(L);
+                                    u_hat = code.encinv(c_hat); 
+                                    break;
+                                }
+                                case ss_MAP_DECODING: {
+                                    c_hat = code.dec_ssMAP(L);  
+                                    u_hat = c_hat.get_subvector(0, res.k); 
+                                    break;
+                                }
+                                case BP_DECODING: {
+                                    c_hat = code.dec_BP(L);
+                                    u_hat = code.encinv(c_hat); 
+                                    break;
+                                }  
+                                case LC_OS_DECODING: {
+                                    c_hat = code.dec_LC_OSD(
                                                 L, 
-                                                codeCfg.KVA.strength, 
-                                                codeCfg.KVA.size
-                                            )
-                                        );
-                                u_hat = code.encinv(c_hat);
-                                break;
-                            }                                               
-                            default:
-                                break;
+                                                codeCfg.lc_osd.delta,
+                                                codeCfg.lc_osd.ellMax    
+                                            );
+                                    u_hat = code.encinv(c_hat);
+                                    break;
+                                } 
+                                case KVA_LDECODING: {
+                                    c_hat = lp(
+                                                code.dec_KVA_list(
+                                                    L, 
+                                                    codeCfg.KVA.strength, 
+                                                    codeCfg.KVA.size
+                                                )
+                                            );
+                                    u_hat = code.encinv(c_hat);
+                                    break;
+                                }                                               
+                                default:
+                                    break;
+                            }  
+    #else
+                            cerr << "ERROR: Requested decoding is not supported for Field " << FIELD_ID << endl;
+                            return res; 
+    #endif                                        
                         }  
-#else
-                        cerr << "ERROR: Requested decoding is not supported for Field " << FIELD_ID << endl;
-                        return berData; 
-#endif                                        
-                    }  
-                    /* Evaluation bit-error */
-                    auto u_diff = u - u_hat; 
-                    errorBits += u_diff.wH(); 
-                    
-                    /* Evaluation word-error */
-                    if (u != u_hat) errorWords++;
+                        /* Evaluation bit-error */
+                        auto u_diff = u - u_hat; 
+                        errorBits += u_diff.wH(); 
+                        
+                        /* Evaluation word-error */
+                        if (u != u_hat) errorWords++;
 
-                } catch (decoding_failure) {
-                    /* Evaluation word-failure */
-                    failureWords++;
-                    continue;
-                }                
-            }        
-        } 
-        double bitErr = (double)errorBits / totalBits;  
-        double wordErr = (double)errorWords/ totalWords; 
-        double wordFail = (double)failureWords/ totalWords;
-        berData.bitErr.push_back(bitErr);
-        berData.wordErr.push_back(wordErr);   
-        berData.wordFail.push_back(wordFail);   
+                    } catch (decoding_failure) {
+                        /* Evaluation word-failure */
+                        failureWords++;
+                        continue;
+                    }                
+                }                 
+            }
+            /* Evaluation data points */
+            double bitErr = (double)errorBits / totalBits;  
+            double wordErr = (double)errorWords/ totalWords; 
+            double wordFail = (double)failureWords/ totalWords;
+            perr.bitErr.push_back(bitErr);
+            perr.wordErr.push_back(wordErr);   
+            perr.wordFail.push_back(wordFail);                  
+        }
+        res.perr.push_back(perr);
     }
-    return berData;  
+    return res;  
 }
 
-inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
+inline SimRes<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
     /* Required definition of Finite Field during compile-time */
-    Perr<double> berData;
+    SimRes<double> res;
     if      (codeCfg.type == "Rep") {
         RepetitionCode<F> code(codeCfg.param);
         if (codeCfg.isSystematic) {
             code = RepetitionCode<F>(code.get_equivalent_code_in_standard_form());
         }
-        berData = getSimData (code, simCfg, codeCfg);
+        res = getSimData (code, simCfg, codeCfg);
     }
     else if (codeCfg.type == "Ham") {
         HammingCode<F> code(codeCfg.param);
         if (codeCfg.isSystematic) {
             code = HammingCode<F>(code.get_equivalent_code_in_standard_form());  
         }
-        berData = getSimData (code, simCfg, codeCfg);
+        res = getSimData (code, simCfg, codeCfg);
     }
     else if (codeCfg.type == "Gol") {
 #if (!EXTEND_FIELD && (FIELD_ID==2 || FIELD_ID==3))
@@ -339,7 +367,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         if (codeCfg.isSystematic) {
             code = GolayCode<F>(code.get_equivalent_code_in_standard_form());
         } 
-        berData =  getSimData (code, simCfg, codeCfg);       
+        res =  getSimData (code, simCfg, codeCfg);       
 #else
         cerr << "ERROR: Golay code is supported for binary or tenary fields.\n";
 #endif        
@@ -348,7 +376,7 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
 #if (!EXTEND_FIELD && FIELD_ID==2)        
         RMCode code(codeCfg.order, codeCfg.param);
         /* RMCode does not have "get_equivalent_code_in_standard_form" method */
-        berData = getSimData (code, simCfg, codeCfg);
+        res = getSimData (code, simCfg, codeCfg);
 #else
         cerr << "ERROR: Reed-Muller code is only supported for binary field.\n";
 #endif         
@@ -358,29 +386,29 @@ inline Perr<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
         if (codeCfg.isSystematic) {
             code = LinearCode<F>(code.get_equivalent_code_in_standard_form());  
         }
-        berData = getSimData (code, simCfg, codeCfg);
+        res = getSimData (code, simCfg, codeCfg);
     }
     else if (codeCfg.type == "RS") {
         RSCode<F> code(codeCfg.alpha, codeCfg.beta, codeCfg.param);
         if (codeCfg.isSystematic) {
             code = RSCode<F>(code.get_equivalent_code_in_standard_form());  
         }
-        berData = getSimData (code, simCfg, codeCfg);        
+        res = getSimData (code, simCfg, codeCfg);        
     }
     else if (codeCfg.type == "GRS") {
         GRSCode<F> code = buildGRSCode(codeCfg);
         if (codeCfg.isSystematic) {
             code = GRSCode<F>(code.get_equivalent_code_in_standard_form());
         }
-        berData = getSimData (code, simCfg, codeCfg);
+        res = getSimData (code, simCfg, codeCfg);
     }
     else if (codeCfg.type == "CC") {    
         ConvolutionalCode<F> code = buildConvolutionalCode(codeCfg);  
         /* ConvolutionalCode does not have "get_equivalent_code_in_standard_form" method */
-        berData = getSimData (code, simCfg, codeCfg);  
+        res = getSimData (code, simCfg, codeCfg);  
     }
 
-    return berData;
+    return res;
 }
 
 /* get-irreducible-polynomial-coefficients */

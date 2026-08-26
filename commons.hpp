@@ -3,6 +3,9 @@
 
 #pragma once
 #include <vector>
+#include <cmath>
+
+#define CECCO_ERASURE_SUPPORT
 #include "cecco.hpp"
 
 using namespace CECCO;
@@ -17,11 +20,13 @@ using F = Fp<FIELD_ID>;
 struct SimConfig {
     int         errorBitsGoal;
     int         maxTotalBits;
+    uint32_t    seed;
+    bool        isInfoOnly;
     int         startEbNO;
     int         stopEbNO;
     double      stepEbNO;
-    uint32_t    seed;
-    bool        isInfoOnly;
+    double      stopPx; 
+    double      stepPx;
 };
 
 /* bool isSimulation 
@@ -63,12 +68,20 @@ struct CodeConfig {
 
 template<typename T>
 struct Perr {
-    size_t n;
-    size_t k;
+    double px;
     std::vector<T> bitErr;
     std::vector<T> wordErr;
     std::vector<T> wordFail;
-    std::string infoMsg;
+};
+
+template<typename T>
+struct SimRes {
+    std::string infoMsg; 
+    size_t n;
+    size_t k;  
+    int lenPerr;
+    std::vector<Perr<T>> perr; 
+    std::vector<T> EbNO_sup;
 };
 
 enum SimType {

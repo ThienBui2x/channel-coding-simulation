@@ -1,12 +1,11 @@
-import { UI, Type, currTrace, dataCache } from './home-config.js'
-import { updateCurrPlot } from './home-plot.js'
+import { UI, Type, currTraceKey, currTrace, dataCache } from './home-config.js'
+import { plotSingleData, updateCurrPlot } from './home-plot.js'
 import { isInfoAvailable } from './home-data.js'
 
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
 UI.extFieldBox.addEventListener("change", (e) => {
     UI.polyButton.disabled = !e.target.checked;
 });
-
 function updatePolynomialCheckBoxes(selected) {
     if (selected === "deg") {
         UI.polyDegBox.checked = true;
@@ -30,16 +29,20 @@ function updatePolynomialCheckBoxes(selected) {
         UI.polyVec.disabled = true;
     }
 }
-
-// click handlers
 UI.polyDegBox.addEventListener("change", () => {
     updatePolynomialCheckBoxes(UI.polyDegBox.checked ? "deg" : "none");
 });
-
 UI.polyVecBox.addEventListener("change", () => {
     updatePolynomialCheckBoxes(UI.polyVecBox.checked ? "vec" : "none");
 });
 /* ----------------- End of Polynomial Vector/ Degree for Extended Field --------------- */
+
+/* ----------------------------- Erasure Support Selection ----------------------------- */
+UI.erasureBox.addEventListener("change", (e) => {
+    UI.erasureStop.disabled = !e.target.checked;
+    UI.erasureStep.disabled = !e.target.checked;
+});
+/* ------------------------ End of Erasure Support Selection --------------------------- */
 
 /* --------------------- Channel Coding with Parameters Selection ---------------------- */
 UI.code.addEventListener("change", function () {
@@ -117,14 +120,14 @@ function updateDecodingOptions() {
         decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
     }
     if (UI.code.value === "GRS") {
-        decodeOptions["GSA_list_dec"].disabled = (UI.type.value === "soft");
-        decodeOptions["KVA_list_dec"].disabled = (UI.type.value === "hard");   
+        decodeOptions["GSA_list_dec"].disabled = (UI.channelType.value === "soft");
+        decodeOptions["KVA_list_dec"].disabled = (UI.channelType.value === "hard");   
     } else {
         decodeOptions["GSA_list_dec"].disabled = true;
         decodeOptions["KVA_list_dec"].disabled = true;
     }
     if (UI.code.value === "CC") {
-        decodeOptions["VI_list_dec"].disabled = (UI.type.value === "soft");
+        decodeOptions["VI_list_dec"].disabled = (UI.channelType.value === "soft");
     }  else {
         decodeOptions["VI_list_dec"].disabled = true;
     }
@@ -135,10 +138,10 @@ function updateDecodingOptions() {
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
         decodeOptions["LC_OS_dec"].disabled = true;
-        UI.type.value = "";
-        UI.type.disabled = true;
+        UI.channelType.value = "";
+        UI.channelType.disabled = true;
     } else {
-        if (UI.type.value === "") {
+        if (UI.channelType.value === "") {
             decodeOptions["ML_dec"].disabled = true;
             decodeOptions["BD_dec"].disabled = true;
             decodeOptions["ss_MAP_dec"].disabled = true; 
@@ -147,13 +150,13 @@ function updateDecodingOptions() {
             decodeOptions["LC_OS_dec"].disabled = true;                     
         } else {
             decodeOptions["ML_dec"].disabled = false;
-            decodeOptions["BD_dec"].disabled = (UI.type.value === "soft");
-            decodeOptions["ss_MAP_dec"].disabled = (UI.type.value === "hard");
-            decodeOptions["RM_dec"].disabled = (UI.type.value === "soft");
-            decodeOptions["BP_dec"].disabled = (UI.type.value === "hard");
-            decodeOptions["LC_OS_dec"].disabled = (UI.type.value === "hard");
+            decodeOptions["BD_dec"].disabled = (UI.channelType.value === "soft");
+            decodeOptions["ss_MAP_dec"].disabled = (UI.channelType.value === "hard");
+            decodeOptions["RM_dec"].disabled = (UI.channelType.value === "soft");
+            decodeOptions["BP_dec"].disabled = (UI.channelType.value === "hard");
+            decodeOptions["LC_OS_dec"].disabled = (UI.channelType.value === "hard");
         }
-        UI.type.disabled = false;
+        UI.channelType.disabled = false;
     }
     /* Reset decoding selection if currently disabled */
     for (const key in decodeOptions) {
@@ -172,7 +175,7 @@ function updateDecodingOptions() {
     else UI.KVA_params.style.display = "none";
 }
 UI.code.addEventListener("change", updateDecodingOptions);
-UI.type.addEventListener("change", updateDecodingOptions);
+UI.channelType.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
@@ -265,4 +268,13 @@ for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
         }
     })
 }
+
+function updateErasureIndex (pxIdx) {
+    console.log("Plot px idx = ", pxIdx);
+    UI.erasureOut.value = dataCache[currTraceKey.value].perrArr[pxIdx].px.toFixed(3);
+    plotSingleData(dataCache[currTraceKey.value], pxIdx);   
+}
+UI.erasureSlider.addEventListener("input", () => {
+    updateErasureIndex(parseInt(UI.erasureSlider.value));
+});   
 /* ------------------------ End of Plotting Show-Data Customization  ------------------- */

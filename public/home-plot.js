@@ -37,62 +37,38 @@ export function updateCurrPlot(status) {
     Plotly.react("graph", traces, getPlotLayout());
 }
 
-export function plotSelectedData(dataNew, dataCacheKeys) {
+export function plotSingleData(dataBase, pxIdx) {
     const traces = [];
     clearCurrTraces();
+    /* Add Uncoded Curve as trace */
+    traces.push(...addUndocedToTraces(dataBase.EbNO_sup));
+    /* Add Error Curves of specified "pxIdx" as traces */
+    for (const errKey of Type.errors) {
+        const trace = dataBase.perrArr[pxIdx][errKey].trace;
+        traces.push(...[trace]);
+        currTrace[dataBase.decType][errKey].traces.push(trace);      
+    } 
+    /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()"" */   
+    getShannonLimit(dataBase);
 
-    /* Add Uncoded plot data */
-    traces.push(...addUndocedToTraces());
-    /* Add selected cached Data to traces (if available) */
-    if(dataCacheKeys.length != 0) {
-        dataCacheKeys.forEach(key => {
-            traces.push(...addToTraces(dataCache[key]));
-        });  
-    /* Add new Data to traces */   
-    } else { 
-        traces.push(...addToTraces(dataNew));
-    }
-    
     Plotly.newPlot("graph", traces, getPlotLayout());
 }
 
-function addToTraces(dataBase) {
+export function plotMultipleData(keys) {
     const traces = [];
-
-    /* Add Bit-Error and Word-Error Curve */
-    for (const errKey of Type.errors) {
-        const p_err = dataBase[errKey]; 
-
-        if (p_err.value == null) continue;
-
-        const {x, y} = getPlotData(dataBase, p_err.value);
-        const trace = addPlotData(x, y, p_err.name, p_err.color, p_err.lineType);
-        traces.push(trace);
-
-        /* Overwrite the current Traces */
-        currTrace[dataBase.decType][errKey].traces.push(trace);
+    clearCurrTraces();
+    for (const key of keys) {
+        /* Add Error Curves of specified "pxIdx" as traces */
+        for (const errKey of Type.errors) {
+            const trace = dataCache[key].perrArr[0][errKey].trace;
+            traces.push(...[trace]);
+            currTrace[dataCache[key].decType][errKey].traces.push(trace);               
+        }
+        /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()"" */  
+        getShannonLimit(dataCache[key]);
     }
 
-    /* Add Shannon-Limit Curve */
-    /* Shannon curves consider as "shape" NOT "trace" */
-    const color = dataBase.wordErr.color;
-    const { x } = getShannonLimit(dataBase);
-    currTrace.ShannonLimit.traces.push({
-        type: "line",
-        x0: x[0],
-        x1: x[0],
-        y0: 0,
-        y1: 1,
-        xref: "x",
-        yref: "paper",
-        line: {
-            color: color,
-            dash: "longdash",
-            width: 2
-        }
-    });
-
-    return traces;
+    Plotly.newPlot("graph", traces, getPlotLayout());
 }
 
 function clearCurrTraces() {
@@ -109,27 +85,23 @@ function clearCurrTraces() {
     }
 }
 
-export function getPlotData(db, PerrArr) {
+export function getPlotData(EbNO_sup, PerrArr) {
     const y = []; 
     /* Extract valid y values */
     for (const perr of PerrArr) {
         if (perr === 0) break;
         y.push(perr);
     }
-
     const numPoints = y.length;
-
     /* Construct x-axis */
     const x = [];
-
     for (let i = 0; i < numPoints; i++) {
-        x.push(db.EbNO.start + i * db.EbNO.steps);
+        x.push(EbNO_sup[i]);
     }
-
     return { x, y };
 }
 
-function addPlotData(x, y, name, color, lineType) {
+export function addPlotData(x, y, name, color, lineType) {
     const trace = {
         x: x,
         y: y,
@@ -149,7 +121,7 @@ function addPlotData(x, y, name, color, lineType) {
 function getPlotLayout() {
     const layout = {
         xaxis: {
-            title: 'Eb/N0 constituent (dB)',
+            title: 'Eb/N0 super-channel (dB)',
         },
         yaxis: {
             title: 'BER',
@@ -161,44 +133,28 @@ function getPlotLayout() {
     return layout;
 }
 
-function addUndocedToTraces() {
-    const {x, y} = getUncodedData();
+function addUndocedToTraces(EbNO_sup) {
+    const {x, y} = getUncodedData(EbNO_sup);
     const trace = addPlotData(x, y, "Bit Error <Uncoded>", getCodeColor(0), 'longdash');
     currTrace.uncodedBitErr.traces.push(trace);
     return [trace];
 }
 
-function getUncodedData() {
+function getUncodedData(EbNO_sup) {
     const x = [];
     const y = [];
-
-    const points = (Config.sim.stopVal - Config.sim.startVal) / Config.sim.stepVal;
-
-    for (let i = 0; i <= points; i++) {
-        const ebnoDb_const = Config.sim.startVal + i * Config.sim.stepVal;
-        // 1. dB → linear
-        const ebnoLinear = Math.pow(10, ebnoDb_const / 10);
-
-        // 2. compute Q-function input
-        const qArgument = Math.sqrt(2 * ebnoLinear);
-
-        // 3. BER
-        const ber = Q(qArgument);
-
-        x.push(ebnoDb_const);
+    for (let i = 0; i < EbNO_sup.length; i++) {
+        const ebnoLinear = Math.pow(10, EbNO_sup[i]/10);
+        const ber = 0.5 * erfc(Math.sqrt(2 * ebnoLinear) / Math.SQRT2);
+        x.push(EbNO_sup[i]);
         y.push(ber);
     }
     return { x, y };
 }
 
-function Q(x) {
-    return 0.5 * erfc(x / Math.SQRT2);
-}
-
 function erfc(x) {
     const z = Math.abs(x);
     const t = 1 / (1 + 0.5 * z);
-
     const ans =
         t * Math.exp(
             -z * z
@@ -213,19 +169,37 @@ function erfc(x) {
             0.82215223 * t ** 8 +
             0.17087277 * t ** 9
         );
-
     return x >= 0 ? ans : 2 - ans;
 }
 
-function getShannonLimit(codeData) {
-    const n = codeData.codeLen;
-    const k = codeData.codeDim;
+/* Shannon curves consider as "shape" NOT "trace",
+ * to avoid affecting the y-axis scaling
+ */
+function getShannonLimit(dataBase) {
+    const n = dataBase.codeLen;
+    const k = dataBase.codeDim;
+    const color = dataBase.perrArr[0].wordErr.color;
     const R = k / n;
     const ebnoLinear = (Math.pow(2, R) - 1) / R;
     const ebnoDb = 10 * Math.log10(ebnoLinear);
     const x = [];
     x.push(ebnoDb);
-    return { x };
+
+    /* Add to "currTrace" for multiple plots */
+    currTrace.ShannonLimit.traces.push({
+        type: "line",
+        x0: x[0],
+        x1: x[0],
+        y0: 0,
+        y1: 1,
+        xref: "x",
+        yref: "paper",
+        line: {
+            color: color,
+            dash: "longdash",
+            width: 2
+        }
+    });    
 }
 
 export function getCodeColor(index) {

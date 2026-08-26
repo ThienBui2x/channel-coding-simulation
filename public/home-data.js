@@ -1,5 +1,5 @@
-import { UI, Type, Config, ExpConfig, dataCache, infoCache } from './home-config.js'
-import { getPlotData, getCodeColor } from './home-plot.js'
+import { UI, Type, Config, ExpConfig, dataCache, infoCache, currTraceKey } from './home-config.js'
+import { getPlotData, addPlotData, getCodeColor } from './home-plot.js'
 import { isPrime, toUnderscore, formatOctalList } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
@@ -56,7 +56,38 @@ export function parseToConfig (type) {
             ExpConfig.poly.vec = Config.poly.vec;
         }
     }
- 
+
+    /* Parsing Simulation Information */
+    {
+        Config.sim.isInfoOnly = false;
+        Config.sim.goalVal = parseInt(UI.goal.value);
+        Config.sim.maxVal = parseInt(UI.max.value);
+        Config.sim.startVal = parseInt(UI.startEbNO.value);
+        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
+        Config.sim.stepVal = parseFloat(UI.stepEbNO.value);  
+        Config.sim.seedVal = parseInt(UI.seed.value);
+        if (UI.erasureBox.checked) {
+            Config.sim.stopPxVal = parseFloat(UI.erasureStop.value);
+            Config.sim.stepPxVal = parseFloat(UI.erasureStep.value);
+        }
+        else {
+            Config.sim.stopPxVal= 0;
+            Config.sim.stepPxVal = 0.05;
+        }
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.sim.goalVal = Config.sim.goalVal;
+            ExpConfig.sim.maxVal = Config.sim.maxVal;
+            ExpConfig.sim.startVal = Config.sim.startVal;
+            ExpConfig.sim.stopVal = Config.sim.stopVal;
+            ExpConfig.sim.stepVal = Config.sim.stepVal;
+            ExpConfig.sim.seedVal = Config.sim.seedVal;
+            ExpConfig.sim.stopPxVal = Config.sim.stopPxVal;
+            ExpConfig.sim.stepPxVal = Config.sim.stepPxVal;
+        }
+    } 
+
     /* Parsing Code Information */
     {
         /* Assertion for valid code type */
@@ -159,21 +190,21 @@ export function parseToConfig (type) {
     /* Parsing Decoder Information */
     {
         /* Assertions for decoder types */
-        if (UI.type.value === "soft") {
+        if (UI.channelType.value === "soft") {
             if (parseInt(UI.field.value) !== 2) {
                 UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
                 return 0;
             }
         } 
-        else if (UI.type.value === "") {
+        else if (UI.channelType.value === "") {
             UI.runOut.textContent = "Please Select Simulation Type!";
             return 0;            
         }   
-        Config.code.simType = Type.types[UI.type.value];   
+        Config.code.simType = Type.channels[UI.channelType.value];   
 
         /* Parsing to Export Setting Config */
         {
-            ExpConfig.code.simType = UI.type.value;
+            ExpConfig.code.simType = UI.channelType.value;
         }
         
         /* Parsing decoder parameters */
@@ -223,27 +254,6 @@ export function parseToConfig (type) {
             ExpConfig.code.isSim = UI.typeRunning.value;
         }
     }
-
-    /* Parsing Simulation Information */
-    {
-        Config.sim.isInfoOnly = false;
-        Config.sim.goalVal = parseInt(UI.goal.value);
-        Config.sim.maxVal = parseInt(UI.max.value);
-        Config.sim.startVal = parseInt(UI.startEbNO.value);
-        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
-        Config.sim.stepVal = parseFloat(UI.stepEbNO.value);  
-        Config.sim.seedVal = parseInt(UI.seed.value);
-
-        /* Parsing to Export Setting Config */
-        {
-            ExpConfig.sim.goalVal = Config.sim.goalVal;
-            ExpConfig.sim.maxVal = Config.sim.maxVal;
-            ExpConfig.sim.startVal = Config.sim.startVal;
-            ExpConfig.sim.stopVal = Config.sim.stopVal;
-            ExpConfig.sim.stepVal = Config.sim.stepVal;
-            ExpConfig.sim.seedVal = Config.sim.seedVal;
-        }
-    }
     return 1;  
 }
 
@@ -269,53 +279,88 @@ export function isInfoAvailable (reqKey) {
 }
 
 export function getDataNew (res) {
-    const key = getUniqueKey(false);
-    let newName = ``;
-    if (UI.typeRunning.value === "sim") {
-        newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.type.value})`;
-    } else {
-        newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.typeRunning.value})`;
-    }
+    let newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] `;
+    if (UI.typeRunning.value === "sim") newName += `${UI.decode.value} (${UI.channelType.value})`;
+    else newName += `${UI.decode.value} (${UI.typeRunning.value})`;
+
+    let wordErrName = `Word-Error ${newName}`;
+    /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
+    if (Config.code.decType === Type.decoding.ML_dec && Boolean(Config.code.isSim) === false) 
+        wordErrName = `Bhattacharyya Bound of ${Config.code.type} ` +
+                      `[F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+
     let dataNew = {
-        bitErr: {
-            name: `Bit-Error ${newName}`,
-            value: res.bitErr,
-            color: getCodeColor(colorIndex++),
-            lineType: "solid"
-        },
-        wordTot: {
-            name: `Word-Total ${newName}`,
-            value: res.wordErr.map((word, idx) => word + res.wordFail[idx]),
-            color: getCodeColor(colorIndex++),
-            lineType: "dashdot"
-        },        
-        wordErr: {
-            name: `Word-Error ${newName}`,
-            value: res.wordErr,
-            color: getCodeColor(colorIndex++),
-            lineType: "dash"
-        },
-        wordFail: {
-            name: `Word-Failure ${newName}`,
-            value: res.wordFail,
-            color: getCodeColor(colorIndex++),
-            lineType: "dot"            
-        },
-        EbNO: {
-            start: Config.sim.startVal,
-            steps: Config.sim.stepVal
-        },
         codeLen: res.codeLen,
         codeDim: res.codeDim,
+        lenPerr: res.lenPerr,
+        EbNO_sup: res.EbNO_sup,
         decType: UI.decode.value,
-        infoKey: getUniqueKey(true)
-    };
-    /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
-    if (Config.code.decType === Type.decoding.ML_dec && Boolean(Config.code.isSim) === false) {     
-        dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+        infoKey: getUniqueKey(true),   
+        perrArr: [],
+        trace: []
+    };  
+
+    /* Assign same color for each error traces for every px data */
+    let colors = {};
+    for (const errKey of Type.errors) {     
+        colors[errKey] = colorIndex++;
+    } 
+    let perrs = [];
+    for (let i = 0; i < res.lenPerr; i++) {
+        let perr = {
+            px: res.perr[i].px,
+            bitErr: {
+                name: `Bit-Error ${newName}`,
+                value: res.perr[i].bitErr,
+                color: getCodeColor(colors["bitErr"]),
+                lineType: "solid",
+                trace: {},
+            },
+            wordTot: {
+                name: `Word-Total ${newName}`,
+                value: res.perr[i].wordErr.map((word, idx) => word + res.perr[i].wordFail[idx]),
+                color: getCodeColor(colors["wordTot"]),
+                lineType: "dashdot",
+                trace: {},
+            },        
+            wordErr: {
+                name: wordErrName,
+                value: res.perr[i].wordErr,
+                color: getCodeColor(colors["wordErr"]),
+                lineType: "dash",
+                trace: {},
+            },
+            wordFail: {
+                name: `Word-Failure ${newName}`,
+                value: res.perr[i].wordFail,
+                color: getCodeColor(colors["wordFail"]),
+                lineType: "dot",
+                trace: {},          
+            }
+        };
+        /* Add Bit-Error and Word-Error traces for each px value */
+        for (const errKey of Type.errors) {
+            if (perr[errKey].value == null) continue;
+            const {x, y} = getPlotData(res.EbNO_sup, perr[errKey].value);
+            perr[errKey].trace = addPlotData(x, y, 
+                                             perr[errKey].name, 
+                                             perr[errKey].color, 
+                                             perr[errKey].lineType); 
+        }        
+        dataNew.perrArr.push(perr);
     }
+
+    /* Initialize Erasure rate in "Plotting area" */
+    UI.erasureOut.value = 0.0;      // px value
+    UI.erasureSlider.value = 0;     // px index
+    UI.erasureSlider.max = Math.max(res.lenPerr - 1, 1);
+
     /* Store in dataCache */ 
+    const key = getUniqueKey(false);
     dataCache[key] = structuredClone(dataNew);
+
+    /* Set currTraceKey */
+    currTraceKey.value = key;
 
     return dataNew;    
 }
@@ -380,13 +425,17 @@ function getUniqueKey(isInfoOnly) {
                          `Size: ${Config.code.KVA_list_dec.size})`;
         }
         else key_posfix = `(${UI.decode.value})`;
-        key_posfix += ` (${UI.type.value}) ${isSys}` +
-                     `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
-                     `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
+        key_posfix += ` (${UI.channelType.value}) ${isSys}` +
+                      `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
+                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-` +
+                      `Step:${Config.sim.stepVal}) )`;
     }
     else {
         key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;
     }
+    if (UI.erasureBox.checked) key_posfix += ` (px: 0.0->${Config.sim.stopPxVal}-` +
+                                             `Step:${Config.sim.stepPxVal})`;
+
     return `${key_prefix} ${key_infix} ${key_posfix}`;
 }
 
@@ -572,6 +621,20 @@ export function parseJSONSettingFile (text) {
         UI.polyVec.value = cfg.poly.vec;
     }
 
+    /* Parsing Simulation Information */
+    {
+        UI.goal.value = cfg.sim.goalVal;
+        UI.max.value = cfg.sim.maxVal;
+        UI.startEbNO.value = cfg.sim.startVal;
+        UI.stopEbNO.value = cfg.sim.stopVal;
+        UI.stepEbNO.value = cfg.sim.stepVal;
+        UI.seed.value = cfg.sim.seedVal;
+        UI.erasureBox.checked = cfg.sim.stopPxVal != 0;
+        UI.erasureBox.dispatchEvent(new Event("change"));  /* Event triggered required */      
+        UI.erasureStop.value = cfg.sim.stopPxVal;
+        UI.erasureStep.value = cfg.sim.stepPxVal;
+    }
+
     /* Parsing Code Information */
     {
         UI.systematicBox.checked = cfg.code.isSys;
@@ -606,8 +669,8 @@ export function parseJSONSettingFile (text) {
 
     /* Parsing Decoders Information */
     {
-        UI.type.value = cfg.code.simType;
-        UI.type.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.channelType.value = cfg.code.simType;
+        UI.channelType.dispatchEvent(new Event("change"));  /* Event triggered required */
         UI.decode.value = cfg.code.decType;
         UI.decode.dispatchEvent(new Event("change"));  /* Event triggered required */
         UI.typeRunning.value = cfg.code.isSim;
@@ -631,22 +694,10 @@ export function parseJSONSettingFile (text) {
                 break;
         }
     }
-
-    /* Parsing Simulation Information */
-    {
-        UI.goal.value = cfg.sim.goalVal;
-        UI.max.value = cfg.sim.maxVal;
-        UI.startEbNO.value = cfg.sim.startVal;
-        UI.stopEbNO.value = cfg.sim.stopVal;
-        UI.stepEbNO.value = cfg.sim.stepVal;
-        UI.seed.value = cfg.sim.seedVal;
-    }
 }
 
 export function updateCacheData () {
     const dataCacheSelect = UI.cacheData;
-    // Select Keys before the Dropdown rebuilds 
-    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     // rebuild dropdown from cache
     dataCacheSelect.innerHTML = "";
 
@@ -657,8 +708,6 @@ export function updateCacheData () {
         opt.textContent = key;
         dataCacheSelect.appendChild(opt);
     });
-
-    return dataCacheKeys;
 }
 
 export function exportCacheDataToCSV() {

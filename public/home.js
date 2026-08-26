@@ -1,6 +1,6 @@
-import { UI, Type, Config, ExpConfig, dataCache } from './home-config.js'
+import { UI, Type, Config, ExpConfig, dataCache, currTraceKey } from './home-config.js'
 import { login, register } from './home-auth.js'
-import { plotSelectedData } from './home-plot.js'
+import { plotSingleData, plotMultipleData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
@@ -40,7 +40,10 @@ mySimRequest.onmessage = (e) => {
                 break;
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
-                plotSelectedData(dataNew, updateCacheData());
+                /* Enable (if not) Erasure selection (slider) */
+                UI.erasureSlider.disabled = !(UI.erasureBox.checked);                   
+                plotSingleData(dataNew, 0);
+                updateCacheData();   
                 stopTimer();
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
@@ -196,7 +199,38 @@ window.addEventListener("load", () => {
         }
         const text = await file.text();        
         const dataNew = parseTexFile(text, key); 
-        plotSelectedData(dataNew, updateCacheData());
+        /* Enable (if not) Erasure selection (slider) */
+        UI.erasureSlider.disabled = !(UI.erasureBox.checked);    
+        plotSingleData(dataNew, 0);
+        updateCacheData();   
+    });
+    UI.plotButton.addEventListener("click", async () => {
+        const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
+        if(keys.length === 0) return;
+        else {
+            /* Single data simulation support erasure */
+            if(keys.length === 1) {
+                /* Enable (if not) Erasure selection (slider) */
+                UI.erasureSlider.disabled = !(UI.erasureBox.checked); 
+                /* Update currTraceKey to use Erasure slider */
+                currTraceKey.value = keys[0];                
+                plotSingleData(dataCache[keys[0]], 0);
+            } 
+            else {  /* Multiple data NOT support erasure */
+                /* Enable (if not) Erasure selection (slider) */
+                UI.erasureSlider.disabled = true;
+                plotMultipleData(keys);
+            }
+        } 
+    }); 
+    UI.deleteButton.addEventListener("click", () => {
+        const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
+        if(keys.length === 0) return;
+        keys.forEach(key => {
+            /* Remove from dataCache and Web table */
+            delete dataCache[key];                     
+            UI.cacheData.querySelector(`option[value="${key}"]`).remove();
+        });
     });
     UI.expCfgButton.addEventListener("click", async () => { 
         UI.msgOut.textContent = "";
@@ -246,8 +280,11 @@ window.addEventListener("load", () => {
                 UI.matHash.value = "xxxxxxxxx";
                 UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
             } 
-            /* Plot the selected cached Data */               
-            plotSelectedData(dataCache, updateCacheData());
+            /* Enable (if not) Erasure selection (slider) */
+            UI.erasureSlider.disabled = !(UI.erasureBox.checked);              
+            /* Plot the selected cached Data */      
+            plotSingleData(dataCache, 0);
+            updateCacheData();   
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";
             return;

@@ -42,8 +42,11 @@ export const UI = {
     stopEbNO        : document.getElementById("stop-select"),
     stepEbNO        : document.getElementById("step-select"),
     max             : document.getElementById("max-select"),
-    seed            : document.getElementById("seed-select"),    
+    seed            : document.getElementById("seed-select"),
     
+    erasureBox      : document.getElementById("erasureBox"),
+    erasureStop     : document.getElementById("px-stop-select"),  
+    erasureStep     : document.getElementById("px-step-select"), 
     /* --------------------- Code Information --------------------- */
     code            : document.getElementById("code-select"),
     /* Keys of 'codeSections' are values from "code-select" */
@@ -75,7 +78,7 @@ export const UI = {
         CC          : document.getElementById("code-size"),
     },
     order           : document.getElementById("code-order"),
-    type            : document.getElementById("type-select"),
+    channelType     : document.getElementById("channel-select"),
     alpha           : document.getElementById("code-alpha"),
     beta            : document.getElementById("code-beta"),
     locator         : document.getElementById("code-locator"),
@@ -114,6 +117,8 @@ export const UI = {
     constructButton : document.getElementById("construct-btn"),
 
     /* ------------------- WebData Simulation -------------------- */ 
+    plotButton      : document.getElementById("plot-btn"),
+    deleteButton    : document.getElementById("delete-btn"),
     cacheData       : document.getElementById('data-select'),
     texFile         : document.getElementById('tex-file'),
     fileName        : document.getElementById("file-name"),
@@ -170,10 +175,12 @@ export const UI = {
         uncoded     : document.getElementById("uncodedBox"),  
         Shannon     : document.getElementById("ShannonBox")
     },
+    erasureOut      : document.getElementById("erasure-out"),
+    erasureSlider   : document.getElementById("erasure-slider"),
 }
 
 export const Type = {
-    types: {
+    channels: {
         ""    : -1,     // Dummy value
         "hard": 0,
         "soft": 1
@@ -212,7 +219,9 @@ export const Config = {
         stopVal: 8,
         stepVal: 1.0,
         seedVal: 1234,
-        isInfoOnly: false,
+        stopPxVal: 0.5,
+        stepPxVal: 0.1,
+        isInfoOnly: false
     },
     code: {
         type: "Rep",
@@ -229,7 +238,7 @@ export const Config = {
             hash: "Gxxxxxxxx",
             value: "[1 0 1 1; 0 1 1 0]"
         },
-        simType: Type.types["hard"],
+        simType: Type.channels["hard"],
         decType: Type.decoding["ML_dec"],
         isSys: false,
         isSim: Type.running["sim"],
@@ -263,7 +272,9 @@ export const ExpConfig = {
 export const dataCache = {};
 export const infoCache = {};
 
-
+export const currTraceKey = {
+    value: ``
+};
 export const currTrace = Object.fromEntries(
     Object.keys(Type.decoding).map(dec => [dec, decoderTrace()])
 );

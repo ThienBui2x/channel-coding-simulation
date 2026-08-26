@@ -14,6 +14,8 @@ onmessage = async (e) => {
             stopEbNO : Number(msg.Config.sim.stopVal),
             stepEbNO : Number(msg.Config.sim.stepVal),
             seed : Number(msg.Config.sim.seedVal),
+            stopPx : Number(msg.Config.sim.stopPxVal),
+            stepPx : Number(msg.Config.sim.stepPxVal),
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
         const lc_osd = {
@@ -95,10 +97,21 @@ onmessage = async (e) => {
                 const wasmData = {
                     codeLen: wasmRaw.codeLen,
                     codeDim: wasmRaw.codeDim,
-                    bitErr: Array.from(wasmRaw.bitErr),
-                    wordErr: Array.from(wasmRaw.wordErr),
-                    wordFail: Array.from(wasmRaw.wordFail),
+                    lenPerr: wasmRaw.lenPerr,
+
+                    perr: Array.from(wasmRaw.perr).map(p => ({
+                        px: p.px,
+                        bitErr: Array.from(p.bitErr),
+                        wordErr: Array.from(p.wordErr),
+                        wordFail: Array.from(p.wordFail)
+                    })),
+
+                    EbNO_sup: Array.from(wasmRaw.EbNO_sup)
                 };
+                console.log(
+                    "wasmData =",
+                    JSON.stringify(wasmData, null, 2)
+                );
                 
                 postMessage ({
                     type: "RUN_EVENT",
