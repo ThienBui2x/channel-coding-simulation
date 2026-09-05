@@ -3,10 +3,9 @@ EMCC = emcc
 CXX = clang++-18
 
 # Inputs (can be overridden from CLI)
-ROOT ?= /home/thienbui/Desktop/wa_ws/web-assembly-test
-SRC_JS ?= $(ROOT)/app_bind.cpp
-SRC_BIN ?= $(ROOT)/codes/build.cpp
-OUT_DIR ?= $(ROOT)/output
+SRC_JS ?= $(CECCO_WEB_ROOT)/app_bind.cpp
+SRC_BIN ?= $(CECCO_WEB_ROOT)/codes/build.cpp
+OUT_DIR ?= $(CECCO_WEB_ROOT)/output
 
 # Output
 OUT_JS = $(OUT_DIR)/module.js
@@ -21,9 +20,9 @@ CXXFLAGS = \
 
 # Include Headers
 INCLUDES = \
-  -I/home/thienbui/Desktop/wa_ws/cecco \
-  -I$(ROOT) \
-  -I$(ROOT)/codes \
+  -I$(CECCO_LIB)/cecco \
+  -I$(CECCO_WEB_ROOT) \
+  -I$(CECCO_WEB_ROOT)/codes \
 
 # Defined Macros for preprocessing - controlled by server!
 # For local test only
