@@ -9,16 +9,20 @@ EMSCRIPTEN_BINDINGS(my_polynomials) {
 #endif
 
 EMSCRIPTEN_BINDINGS(my_codes) {
-    /* Standard vector datatype need to be explicitly registered */
+    /* Standard (nested) vector need to be explicitly registered */
     emscripten::register_vector<double>("VectorDouble");
+    emscripten::register_vector<Perr<double>>("VectorPerrDouble");
     /* Self-defined structures need to be explicitly registered */
     emscripten::value_object<SimConfig>("SimConfig")
         .field("errorBitsGoal", &SimConfig::errorBitsGoal)
         .field("maxTotalBits",  &SimConfig::maxTotalBits)
+        .field("seed",          &SimConfig::seed)
+        .field("isInfoOnly",    &SimConfig::isInfoOnly)
         .field("startEbNO",     &SimConfig::startEbNO)
         .field("stopEbNO",      &SimConfig::stopEbNO)
-        .field("stepEbNO",      &SimConfig::stepEbNO)
-        .field("isInfoOnly",    &SimConfig::isInfoOnly);
+        .field("stepEbNO",      &SimConfig::stepEbNO) 
+        .field("stopPx",        &SimConfig::stopPx)   
+        .field("stepPx",        &SimConfig::stepPx);  
     emscripten::value_object<CodeConfig>("CodeConfig")
         .field("type",          &CodeConfig::type)
         .field("param",         &CodeConfig::param)
@@ -29,6 +33,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("beta",          &CodeConfig::beta)
         .field("locator",       &CodeConfig::locator)
         .field("multiplier",    &CodeConfig::multiplier)
+        .field("octal",         &CodeConfig::octal)  
         .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
         .field("isSys",         &CodeConfig::isSystematic)
@@ -44,13 +49,18 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("size",          &GSA_LDec::size);
     emscripten::value_object<KVA_LDec>("KVA_LDec")
         .field("strength",      &KVA_LDec::strength)
-        .field("size",          &KVA_LDec::size);                
+        .field("size",          &KVA_LDec::size);   
+    emscripten::value_object<SimRes<double>>("SimResDouble")
+        .field("infoMsg",       &SimRes<double>::infoMsg)
+        .field("codeLen",       &SimRes<double>::n)
+        .field("codeDim",       &SimRes<double>::k)   
+        .field("lenPerr",       &SimRes<double>::lenPerr)  
+        .field("perr",          &SimRes<double>::perr)  
+        .field("EbNO_sup",      &SimRes<double>::EbNO_sup); 
     emscripten::value_object<Perr<double>>("PerrDouble")
-        .field("codeLen",       &Perr<double>::n)
-        .field("codeDim",       &Perr<double>::k)
+        .field("px",            &Perr<double>::px)
         .field("bitErr",        &Perr<double>::bitErr)
         .field("wordErr",       &Perr<double>::wordErr)
-        .field("wordFail",      &Perr<double>::wordFail)
-        .field("infoMsg",       &Perr<double>::infoMsg);
+        .field("wordFail",      &Perr<double>::wordFail);
     emscripten::function("getBERData",  &getBERData);
 }

@@ -29,11 +29,9 @@ INCLUDES = \
 # For local test only
 #   -DOCTAL_LIST={5,7}
 DEFINES = \
-  -DEXTEND_FIELD=1					\
+  -DEXTEND_FIELD=0					\
   -DFIELD_ID=2						\
   -DPOLY_VEC="std::array{1,1,1}"	\
-  -DK_CC=2							\
-  -DOCTAL_LIST="Matrix<Polynomial<F>>({{Polynomial<F>(1),Polynomial<F>(0),Polynomial<F>({1,2})},{Polynomial<F>(0),Polynomial<F>(1),Polynomial<F>({2,1})}})"
 
 # Flags
 EM_FLAGS = \

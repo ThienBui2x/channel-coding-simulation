@@ -1,10 +1,15 @@
-import { UI, Type, Config, dataCache, infoCache } from './home-config.js'
-import { getPlotData, getCodeColor } from './home-plot.js'
+import { UI, Type, Config, ExpConfig, dataCache, infoCache, currTraceKey } from './home-config.js'
+import { getPlotData, addPlotData, getCodeColor } from './home-plot.js'
 import { isPrime, toUnderscore, formatOctalList } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
 export function parseToConfig (type) {
+    /* Reset Export Simulation Settings */
+    ExpConfig.sim = {};
+    ExpConfig.code = {};
+    ExpConfig.poly = {};
+
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
     const polyVec = toUnderscore(UI.polyVec.value);
@@ -36,9 +41,53 @@ export function parseToConfig (type) {
             Config.code.fieldVal = fieldVal;
             Config.poly.deg = 1;
             Config.poly.vec = "0";          
-        }  
+        }
+
+        /* Break condition for LUT_TABLE_EXP_EVENT */
+        if (type === "LUT_TABLE_EXP_EVENT") {
+            /* No further setup needed for fieldVal, polyDeg or polyVec */
+            return 1;
+        }
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.code.fieldVal = fieldVal;     /* Base-field */
+            ExpConfig.poly.deg = Config.poly.deg;
+            ExpConfig.poly.vec = Config.poly.vec;
+        }
     }
- 
+
+    /* Parsing Simulation Information */
+    {
+        Config.sim.isInfoOnly = false;
+        Config.sim.goalVal = parseInt(UI.goal.value);
+        Config.sim.maxVal = parseInt(UI.max.value);
+        Config.sim.startVal = parseInt(UI.startEbNO.value);
+        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
+        Config.sim.stepVal = parseFloat(UI.stepEbNO.value);  
+        Config.sim.seedVal = parseInt(UI.seed.value);
+        if (UI.erasureBox.checked) {
+            Config.sim.stopPxVal = parseFloat(UI.erasureStop.value);
+            Config.sim.stepPxVal = parseFloat(UI.erasureStep.value);
+        }
+        else {
+            Config.sim.stopPxVal= 0;
+            Config.sim.stepPxVal = 0.05;
+        }
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.sim.goalVal = Config.sim.goalVal;
+            ExpConfig.sim.maxVal = Config.sim.maxVal;
+            ExpConfig.sim.startVal = Config.sim.startVal;
+            ExpConfig.sim.stopVal = Config.sim.stopVal;
+            ExpConfig.sim.stepVal = Config.sim.stepVal;
+            ExpConfig.sim.seedVal = Config.sim.seedVal;
+            ExpConfig.sim.stopPxVal = Config.sim.stopPxVal;
+            ExpConfig.sim.stepPxVal = Config.sim.stepPxVal;
+        }
+    } 
+
     /* Parsing Code Information */
     {
         /* Assertion for valid code type */
@@ -48,8 +97,13 @@ export function parseToConfig (type) {
         } 
         Config.code.type = UI.code.value;
         Config.code.isSys = UI.systematicBox.checked; 
-        /* Preset octalList to "{0}" to redirect the correct output directory */
-        Config.code.octalList = "{0}";
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.code.type = Config.code.type;
+            ExpConfig.code.isSys = Config.code.isSys;
+        }
+
         /* Parsing code parameters for different code types */
         if (UI.code.value === "Lin") {
             if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
@@ -61,30 +115,69 @@ export function parseToConfig (type) {
                 }
             }
             Config.code.matrix.value = getMatrix(UI.matrix.value);
-            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);     
+            Config.code.matrix.hash = getHashMatrix(Config.code.matrix);  
+            
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.matrix = {};
+                ExpConfig.code.matrix.type = Config.code.matrix.type;
+                ExpConfig.code.matrix.value = Config.code.matrix.value;
+                ExpConfig.code.matrix.hash = Config.code.matrix.hash;
+            }
         } 
         else if (UI.code.value === "Gol") 
             Config.code.paramVal = 0;
         else if (UI.code.value === "RM") {
             Config.code.orderVal = parseInt(UI.order.value);  
             Config.code.paramVal = parseInt(UI.param["RM"].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.orderVal = Config.code.orderVal;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         }
         else if (UI.code.value === "RS") {
             Config.code.alpha = parseInt(UI.alpha.value);
             Config.code.beta = parseInt(UI.beta.value);
             Config.code.paramVal = parseInt(UI.param["RS"].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.alpha = Config.code.alpha;
+                ExpConfig.code.beta = Config.code.beta;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         }
         else if (UI.code.value === "GRS") {
             Config.code.locator = getVector(UI.locator.value);
             Config.code.multiplier = getVector(UI.multiplier.value);
             Config.code.paramVal = parseInt(UI.param["GRS"].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.locator = Config.code.locator;
+                ExpConfig.code.multiplier = Config.code.multiplier;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         }
         else if (UI.code.value === "CC") {
             Config.code.octalList = formatOctalList(UI.octals.value);
             Config.code.paramVal = parseInt(UI.param["CC"].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.octalList = Config.code.octalList;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         } 
         else {
             Config.code.paramVal = parseInt(UI.param[UI.code.value].value);  
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
         }       
     }
 
@@ -97,17 +190,22 @@ export function parseToConfig (type) {
     /* Parsing Decoder Information */
     {
         /* Assertions for decoder types */
-        if (UI.type.value === "soft") {
+        if (UI.channelType.value === "soft") {
             if (parseInt(UI.field.value) !== 2) {
                 UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
                 return 0;
             }
         } 
-        else if (UI.type.value === "") {
+        else if (UI.channelType.value === "") {
             UI.runOut.textContent = "Please Select Simulation Type!";
             return 0;            
         }   
-        Config.code.simType = Type.types[UI.type.value];   
+        Config.code.simType = Type.channels[UI.channelType.value];   
+
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.code.simType = UI.channelType.value;
+        }
         
         /* Parsing decoder parameters */
         if (UI.decode.value === "") {
@@ -117,28 +215,44 @@ export function parseToConfig (type) {
         else if (UI.decode.value === "LC_OS_dec") {
             Config.code.lc_os_dec.delta = parseInt(UI.lc_osd.delta.value);
             Config.code.lc_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.lc_os_dec = {};
+                ExpConfig.code.lc_os_dec.delta = Config.code.lc_os_dec.delta;
+                ExpConfig.code.lc_os_dec.ellMax = Config.code.lc_os_dec.ellMax;
+            }
         }
         else if (UI.decode.value === "GSA_list_dec") {
             Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
             Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.GSA_list_dec = {};
+                ExpConfig.code.GSA_list_dec.mul = Config.code.GSA_list_dec.mul;
+                ExpConfig.code.GSA_list_dec.size = Config.code.GSA_list_dec.size;
+            }
         }
         else if (UI.decode.value === "KVA_list_dec") {
             Config.code.KVA_list_dec.strength = parseInt(UI.KVA.strength.value);
             Config.code.KVA_list_dec.size = parseInt(UI.KVA.size.value);
-        }
 
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.KVA_list_dec = {};
+                ExpConfig.code.KVA_list_dec.strength = Config.code.KVA_list_dec.strength;
+                ExpConfig.code.KVA_list_dec.size = Config.code.KVA_list_dec.size;
+            }
+        }
         Config.code.decType = Type.decoding[UI.decode.value];
         Config.code.isSim = Type.running[UI.typeRunning.value]; 
-    }
 
-    /* Parsing Simulation Information */
-    {
-        Config.sim.isInfoOnly = false;
-        Config.sim.goalVal = parseInt(UI.goal.value);
-        Config.sim.maxVal = parseInt(UI.max.value);
-        Config.sim.startVal = parseInt(UI.startEbNO.value);
-        Config.sim.stopVal = parseInt(UI.stopEbNO.value);
-        Config.sim.stepVal = parseFloat(UI.stepEbNO.value);  
+        /* Parsing to Export Setting Config */
+        {
+            ExpConfig.code.decType = UI.decode.value;
+            ExpConfig.code.isSim = UI.typeRunning.value;
+        }
     }
     return 1;  
 }
@@ -165,53 +279,88 @@ export function isInfoAvailable (reqKey) {
 }
 
 export function getDataNew (res) {
-    const key = getUniqueKey(false);
-    let newName = ``;
-    if (UI.typeRunning.value === "sim") {
-        newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.type.value})`;
-    } else {
-        newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] ${UI.decode.value} (${UI.typeRunning.value})`;
-    }
+    let newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] `;
+    if (UI.typeRunning.value === "sim") newName += `${UI.decode.value} (${UI.channelType.value})`;
+    else newName += `${UI.decode.value} (${UI.typeRunning.value})`;
+
+    let wordErrName = `Word-Error ${newName}`;
+    /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
+    if (Config.code.decType === Type.decoding.ML_dec && Boolean(Config.code.isSim) === false) 
+        wordErrName = `Bhattacharyya Bound of ${Config.code.type} ` +
+                      `[F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+
     let dataNew = {
-        bitErr: {
-            name: `Bit-Error ${newName}`,
-            value: res.bitErr,
-            color: getCodeColor(colorIndex++),
-            lineType: "solid"
-        },
-        wordTot: {
-            name: `Word-Total ${newName}`,
-            value: res.wordErr.map((word, idx) => word + res.wordFail[idx]),
-            color: getCodeColor(colorIndex++),
-            lineType: "dashdot"
-        },        
-        wordErr: {
-            name: `Word-Error ${newName}`,
-            value: res.wordErr,
-            color: getCodeColor(colorIndex++),
-            lineType: "dash"
-        },
-        wordFail: {
-            name: `Word-Failure ${newName}`,
-            value: res.wordFail,
-            color: getCodeColor(colorIndex++),
-            lineType: "dot"            
-        },
-        EbNO: {
-            start: Config.sim.startVal,
-            steps: Config.sim.stepVal
-        },
         codeLen: res.codeLen,
         codeDim: res.codeDim,
+        lenPerr: res.lenPerr,
+        EbNO_sup: res.EbNO_sup,
         decType: UI.decode.value,
-        infoKey: getUniqueKey(true)
-    };
-    /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
-    if (Config.code.decType === Type.decoding.ML_dec && Boolean(Config.code.isSim) === false) {     
-        dataNew.wordErr.name = `Bhattacharyya Bound of ${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+        infoKey: getUniqueKey(true),   
+        perrArr: [],
+        trace: []
+    };  
+
+    /* Assign same color for each error traces for every px data */
+    let colors = {};
+    for (const errKey of Type.errors) {     
+        colors[errKey] = colorIndex++;
+    } 
+    let perrs = [];
+    for (let i = 0; i < res.lenPerr; i++) {
+        let perr = {
+            px: res.perr[i].px,
+            bitErr: {
+                name: `Bit-Error ${newName}`,
+                value: res.perr[i].bitErr,
+                color: getCodeColor(colors["bitErr"]),
+                lineType: "solid",
+                trace: {},
+            },
+            wordTot: {
+                name: `Word-Total ${newName}`,
+                value: res.perr[i].wordErr.map((word, idx) => word + res.perr[i].wordFail[idx]),
+                color: getCodeColor(colors["wordTot"]),
+                lineType: "dashdot",
+                trace: {},
+            },        
+            wordErr: {
+                name: wordErrName,
+                value: res.perr[i].wordErr,
+                color: getCodeColor(colors["wordErr"]),
+                lineType: "dash",
+                trace: {},
+            },
+            wordFail: {
+                name: `Word-Failure ${newName}`,
+                value: res.perr[i].wordFail,
+                color: getCodeColor(colors["wordFail"]),
+                lineType: "dot",
+                trace: {},          
+            }
+        };
+        /* Add Bit-Error and Word-Error traces for each px value */
+        for (const errKey of Type.errors) {
+            if (perr[errKey].value == null) continue;
+            const {x, y} = getPlotData(res.EbNO_sup, perr[errKey].value);
+            perr[errKey].trace = addPlotData(x, y, 
+                                             perr[errKey].name, 
+                                             perr[errKey].color, 
+                                             perr[errKey].lineType); 
+        }        
+        dataNew.perrArr.push(perr);
     }
+
+    /* Initialize Erasure rate in "Plotting area" */
+    UI.erasureOut.value = 0.0;      // px value
+    UI.erasureSlider.value = 0;     // px index
+    UI.erasureSlider.max = Math.max(res.lenPerr - 1, 1);
+
     /* Store in dataCache */ 
+    const key = getUniqueKey(false);
     dataCache[key] = structuredClone(dataNew);
+
+    /* Set currTraceKey */
+    currTraceKey.value = key;
 
     return dataNew;    
 }
@@ -276,13 +425,17 @@ function getUniqueKey(isInfoOnly) {
                          `Size: ${Config.code.KVA_list_dec.size})`;
         }
         else key_posfix = `(${UI.decode.value})`;
-        key_posfix += ` (${UI.type.value}) ${isSys}` +
-                     `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
-                     `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-Step:${Config.sim.stepVal}) )`;
+        key_posfix += ` (${UI.channelType.value}) ${isSys}` +
+                      `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
+                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-` +
+                      `Step:${Config.sim.stepVal}) )`;
     }
     else {
         key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;
     }
+    if (UI.erasureBox.checked) key_posfix += ` (px: 0.0->${Config.sim.stopPxVal}-` +
+                                             `Step:${Config.sim.stepPxVal})`;
+
     return `${key_prefix} ${key_infix} ${key_posfix}`;
 }
 
@@ -457,10 +610,94 @@ export function parseTexFile(text, key) {
     return dataNew;
 }
 
+export function parseJSONSettingFile (text) {
+    const cfg = JSON.parse(text);
+    /* Parsing Field Information */
+    {
+        UI.field.value = cfg.code.fieldVal;
+        UI.extFieldBox.checked = cfg.poly.vec != "0";
+        UI.extFieldBox.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.polyDeg.value = cfg.poly.deg;
+        UI.polyVec.value = cfg.poly.vec;
+    }
+
+    /* Parsing Simulation Information */
+    {
+        UI.goal.value = cfg.sim.goalVal;
+        UI.max.value = cfg.sim.maxVal;
+        UI.startEbNO.value = cfg.sim.startVal;
+        UI.stopEbNO.value = cfg.sim.stopVal;
+        UI.stepEbNO.value = cfg.sim.stepVal;
+        UI.seed.value = cfg.sim.seedVal;
+        UI.erasureBox.checked = cfg.sim.stopPxVal != 0;
+        UI.erasureBox.dispatchEvent(new Event("change"));  /* Event triggered required */      
+        UI.erasureStop.value = cfg.sim.stopPxVal;
+        UI.erasureStep.value = cfg.sim.stepPxVal;
+    }
+
+    /* Parsing Code Information */
+    {
+        UI.systematicBox.checked = cfg.code.isSys;
+        UI.code.value = cfg.code.type;
+        UI.code.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.param[cfg.code.type].value = cfg.code.paramVal;
+        switch (cfg.code.type) {
+            case "Lin":
+                UI.GMatBox.checked = (cfg.code.matrix.type === "G");
+                UI.HMatBox.checked = (cfg.code.matrix.type === "H");
+                UI.matrix.value = cfg.code.matrix.value;
+                UI.matHash.value = cfg.code.matrix.hash;
+                break;
+            case "RM":
+                UI.order.value = cfg.code.orderVal;
+                break;
+            case "RS":
+                UI.alpha.value = cfg.code.alpha;
+                UI.beta.value = cfg.code.beta;
+                break;
+            case "GRS":
+                UI.locator.value = cfg.code.locator;
+                UI.multiplier.value = cfg.code.multiplier;
+                break;
+            case "CC":
+                UI.octals.value = cfg.code.octalList;
+                break;  
+            default:
+                break;  
+        }
+    }
+
+    /* Parsing Decoders Information */
+    {
+        UI.channelType.value = cfg.code.simType;
+        UI.channelType.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.decode.value = cfg.code.decType;
+        UI.decode.dispatchEvent(new Event("change"));  /* Event triggered required */
+        UI.typeRunning.value = cfg.code.isSim;
+        UI.typeRunning.dispatchEvent(new Event("change"));  /* Event triggered required */
+
+        /* Parsing unique decoder parameters */
+        switch (cfg.code.decType) {
+            case "LC_OS_dec":
+                UI.lc_osd.delta.value = cfg.code.lc_os_dec.delta;
+                UI.lc_osd.ellMax.value = cfg.code.lc_os_dec.ellMax;
+                break;
+            case "GSA_list_dec":
+                UI.GSA.mul.value = cfg.code.GSA_list_dec.mul;
+                UI.GSA.size.value = cfg.code.GSA_list_dec.size;
+                break;
+            case "KVA_list_dec":
+                UI.KVA.strength.value = cfg.code.KVA_list_dec.strength;
+                UI.KVA.size.value = cfg.code.KVA_list_dec.size;
+                break;
+            default:
+                break;
+        }
+    }
+}
+
 export function updateCacheData () {
     const dataCacheSelect = UI.cacheData;
-    // Select Keys before the Dropdown rebuilds 
-    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
     // rebuild dropdown from cache
     dataCacheSelect.innerHTML = "";
 
@@ -471,8 +708,6 @@ export function updateCacheData () {
         opt.textContent = key;
         dataCacheSelect.appendChild(opt);
     });
-
-    return dataCacheKeys;
 }
 
 export function exportCacheDataToCSV() {

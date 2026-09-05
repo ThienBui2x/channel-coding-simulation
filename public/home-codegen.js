@@ -107,7 +107,7 @@ function buildCppCode() {
 }
 
 function buildCppDecoder() {
-    if (UI.type.value === "hard") {
+    if (UI.channelType.value === "hard") {
         switch (UI.decode.value) {
             case "ML_dec":
                 return `method_t::ML`;
@@ -123,7 +123,7 @@ function buildCppDecoder() {
                 return `undefined`;
         }
     }
-    else if (UI.type.value === "soft") {
+    else if (UI.channelType.value === "soft") {
         switch (UI.decode.value) {
             case "ML_dec":
                 return `method_t::ML_soft`;
@@ -143,7 +143,7 @@ function buildCppDecoder() {
 
 function buildCppChannel() {
     let channel = ``;
-    if (UI.type.value === "hard") {
+    if (UI.channelType.value === "hard") {
         channel += 
 `    AWGN awgn(EbNOdB, 0.0, 2.0);
     auto pe = awgn.get_pe(); 
@@ -151,7 +151,7 @@ function buildCppChannel() {
 
     u >> enc >> channel >> dec >> encinv >> u_hat;`   
     }
-    else if (UI.type.value === "soft") {
+    else if (UI.channelType.value === "soft") {
         
         if (Config.isExtended) {
             channel += 

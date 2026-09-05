@@ -13,6 +13,9 @@ onmessage = async (e) => {
             startEbNO : Number(msg.Config.sim.startVal),
             stopEbNO : Number(msg.Config.sim.stopVal),
             stepEbNO : Number(msg.Config.sim.stepVal),
+            seed : Number(msg.Config.sim.seedVal),
+            stopPx : Number(msg.Config.sim.stopPxVal),
+            stepPx : Number(msg.Config.sim.stepPxVal),
             isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
         };
         const lc_osd = {
@@ -35,6 +38,7 @@ onmessage = async (e) => {
             beta: Number(msg.Config.code.beta),
             locator: String(msg.Config.code.locator),
             multiplier: String(msg.Config.code.multiplier),
+            octal: String(msg.Config.code.octalList),
             matType: String(msg.Config.code.matrix.type),
             matHash: String(msg.Config.code.matrix.hash),
             matrix: String(msg.Config.code.matrix.value),                    
@@ -93,10 +97,21 @@ onmessage = async (e) => {
                 const wasmData = {
                     codeLen: wasmRaw.codeLen,
                     codeDim: wasmRaw.codeDim,
-                    bitErr: Array.from(wasmRaw.bitErr),
-                    wordErr: Array.from(wasmRaw.wordErr),
-                    wordFail: Array.from(wasmRaw.wordFail),
+                    lenPerr: wasmRaw.lenPerr,
+
+                    perr: Array.from(wasmRaw.perr).map(p => ({
+                        px: p.px,
+                        bitErr: Array.from(p.bitErr),
+                        wordErr: Array.from(p.wordErr),
+                        wordFail: Array.from(p.wordFail)
+                    })),
+
+                    EbNO_sup: Array.from(wasmRaw.EbNO_sup)
                 };
+                console.log(
+                    "wasmData =",
+                    JSON.stringify(wasmData, null, 2)
+                );
                 
                 postMessage ({
                     type: "RUN_EVENT",
@@ -134,8 +149,7 @@ async function loadWasm(Config) {
     const req = {
         fieldVal    : baseFieldVal,
         polyVec     : Config.poly.vec,
-        extFieldVal : Config.code.fieldVal,
-        octalList   : Config.code.octalList,
+        extFieldVal : Config.code.fieldVal
     }   
     /* 1st Fetch to create Job from server */
     const reqJob = await fetch(
@@ -176,8 +190,7 @@ async function loadWasm(Config) {
     /* Locate the matching 'output' (a.k.a 'output') directory */
     let base =  `${SERVER}/output/wasm/` +
                 `finiteField_${Config.code.fieldVal}/` +
-                `polyVector_${Config.poly.vec}/` +
-                `G_cc_${toUnderscore(Config.code.octalList)}/`;
+                `polyVector_${Config.poly.vec}/`;
 
     /* HTTP failure capture */
     if (!res.ok) {

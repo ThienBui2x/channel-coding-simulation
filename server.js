@@ -385,15 +385,12 @@ function getWasmRequestData(body) {
     const rx = {
         fieldVal    : body.fieldVal,
         polyVec     : body.polyVec,
-        extFieldVal : body.extFieldVal,
-        k_cc        : 1,
-        octalList   : body.octalList,
+        extFieldVal : body.extFieldVal
     };
 
     console.log(" + BaseFieldVal is: ", rx.fieldVal);
     console.log(" + ExtFieldVal is: ", rx.extFieldVal);
-    console.log(" + PolyVec is: ", rx.polyVec);  
-    console.log(" + OctalList is: ", rx.octalList);    
+    console.log(" + PolyVec is: ", rx.polyVec);    
     return rx;
 }
 
@@ -443,80 +440,12 @@ function getNativeRequestData(body) {
     return rx;
 }
 
-function getG_cc(rx) {
-    let s = rx.octalList;
 
-    /* Count rows (k_cc) */
-    rx.k_cc = (s.match(/},{/g) || []).length + 1;
-
-    /* No extend field */
-    if (rx.polyVec === "0") { 
-        /* Re-write the octalList */
-        rx.octalList = `${s}`;
-    } else { /* Extend field */
-        /* Split rows */
-        const rows = s.split(/},{/).map(r => r.replace(/[{}]/g, "")); 
-        
-        /* Tokenize by commas and parentheses subpairs */
-        const tokenize = (row) => {
-            const tokens = [];
-            let current = "";
-            let depth = 0;
-    
-            for (const ch of row) {
-                if (ch === "(") depth++;
-                if (ch === ")") depth--;
-    
-                if (ch === "," && depth === 0) {
-                    tokens.push(current);
-                    current = "";
-                } else {
-                    current += ch;
-                }
-            }
-            if (current.length > 0) tokens.push(current);
-            return tokens;
-        };  
-        
-        /* Convert tokens to correct Polynomial class form */
-        const convertToken = (tok) => {
-            if (tok.startsWith("(") && tok.endsWith(")")) {
-                const inside = tok.slice(1, -1);
-                return `Polynomial<F>({${inside}})`;
-            }
-            return `Polynomial<F>(${tok})`;
-        };
-        
-        /* Convert each row */
-        const cppRows = rows.map(row => {
-            const rowTokens = tokenize(row).map(convertToken);
-            return `{${rowTokens.join(",")}}`;
-        });
-    
-        /* Reassemble matrix */
-        const polyOut = `{${cppRows.join(",")}}`;
-    
-        /* Wrap in Matrix or Vector */
-        rx.octalList = rx.k_cc === 1
-            ? `Vector<Polynomial<F>>(${polyOut})`
-            : `Matrix<Polynomial<F>>(${polyOut})`;
-    }
-
-    /* To underscore for safe name */
-    s = s.replace(/[\[\]\(\)\{\}\s]/g, "")
-         .replace(/[;,]/g, "_");
-    return s;
-}
 
 function getOutDir(type, rx) {
     const key = `finiteField_${rx.extFieldVal}`;
     const subKey = `polyVector_${rx.polyVec}`;
-
-    if (rx.octalList != "") {
-        const subSubKey = `G_cc_${getG_cc(rx)}`;
-        return path.join(OUT_BASE, type, key, subKey, subSubKey);
-    }
-    else return path.join(OUT_BASE, type, key, subKey);
+    return path.join(OUT_BASE, type, key, subKey);
 }
 
 function getBuildDefines(rx) {
@@ -524,8 +453,6 @@ function getBuildDefines(rx) {
         field_Id    : rx.fieldVal,
         extend_field: (rx.polyVec === "0") ? 0 : 1,
         poly_Vec    : toCppArray(rx.polyVec),
-        k_cc        : rx.k_cc,
-        octal_list  : `\"${rx.octalList}\"`,
     };   
     const defines = toMakeDefines(buildCfg);
     console.log("+ DEFINEs are: ", defines);  

@@ -23,25 +23,18 @@
                 </div>
                 <div class="form-group">
                     <div class="form-col-group">
-                        <div class="form-group">
-                            <label class="form-label" 
-                                line1 ="Please choose base prime numbers, for power of prime numbers, please use the Polynomial-Calc">                                                                   
-                                Finite Field:
-                            </label>
-                            <input type="number" id="field-select" class="form-input" value="2" min="2">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label-s1"><input type="checkbox" id="enExtField"> Enable Extend Field</label>
-                        </div>
+                        <label class="form-label" 
+                            line1 ="Please choose base prime numbers, for power of prime numbers, please use the Polynomial-Calc">                                                                   
+                            Finite Field: <input type="number" id="field-select" class="form-input" value="2" min="2">
+                        </label>                        
+                        <label class="form-label"><input type="checkbox" id="enExtField"> Enable Extend Field</label>
                     </div>
-            
                     <div class="form-col-group">
                         <div class="form-group">
                             <input type="checkbox" id="polyDegBox" checked>
-                            <label class="form-label">Polynomial Degree (m):</label>
+                            <label class="form-label">Polynomial Degree:</label>
                             <input type="number" id="polyDeg-select" class="form-input" value="2" min="1"> 
                         </div>
-
                         <div class="form-group">
                             <input type="checkbox" id="polyVecBox">
                             <label class="form-label">Polynomial Vector:</label>
@@ -50,8 +43,13 @@
                     </div>
 
                     <div class="form-col-group">
-                        <button id="poly-btn" class="form-button" disabled>Calc Polynomial Vec/Deg</button>
-                        <p id="poly-output">Ready</p>
+                        <div class="form-group">
+                            <button id="poly-btn" class="form-button" disabled>Calc Polynomial Vec/Deg</button>
+                            <p id="poly-output">Ready</p>
+                        </div>
+                        <div class="form-group">
+                            <button id="lut-btn" class="form-button">Export LUT Table</button>
+                        </div>
                     </div>
                 </div>
                 <div class="custom-line"></div> 
@@ -66,24 +64,37 @@
                         <option value="500">500</option>
                         <option value="1000">1000</option>
                         <option value="5000">5000</option>
-                    </select>  
+                    </select>                    
                     <label class="form-label" line1="Maximum number of bits transimission"> Max:</label>
                     <select id="max-select" class="form-input" style="width: auto;">
                         <option value="1000000">10⁶</option>
                         <option value="10000000">10⁷</option>
                         <option value="100000000">10⁸</option>
                     </select>
+                    <label class="form-label"> RNG Seed:</label>                                                                                      
+                    <input type="number" id="seed-select" class="form-input" value="1234"> 
+                </div>    
+                <div class="form-group">
+                    <label class="form-label"> EbNO constituent in dB ---</label>
                     <label class="form-label" line1="Start EbNO in dB"> Start:</label> 
-                    <input type="number" id="start-select" class="form-input" value="-2" min="-2">      
+                    <input type="number" id="start-select" class="form-input" value="0" min="-2">      
                     <label class="form-label" line1="Stop EbNO in dB"> Stop:</label> 
-                    <input type="number" id="stop-select" class="form-input" value="8" min="-1">    
+                    <input type="number" id="stop-select" class="form-input" value="4" min="-1">    
                     <label class="form-label" line1="Step EbNO in dB"> Step:</label> 
                     <select id="step-select" class="form-input">
                         <option value="1">1</option>
                         <option value="0.5">0,5</option>
                         <option value="0.25">0,25</option>
                         <option value="0.1">0,1</option>
-                    </select>                                                                                      
+                    </select> 
+                </div>                     
+                <div class="form-group">
+                    <input type="checkbox" id="erasureBox">
+                    <label class="form-label">Enable Erasure Support ---</label>
+                    <label class="form-label"> Stop: </label> 
+                    <input type="number" id="px-stop-select" class="form-input" value="0.2" min="0.0" max="1.0" disabled> 
+                    <label class="form-label"> Step: </label> 
+                    <input type="number" id="px-step-select" class="form-input" value="0.01" min="0.005" max="1.0" disabled>                                          
                 </div>
                 <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->
@@ -180,11 +191,15 @@
                         <label id="systematic-label" class="form-label"><input type="checkbox" id="systematicBox"> 
                             Enforce standard form
                         </label>
-                    </div>  
-                    <div class="custom-line"></div>                 
+                    </div> 
+                    <div class="custom-line"></div>  
+                    <!-------------------------------------------------------------------------->
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-label-h1">----- Decoder Information -----</label>
+                    </div>                              
                     <div class="form-group">
-                        <label class="form-label">Types:</label>
-                        <select id="type-select" class="form-input" style="width: auto;">
+                        <label class="form-label">Channels:</label>
+                        <select id="channel-select" class="form-input" style="width: auto;">
                             <option value="">----</option>
                             <option value="hard">Hard</option>
                             <option value="soft">Soft</option>
@@ -226,10 +241,12 @@
                         <div class="form-group">
                             <label class="form-label-s1"> ------ GSA List Dec params -- [ </label>
                             <label class="form-label-s1"> Multiplicity:</label>
-                            <input type="number" id="GSA-mul" class="form-input" value="2">  
+                            <input type="number" id="GSA-mul" class="form-input" value="">  
                             <label class="form-label-s1"> Size:</label>
                             <input type="number" id="GSA-size" class="form-input" value="4">  
-                            <label class="form-label-s1"> ]</label>
+                            <label class="form-label-s1"> ] >>> New t_max: </label>
+                            <input type="number" id="GSA-tmax" class="form-input" value="" readonly> 
+                            <p id="tmax-output"></p>
                         </div>                                                                  
                     </div>
                     <div id="KVA-params" style="display: none;">
@@ -244,31 +261,39 @@
                     </div>  
                     <button id="construct-btn" class="form-button">Download Code Construction</button>                                                                                                 
                 </div>
-                <div class="custom-line"></div> 
+                <div class="custom-line"></div>                 
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- WebData Simualtion -----</label>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Select cached dataset:</label>
-
-                </div>
-                <div class="form-group">
-                    <label class="form-label-s1" line1="Import Data from .tex file">--- Import:</label>
-                    <input type="file" id="tex-file" accept=".tex">
+                    <label class="form-label-h1">----- WebData Simulation -----</label>
                 </div>
                 <div id="cache-data">
                     <select id="data-select" class="form-box" multiple size="10"></select>
                     <br><br>
                 </div>
-
                 <div class="form-group">
-                    <label class="form-label">File Name:</label>
-                    <input type="text" id="file-name" class="form-input" style="width: 150px;" value="data.tex">
-                    <button id="export-btn" class="form-button">Export Data</button>
-                    <p id="file-output">Please choose data to export!</p>
+                    <label class="form-label">Cached Data:</label>
+                    <button id="plot-btn" class="form-button">Plot</button>
+                    <button id="delete-btn" class="form-button">Delete</button>
                 </div>
-
+                <div class="form-group">
+                    <label class="form-label" line1="Import Data from .tex file">Import .tex data: </label>
+                    <input type="file" id="tex-file" accept=".tex">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">File name:</label>
+                    <input type="text" id="file-name" class="form-input" style="width: 100px;" value="data.tex">
+                    <button id="export-btn" class="form-button">Export</button>
+                    <p id="file-output">Please choose data to export!</p>
+                </div>   
+                <div class="custom-line"></div> 
+                <!-------------------------------------------------------------------------->
+                <div class="form-group">
+                    <label class="form-label">Simulation Settings:</label>
+                    <button id="expcfg-btn" class="form-button">Export</button>
+                    <label class="form-label">| Import</label>
+                    <input type="file" id="json-file" accept=".json">
+                    
+                </div>
                 <div class="form-group">
                     <button id="run-btn" class="form-button">Run</button>
                     <button id="abort-btn" class="form-button">Abort</button>
@@ -276,6 +301,7 @@
                     <p id="msg-output" style="color: #16b911"></p>
                 </div>
             </div>
+            <!-------------------------------------------------------------------------->
             <!-------------------------------------------------------------------------->
             <div class="plot-section">
                 <div class="form-group" style="justify-content: center;">
@@ -312,6 +338,16 @@
                         <label class="form-label-s1"><input type="checkbox" id="uncodedBox" checked> Uncoded Bit Error</label>  
                         <label class="form-label-s1"><input type="checkbox" id="ShannonBox" checked> Shannon Limit</label>  
                     </div>
+                    <div class="form-col-group">
+                        <div class="form-group">
+                            <label class="form-label-s1">Erasure value: </label>
+                            <input type="number" id="erasure-out" class="form-input" value="0.0" readonly style="width: 100px;"> 
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label-s1">Erasure index: </label>
+                            <input type="range" id="erasure-slider" min="0" max="1" value="0" step="1" style="width: 115px;">
+                        </div>
+                    </div>
                 </div>
                 <div id="graph"></div>
                 <div class="custom-line"></div> 
@@ -330,7 +366,7 @@
                 </div>              
                 <div class="form-group">
                     <textarea id="code-output" class="form-box" readonly spellcheck="false"
-                        style="height: 100px;">
+                        style="height: 250px;">
                         Your generated code will appear here...
                     </textarea>
                 </div>

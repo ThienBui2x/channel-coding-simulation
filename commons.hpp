@@ -3,6 +3,9 @@
 
 #pragma once
 #include <vector>
+#include <cmath>
+
+#define CECCO_ERASURE_SUPPORT
 #include "cecco.hpp"
 
 using namespace CECCO;
@@ -14,27 +17,16 @@ using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
 using F = Fp<FIELD_ID>;
 #endif
 
-#if EXTEND_FIELD
-#if K_CC==1
-const Vector<Polynomial<F>> octalList = OCTAL_LIST;
-#else
-const Matrix<Polynomial<F>> octalList = OCTAL_LIST;
-#endif /* K_CC */
-#else
-#if K_CC==1
-constexpr std::initializer_list<unsigned> octalList = OCTAL_LIST;
-#else
-constexpr std::initializer_list<std::initializer_list<unsigned>> octalList = OCTAL_LIST;
-#endif /* K_CC */
-#endif /* EXTEND_FIELD */
-
 struct SimConfig {
-    int     errorBitsGoal;
-    int     maxTotalBits;
-    int     startEbNO;
-    int     stopEbNO;
-    double  stepEbNO;
-    bool    isInfoOnly;
+    int         errorBitsGoal;
+    int         maxTotalBits;
+    uint32_t    seed;
+    bool        isInfoOnly;
+    int         startEbNO;
+    int         stopEbNO;
+    double      stepEbNO;
+    double      stopPx; 
+    double      stepPx;
 };
 
 /* bool isSimulation 
@@ -64,6 +56,7 @@ struct CodeConfig {
     int beta;
     string locator;
     string multiplier;
+    string octal;
     int simType;
     int decodingType;
     bool isSystematic;
@@ -75,12 +68,20 @@ struct CodeConfig {
 
 template<typename T>
 struct Perr {
-    size_t n;
-    size_t k;
+    double px;
     std::vector<T> bitErr;
     std::vector<T> wordErr;
     std::vector<T> wordFail;
-    std::string infoMsg;
+};
+
+template<typename T>
+struct SimRes {
+    std::string infoMsg; 
+    size_t n;
+    size_t k;  
+    int lenPerr;
+    std::vector<Perr<T>> perr; 
+    std::vector<T> EbNO_sup;
 };
 
 enum SimType {

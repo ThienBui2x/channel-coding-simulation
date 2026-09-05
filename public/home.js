@@ -1,11 +1,12 @@
-import { UI, Type, Config, dataCache } from './home-config.js'
+import { UI, Type, Config, ExpConfig, dataCache, currTraceKey } from './home-config.js'
 import { login, register } from './home-auth.js'
-import { plotSelectedData } from './home-plot.js'
-import { parseToConfig, parseMatrixFile } from './home-data.js'
+import { plotSingleData, plotMultipleData } from './home-plot.js'
+import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
+import { GFpm } from './home-lut.js'
 import { isPrime, downloadBlob } from './home-utils.js'
 
 let timerID = null;
@@ -39,7 +40,10 @@ mySimRequest.onmessage = (e) => {
                 break;
             case "RUN_EVENT":
                 const dataNew = getDataNew (msg.wasmData);
-                plotSelectedData(dataNew, updateCacheData());
+                /* Enable (if not) Erasure selection (slider) */
+                UI.erasureSlider.disabled = !(UI.erasureBox.checked);                   
+                plotSingleData(dataNew, 0);
+                updateCacheData();   
                 stopTimer();
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
@@ -65,7 +69,20 @@ mySimRequest.onerror = (e) => {
     console.error("error object:", e.error);
 };    
 
-/* To give us DOM safe, Plotly script is loaded and HTML Structure exists */
+/* "DOMContentLoaded" - takes place just right after the HTML is parsed */
+window.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+
+    /* Parsing Base64-encoded using 'cfg' keyword */
+    const cfgParam = params.get("cfg");
+    if (cfgParam) {
+        /* Convert to JSON string from URL query parameter */
+        const text = atob(cfgParam); 
+        parseJSONSettingFile(text); 
+    }
+});
+
+/* "load" - takes place later when everything is loaded (image, Plotly,...) */
 window.addEventListener("load", () => {
     UI.logButton.addEventListener("click", async () => {
         UI.logPass.value = "";
@@ -94,7 +111,6 @@ window.addEventListener("load", () => {
         UI.beforeLog.style.display = "flex";
         UI.afterLog.style.display = "none"; 
     });     
-
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
 
@@ -112,7 +128,17 @@ window.addEventListener("load", () => {
             Config: Config
         });
     });
+    UI.expLutButton.addEventListener("click", async () => {
+        if(parseToConfig("LUT_TABLE_EXP_EVENT") === 0) return;
 
+        const gf = new GFpm(Config.code.fieldVal,
+                            Config.poly.deg,
+                            Config.poly.vec);
+        const LUTFile = gf.generateVH();
+
+        const blob = new Blob([LUTFile], { type: "text/plain" }); 
+        downloadBlob(blob, `GF${Config.code.fieldVal}_${Config.poly.vec}_LUT_Table.vh`);  
+    });    
     UI.genButton.addEventListener("click", async () => {  
         UI.genOut.textContent = "";
 
@@ -137,7 +163,6 @@ window.addEventListener("load", () => {
             Config: Config
         });
     });    
-
     UI.constructButton.addEventListener("click", async () => { 
         if(parseToConfig("RUN_EVENT") === 0) return;
 
@@ -146,7 +171,6 @@ window.addEventListener("load", () => {
         const blob = new Blob([cppFile], { type: "text/plain" }); 
         downloadBlob(blob, fileName);        
     });     
-
     UI.matrixFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -164,7 +188,6 @@ window.addEventListener("load", () => {
         }
         UI.matrix.value = Config.code.matrix.value;
     });
-
     UI.texFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -176,9 +199,62 @@ window.addEventListener("load", () => {
         }
         const text = await file.text();        
         const dataNew = parseTexFile(text, key); 
-        plotSelectedData(dataNew, updateCacheData());
+        /* Enable (if not) Erasure selection (slider) */
+        UI.erasureSlider.disabled = !(UI.erasureBox.checked);    
+        plotSingleData(dataNew, 0);
+        updateCacheData();   
     });
+    UI.plotButton.addEventListener("click", async () => {
+        const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
+        if(keys.length === 0) return;
+        else {
+            /* Single data simulation support erasure */
+            if(keys.length === 1) {
+                /* Enable (if not) Erasure selection (slider) */
+                UI.erasureSlider.disabled = !(UI.erasureBox.checked); 
+                /* Update currTraceKey to use Erasure slider */
+                currTraceKey.value = keys[0];                
+                plotSingleData(dataCache[keys[0]], 0);
+            } 
+            else {  /* Multiple data NOT support erasure */
+                /* Enable (if not) Erasure selection (slider) */
+                UI.erasureSlider.disabled = true;
+                plotMultipleData(keys);
+            }
+        } 
+    }); 
+    UI.deleteButton.addEventListener("click", () => {
+        const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
+        if(keys.length === 0) return;
+        keys.forEach(key => {
+            /* Remove from dataCache and Web table */
+            delete dataCache[key];                     
+            UI.cacheData.querySelector(`option[value="${key}"]`).remove();
+        });
+    });
+    UI.expCfgButton.addEventListener("click", async () => { 
+        UI.msgOut.textContent = "";
+        UI.runOut.textContent = "";
+        UI.errOut.textContent = "";
 
+        if(parseToConfig("RUN_EVENT") === 0) return;
+
+        /* Convert to JSON with default dump format (null) & 4-spaces indentation */
+        const encoded = btoa(JSON.stringify(ExpConfig));
+        const shareURL = `${window.location.origin}/?cfg=${encoded}`;
+        ExpConfig.shareURL = shareURL;
+        const jsonText = JSON.stringify(ExpConfig, null, 4);
+        const blob = new Blob([jsonText], { type: "text/plain" }); 
+        downloadBlob(blob, "Settings.json");  
+    });
+    UI.impCfgFile.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        /* Convert to JSON string from JSON file */
+        const text = await file.text();
+        parseJSONSettingFile(text);  
+    });
     UI.runButton.addEventListener("click", async () => {        
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
@@ -204,8 +280,11 @@ window.addEventListener("load", () => {
                 UI.matHash.value = "xxxxxxxxx";
                 UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
             } 
-            /* Plot the selected cached Data */               
-            plotSelectedData(dataCache, updateCacheData());
+            /* Enable (if not) Erasure selection (slider) */
+            UI.erasureSlider.disabled = !(UI.erasureBox.checked);              
+            /* Plot the selected cached Data */      
+            plotSingleData(dataCache, 0);
+            updateCacheData();   
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";
             return;
@@ -222,7 +301,6 @@ window.addEventListener("load", () => {
             });            
         }
     });
-
     UI.abortButton.addEventListener("click", async () => {
 
         mySimRequest.terminate();
@@ -232,7 +310,6 @@ window.addEventListener("load", () => {
         UI.polyButton.disabled = false;
         UI.runButton.disabled = false;
     });
-
     UI.exportButton.addEventListener("click", async () => {
         const fileName = UI.fileName.value;
 
@@ -310,7 +387,6 @@ function openTimeout() {
     
         UI.timeWindow.classList.add("hidden");
     };
-
     UI.cancelButton.onclick = () => {
         mySimRequest.terminate();
         mySimRequest = new Worker("home-services.js", { type: "module" }); 
