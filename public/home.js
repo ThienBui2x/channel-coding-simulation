@@ -84,6 +84,9 @@ window.addEventListener("DOMContentLoaded", () => {
 
 /* "load" - takes place later when everything is loaded (image, Plotly,...) */
 window.addEventListener("load", () => {
+    /* Load SERVER web-link - depending on different physical machine */
+    loadStaticConfig();
+
     UI.logButton.addEventListener("click", async () => {
         UI.logPass.value = "";
         UI.logWindow.classList.remove("hidden");
@@ -399,4 +402,10 @@ function openTimeout() {
                 
         UI.timeWindow.classList.add("hidden");  
     };
+}
+
+async function loadStaticConfig() {
+  const res = await fetch('/static-configs.json');
+  const cfg = await res.json();
+  Config.SERVER= cfg.SERVER;
 }

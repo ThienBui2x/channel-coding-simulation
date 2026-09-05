@@ -1,6 +1,4 @@
-import { toUnderscore, polyVecToDeg } from './home-utils.js'
-
-const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
+import { polyVecToDeg } from './home-utils.js'
 
 onmessage = async (e) => {
     const msg = e.data;
@@ -139,8 +137,9 @@ onmessage = async (e) => {
     }     
 };
 
+
 async function loadWasm(Config) {    
-    const urlReqStr = `${SERVER}/wasm?`;
+    const urlReqStr = `${Config.SERVER}/wasm?`;
     let baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
     /* Force to compile with base finite field */
     if (Config.poly.vec == "0")
@@ -169,7 +168,7 @@ async function loadWasm(Config) {
     /* 2nd Fetch to poll Job's results from server */
     let res;
     while (true) {
-        res = await fetch(`${SERVER}/wasm/${jobId}`);
+        res = await fetch(`${Config.SERVER}/wasm/${jobId}`);
         const contentType = res.headers.get("content-type") || "";
         /* compilation finished -> got JS file */
         if (contentType.includes("javascript")) {
@@ -188,7 +187,7 @@ async function loadWasm(Config) {
     }
 
     /* Locate the matching 'output' (a.k.a 'output') directory */
-    let base =  `${SERVER}/output/wasm/` +
+    let base =  `${Config.SERVER}/output/wasm/` +
                 `finiteField_${Config.code.fieldVal}/` +
                 `polyVector_${Config.poly.vec}/`;
 
@@ -231,7 +230,7 @@ async function loadWasm(Config) {
 }
 
 async function scheduleNative (Config, simCfg, codeCfg) {
-    const urlReqStr = `${SERVER}/native?`;
+    const urlReqStr = `${Config.SERVER}/native?`;
     const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
     const req = {
         fieldVal: baseFieldVal,

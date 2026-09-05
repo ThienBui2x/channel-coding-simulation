@@ -1,6 +1,3 @@
-
-export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
-
 export const UI = {
     /* ---------------------- Authentication ---------------------- */
     beforeLog       : document.getElementById("before-log"), 
@@ -211,6 +208,7 @@ export const Type = {
 }
 
 export const Config = {
+    SERVER: '',
     isGrantAccess : false,
     sim: {
         goalVal: 10,

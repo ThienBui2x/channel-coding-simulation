@@ -1,5 +1,5 @@
 # Compiler
-EMCC = emcc
+EMCC = em++
 CXX = clang++-18
 
 # Inputs (can be overridden from CLI)
@@ -38,7 +38,8 @@ EM_FLAGS = \
   -s WASM=1 \
   -s MODULARIZE=1 \
   -s EXPORT_NAME="createModule" \
-  -s NO_DISABLE_EXCEPTION_CATCHING \
+  -s DEFAULT_TO_CXX=1 \
+  -s EXCEPTION_CATCHING_ALLOWED=["*"] \
   -s ASSERTIONS=2 \
   -s ALLOW_MEMORY_GROWTH=1 \
   -s INITIAL_MEMORY=64MB \
