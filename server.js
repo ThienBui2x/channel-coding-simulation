@@ -362,7 +362,9 @@ app.post("/native", async (req, res) => {
 // 🚀 8. START SERVER
 // =====================================================
 app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+    // Take the web-link from ~/.bashrc
+    console.log(`Server running at ${process.env.CECCO_WEB_SERVER}`);
+
 });
 
 // =====================================================

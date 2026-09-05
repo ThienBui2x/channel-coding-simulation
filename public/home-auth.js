@@ -1,11 +1,11 @@
-import { UI, SERVER, Config } from './home-config.js'
+import { UI, Config } from './home-config.js'
 
 export async function register() {
     const username = UI.regUser.value;
     const password = UI.regPass.value;
 
     const res = await fetch(
-    `${SERVER}/api/register?`, 
+    `${Config.SERVER}/api/register?`, 
         {
             method: "POST",
             headers: { "content-type": "application/json" },
@@ -27,7 +27,7 @@ export async function login() {
     const password = UI.logPass.value;
 
     const res = await fetch(
-        `${SERVER}/api/login?`, 
+        `${Config.SERVER}/api/login?`, 
         {
             method: "POST",
             headers: { "content-type": "application/json" },
