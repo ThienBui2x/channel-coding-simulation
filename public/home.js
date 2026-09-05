@@ -405,7 +405,7 @@ function openTimeout() {
 }
 
 async function loadStaticConfig() {
-  const res = await fetch('/static-configs.json');
+  const res = await fetch('./static-configs.json');
   const cfg = await res.json();
   Config.SERVER= cfg.SERVER;
 }

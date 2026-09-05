@@ -6,6 +6,9 @@ node_modules/
 # User Database
 *.db
 
+# Redis background savings
+*.rdb
+
 # .wasm and its loader.js files
 output/
 
