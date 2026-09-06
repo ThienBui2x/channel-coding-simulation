@@ -124,6 +124,8 @@ export const UI = {
     fileOut         : document.getElementById("file-output"),
 
     expCfgButton    : document.getElementById("expcfg-btn"),
+    qrButton        : document.getElementById("qr-btn"),
+    qrBox           : document.getElementById("qrBox"),
     impCfgFile      : document.getElementById("json-file"),
 
     runButton       : document.getElementById("run-btn"),

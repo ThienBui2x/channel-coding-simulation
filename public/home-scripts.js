@@ -188,6 +188,7 @@ function updateNewDecodingRadius() {
     /* This action occurs before the parseToConfig function */
     UI.tmaxOut.textContent = "";
     UI.GSA.tmax.value = "";
+    UI.GSA.tmax.style.backgroundColor = "#e0e0e0";
     let q = parseInt(UI.field.value);
     if (UI.extFieldBox.checked) { /* Extended-field */
         q = q ** parseInt(UI.polyDeg.value);
@@ -203,8 +204,14 @@ function updateNewDecodingRadius() {
         delta = delta + 1;
         if (numEqs > N_delta(delta-1,k-1) && numEqs < N_delta(delta,k-1)) break;
     }
-    if (delta > deltaMax) UI.tmaxOut.textContent = "Cannot calculate new t-max";
-    else UI.GSA.tmax.value = n - (Math.floor(delta/m)+1);   
+    if (delta > deltaMax) {
+        UI.tmaxOut.textContent = "Cannot calculate new t-max";
+        UI.GSA.tmax.style.backgroundColor = "#ffe6e6";
+    }
+    else {
+        UI.GSA.tmax.value = n - (Math.floor(delta/m)+1); 
+        UI.GSA.tmax.style.backgroundColor = "#e6ffe6"; 
+    }  
 }
 UI.GSA.mul.addEventListener("input", updateNewDecodingRadius);
 /* -------------------- End of Calculate t_max for GSA Decoding ------------------------ */

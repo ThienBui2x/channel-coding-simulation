@@ -138,6 +138,17 @@ body {
   margin-bottom: 10px;
 }
 
+input:disabled {
+  background-color: #f5f5f5;
+  color: #777;
+  cursor: not-allowed;
+}
+input[readonly] {
+  background-color: #e6ffe6;
+  color: #777;
+  cursor: not-allowed;
+}
+
 /* -------------------------------------------------------------------- */
 .modal {
   position: fixed;

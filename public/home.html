@@ -290,6 +290,7 @@
                 <div class="form-group">
                     <label class="form-label">Simulation Settings:</label>
                     <button id="expcfg-btn" class="form-button">Export</button>
+                    <button id="qr-btn" class="form-button">QR Code</button>
                     <label class="form-label">| Import</label>
                     <input type="file" id="json-file" accept=".json">
                     
@@ -299,6 +300,9 @@
                     <button id="abort-btn" class="form-button">Abort</button>
                     <p id="run-output">Ready</p>
                     <p id="msg-output" style="color: #16b911"></p>
+                </div>
+                <div class="form-group">
+                    <div id="qrBox"></div>
                 </div>
             </div>
             <!-------------------------------------------------------------------------->
@@ -445,6 +449,7 @@
     <!-------------------------------------------------------------------------->
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
     <script type="module" src="home-auth.js"></script> 
     <script type="module" src="home-scripts.js"></script>

@@ -244,12 +244,34 @@ window.addEventListener("load", () => {
 
         /* Convert to JSON with default dump format (null) & 4-spaces indentation */
         const encoded = btoa(JSON.stringify(ExpConfig));
-        const shareURL = `${window.location.origin}/?cfg=${encoded}`;
+        const shareURL = `${window.location.href}?cfg=${encoded}`;
         ExpConfig.shareURL = shareURL;
         const jsonText = JSON.stringify(ExpConfig, null, 4);
         const blob = new Blob([jsonText], { type: "text/plain" }); 
         downloadBlob(blob, "Settings.json");  
     });
+    UI.qrButton.addEventListener("click", async () => { 
+        UI.msgOut.textContent = "";
+        UI.runOut.textContent = "";
+        UI.errOut.textContent = "";
+
+        if(parseToConfig("RUN_EVENT") === 0) return;
+
+        /* Convert to JSON with default dump format (null) & 4-spaces indentation */
+        const encoded = btoa(JSON.stringify(ExpConfig));
+        const shareURL = `${window.location.href}?cfg=${encoded}`;
+        /* --- QR code generation --- */
+        const qr = new QRious({
+            value: shareURL,
+            size: 200
+        });
+        /* Insert QR image into your UI box */
+        const img = document.createElement("img");
+        img.src = qr.toDataURL();
+        img.alt = "QR code for shared configuration";
+
+        UI.qrBox.appendChild(img);    
+    });    
     UI.impCfgFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
