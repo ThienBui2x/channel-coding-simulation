@@ -82,6 +82,7 @@ struct SimRes {
     int lenPerr;
     std::vector<Perr<T>> perr; 
     std::vector<T> EbNO_sup;
+    std::vector<T> peVals;
 };
 
 enum SimType {

@@ -262,6 +262,8 @@ export function isDataAvailable () {
     /* Check the data availablity */ 
     if (dataCache[key]) {
         console.log("Using webpage cached data with key: ", key);
+        /* Update currTraceKey to use Erasure slider */
+        currTraceKey.value = key;
         return dataCache[key];
     }
     return null;
@@ -290,14 +292,15 @@ export function getDataNew (res) {
                       `[F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
 
     let dataNew = {
-        codeLen: res.codeLen,
-        codeDim: res.codeDim,
-        lenPerr: res.lenPerr,
+        codeLen : res.codeLen,
+        codeDim : res.codeDim,
+        lenPerr : res.lenPerr,
         EbNO_sup: res.EbNO_sup,
-        decType: UI.decode.value,
-        infoKey: getUniqueKey(true),   
-        perrArr: [],
-        trace: []
+        peVals  : res.peVals,
+        decType : UI.decode.value,
+        infoKey : getUniqueKey(true),   
+        perrArr : [],
+        trace   : []
     };  
 
     /* Assign same color for each error traces for every px data */

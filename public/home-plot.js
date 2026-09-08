@@ -1,4 +1,4 @@
-import { Type, Config, dataCache, currTrace } from './home-config.js'
+import { UI, Type, dataCache, currTrace, currTraceKey } from './home-config.js'
 
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
@@ -51,7 +51,10 @@ export function plotSingleData(dataBase, pxIdx) {
     /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()"" */   
     getShannonLimit(dataBase);
 
-    Plotly.newPlot("graph", traces, getPlotLayout());
+    /* Identify plot type */
+    currTraceKey.type = "single";
+
+    Plotly.newPlot(UI.graph, traces, getPlotLayout());
 }
 
 export function plotMultipleData(keys) {
@@ -67,6 +70,9 @@ export function plotMultipleData(keys) {
         /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()"" */  
         getShannonLimit(dataCache[key]);
     }
+
+    /* Identify plot type */
+    currTraceKey.type = "multiple";    
 
     Plotly.newPlot("graph", traces, getPlotLayout());
 }
@@ -119,18 +125,51 @@ export function addPlotData(x, y, name, color, lineType) {
 }
 
 function getPlotLayout() {
-    const layout = {
+    if (currTraceKey.type === "multiple") {
+        const layout = {
         xaxis: {
-            title: 'Eb/N0 super-channel (dB)',
+            title: { text: 'Eb/N0 super-channel (dB)' },
         },
         yaxis: {
-            title: 'BER',
+            title: { text: 'BER' },
             type: 'log',
             tickformat: ".0e"
         },
         shapes: currTrace.ShannonLimit.traces
     };
     return layout;
+    }
+
+    /* currTraceKey.type === "single" */
+    {
+        const dataBase = dataCache[currTraceKey.value];
+        /* Round labels for nicer display */
+        const EbNO_labels = dataBase.EbNO_sup.map(v => Number(v.toFixed(2)));
+        const pe_labels = dataBase.peVals.map(v => v.toExponential(2));
+        const layout = {
+            xaxis: {
+                title: { text: 'Eb/N0 super-channel (dB)' },
+                tickvals: dataBase.EbNO_sup,
+                ticktext: EbNO_labels
+            },
+            annotations: dataBase.EbNO_sup.map((x, i) => ({
+                x: x,
+                y: 1.25,            // position above the plot
+                xref: 'x',
+                yref: 'paper',
+                text: `pₑ = ${pe_labels[i]}`,
+                textangle: -45,
+                showarrow: false
+            })),
+            yaxis: {
+                title: { text: 'BER' },
+                type: 'log',
+                tickformat: ".0e"
+            },                 
+            shapes: currTrace.ShannonLimit.traces
+        };
+        return layout;
+    }
 }
 
 function addUndocedToTraces(EbNO_sup) {

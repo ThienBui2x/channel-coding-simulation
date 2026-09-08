@@ -176,6 +176,8 @@ export const UI = {
     },
     erasureOut      : document.getElementById("erasure-out"),
     erasureSlider   : document.getElementById("erasure-slider"),
+
+    graph           : document.getElementById("graph"),
 }
 
 export const Type = {
@@ -273,7 +275,8 @@ export const dataCache = {};
 export const infoCache = {};
 
 export const currTraceKey = {
-    value: ``
+    value: ``,
+    type: ``
 };
 export const currTrace = Object.fromEntries(
     Object.keys(Type.decoding).map(dec => [dec, decoderTrace()])

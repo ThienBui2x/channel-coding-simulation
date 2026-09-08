@@ -127,7 +127,7 @@ inline ConvolutionalCode<F> buildConvolutionalCode(CodeConfig& codeCfg) {
 template<typename CodeType>
 inline SimRes<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig codeCfg) {
     SimRes<double> res;
-
+    
     /* ---------------------------- Get Code Info Only ---------------------------- */
     if (simCfg.isInfoOnly) {
         std::ostringstream buffer;
@@ -176,8 +176,11 @@ inline SimRes<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig c
             AWGN awgn (EbNOdB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe(); 
 
-            /* Store EBNO_sup (dB) - x-axis of BER graphs */
-            if (j == 0) res.EbNO_sup.push_back(EbNOdB_sup);
+            /* Store EBNO_sup (dB) & p_e - x-axis (upper & below) of BER graphs */
+            if (j == 0) {
+                res.EbNO_sup.push_back(EbNOdB_sup);
+                res.peVals.push_back(pe);
+            }
 
             /* ---------------------- Calculation Data Points ----------------------*/
             if (codeCfg.isSimulation == false) {
