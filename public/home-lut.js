@@ -57,28 +57,28 @@ export class GFpm {
         const width = Math.ceil(Math.log2(q));
 
         let vh = "";
-        vh += `// GF(${q}) over prime ${this.p}, m=${this.m}\n`;
-        vh += `parameter Q = ${q};\n`;
-        vh += `parameter WIDTH = ${width};\n\n`;
-        vh += "logic [WIDTH-1:0] add_lut [0:Q*Q-1];\n";
-        vh += "logic [WIDTH-1:0] mul_lut [0:Q*Q-1];\n\n";
-        vh += "initial begin\n";
+        // vh += `// GF(${q}) over prime ${this.p}, m=${this.m}\n`;
+        // vh += `parameter Q = ${q};\n`;
+        // vh += `parameter WIDTH = ${width};\n\n`;
+        // vh += "logic [WIDTH-1:0] add_lut [0:Q*Q-1];\n";
+        // vh += "logic [WIDTH-1:0] mul_lut [0:Q*Q-1];\n\n";
+        // vh += "initial begin\n";
 
         for (let i = 0; i < q*q; i++) {
-            vh += `    add_lut[${i}] = ${width}'d${addLUT[i]};\n`;
+            vh += `add_lut[${i}] = ${width}'d${addLUT[i]};\n`;
         }
         vh += "\n";
         for (let i = 0; i < q*q; i++) {
-            vh += `    mul_lut[${i}] = ${width}'d${mulLUT[i]};\n`;
+            vh += `mul_lut[${i}] = ${width}'d${mulLUT[i]};\n`;
         }
 
-        vh += "end\n\n";
-        vh += "function automatic [WIDTH-1:0] add(input [WIDTH-1:0] a, input [WIDTH-1:0] b);\n";
-        vh += "    add = add_lut[a*Q + b];\n";
-        vh += "endfunction\n\n";
-        vh += "function automatic [WIDTH-1:0] mul(input [WIDTH-1:0] a, input [WIDTH-1:0] b);\n";
-        vh += "    mul = mul_lut[a*Q + b];\n";
-        vh += "endfunction\n";
+        // vh += "end\n\n";
+        // vh += "function automatic [WIDTH-1:0] add(input [WIDTH-1:0] a, input [WIDTH-1:0] b);\n";
+        // vh += "    add = add_lut[a*Q + b];\n";
+        // vh += "endfunction\n\n";
+        // vh += "function automatic [WIDTH-1:0] mul(input [WIDTH-1:0] a, input [WIDTH-1:0] b);\n";
+        // vh += "    mul = mul_lut[a*Q + b];\n";
+        // vh += "endfunction\n";
 
         return vh;
     }
