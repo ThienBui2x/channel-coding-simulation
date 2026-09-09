@@ -16,6 +16,7 @@ RES_BIN = $(OUT_DIR)/result.json
 # Compiling Flags
 CXXFLAGS = \
   -O3 \
+  -fwasm-exceptions \
   -std=c++20
 
 # Include Headers
@@ -39,7 +40,6 @@ EM_FLAGS = \
   -s MODULARIZE=1 \
   -s EXPORT_NAME="createModule" \
   -s DEFAULT_TO_CXX=1 \
-  -s EXCEPTION_CATCHING_ALLOWED=["*"] \
   -s ASSERTIONS=2 \
   -s ALLOW_MEMORY_GROWTH=1 \
   -s INITIAL_MEMORY=64MB \
