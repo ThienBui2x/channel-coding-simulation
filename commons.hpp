@@ -81,7 +81,7 @@ struct SimRes {
     size_t k;  
     int lenPerr;
     std::vector<Perr<T>> perr; 
-    std::vector<T> EbNO_sup;
+    std::vector<T> EbNO_const;
     std::vector<T> peVals;
 };
 

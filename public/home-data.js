@@ -292,15 +292,15 @@ export function getDataNew (res) {
                       `[F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
 
     let dataNew = {
-        codeLen : res.codeLen,
-        codeDim : res.codeDim,
-        lenPerr : res.lenPerr,
-        EbNO_sup: res.EbNO_sup,
-        peVals  : res.peVals,
-        decType : UI.decode.value,
-        infoKey : getUniqueKey(true),   
-        perrArr : [],
-        trace   : []
+        codeLen     : res.codeLen,
+        codeDim     : res.codeDim,
+        lenPerr     : res.lenPerr,
+        EbNO_const  : res.EbNO_const,
+        peVals      : res.peVals,
+        decType     : UI.decode.value,
+        infoKey     : getUniqueKey(true),   
+        perrArr     : [],
+        trace       : []
     };  
 
     /* Assign same color for each error traces for every px data */
@@ -344,7 +344,7 @@ export function getDataNew (res) {
         /* Add Bit-Error and Word-Error traces for each px value */
         for (const errKey of Type.errors) {
             if (perr[errKey].value == null) continue;
-            const {x, y} = getPlotData(res.EbNO_sup, perr[errKey].value);
+            const {x, y} = getPlotData(res.EbNO_const, perr[errKey].value);
             perr[errKey].trace = addPlotData(x, y, 
                                              perr[errKey].name, 
                                              perr[errKey].color, 

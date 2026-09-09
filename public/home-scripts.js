@@ -4,36 +4,38 @@ import { isInfoAvailable } from './home-data.js'
 
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
 UI.extFieldBox.addEventListener("change", (e) => {
-    UI.polyButton.disabled = !e.target.checked;
+    if (e.target.checked) {
+        UI.polyButton.disabled = false;
+
+        UI.polyDegBox.disabled = false;
+        UI.polyVecBox.disabled = false;
+    } else {
+        UI.polyButton.disabled = true;
+
+        UI.polyDegBox.checked = false;
+        UI.polyVecBox.checked = false;
+
+        UI.polyDegBox.disabled = true;
+        UI.polyVecBox.disabled = true;
+        UI.polyDeg.disabled = true;
+        UI.polyVec.disabled = true;
+    }
 });
-function updatePolynomialCheckBoxes(selected) {
-    if (selected === "deg") {
-        UI.polyDegBox.checked = true;
+UI.polyDegBox.addEventListener("change", () => {
+    if (UI.polyDegBox.checked) {
         UI.polyVecBox.checked = false;
 
         UI.polyDeg.disabled = false;
         UI.polyVec.disabled = true;
-    } 
-    else if (selected === "vec") {
-        UI.polyDegBox.checked = false;
-        UI.polyVecBox.checked = true;
-        
-        UI.polyDeg.disabled = true;
-        UI.polyVec.disabled = false;  
     }
-    else {
-        UI.polyDegBox.checked = false;
-        UI.polyVecBox.checked = false;
-
-        UI.polyDeg.disabled = true;
-        UI.polyVec.disabled = true;
-    }
-}
-UI.polyDegBox.addEventListener("change", () => {
-    updatePolynomialCheckBoxes(UI.polyDegBox.checked ? "deg" : "none");
 });
 UI.polyVecBox.addEventListener("change", () => {
-    updatePolynomialCheckBoxes(UI.polyVecBox.checked ? "vec" : "none");
+    if (UI.polyVecBox.checked) {
+        UI.polyDegBox.checked = false;
+
+        UI.polyDeg.disabled = true;
+        UI.polyVec.disabled = false;
+    }
 });
 /* ----------------- End of Polynomial Vector/ Degree for Extended Field --------------- */
 

@@ -56,7 +56,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("codeDim",       &SimRes<double>::k)   
         .field("lenPerr",       &SimRes<double>::lenPerr)  
         .field("perr",          &SimRes<double>::perr)  
-        .field("EbNO_sup",      &SimRes<double>::EbNO_sup)
+        .field("EbNO_const",    &SimRes<double>::EbNO_const)
         .field("peVals",        &SimRes<double>::peVals);
     emscripten::value_object<Perr<double>>("PerrDouble")
         .field("px",            &Perr<double>::px)

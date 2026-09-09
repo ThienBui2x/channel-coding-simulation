@@ -103,7 +103,7 @@ onmessage = async (e) => {
                         wordErr: Array.from(p.wordErr),
                         wordFail: Array.from(p.wordFail)
                     })),
-                    EbNO_sup: Array.from(wasmRaw.EbNO_sup),
+                    EbNO_const: Array.from(wasmRaw.EbNO_const),
                     peVals: Array.from(wasmRaw.peVals),
                 };
                 console.log(

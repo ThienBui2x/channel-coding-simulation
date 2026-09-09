@@ -176,9 +176,9 @@ inline SimRes<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig c
             AWGN awgn (EbNOdB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe(); 
 
-            /* Store EBNO_sup (dB) & p_e - x-axis (upper & below) of BER graphs */
+            /* Store EbNO_const (dB) & p_e - x-axis (upper & below) of BER graphs */
             if (j == 0) {
-                res.EbNO_sup.push_back(EbNOdB_sup);
+                res.EbNO_const.push_back(EbNOdB_const);
                 res.peVals.push_back(pe);
             }
 
@@ -212,7 +212,7 @@ inline SimRes<double> getSimData (CodeType& code, SimConfig simCfg, CodeConfig c
                         if (totalBits >= simCfg.maxTotalBits) {
                             cout << "WARNINGs: Max bits simulation is reached ";
                             cout << simCfg.maxTotalBits;
-                            cout << " with EBNO super-channel = " << EbNOdB_sup << " dB" << endl;
+                            cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                             break;
                         }
                         totalBits += res.k;  

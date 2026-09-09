@@ -41,7 +41,7 @@ export function plotSingleData(dataBase, pxIdx) {
     const traces = [];
     clearCurrTraces();
     /* Add Uncoded Curve as trace */
-    traces.push(...addUndocedToTraces(dataBase.EbNO_sup));
+    traces.push(...addUndocedToTraces(dataBase.EbNO_const));
     /* Add Error Curves of specified "pxIdx" as traces */
     for (const errKey of Type.errors) {
         const trace = dataBase.perrArr[pxIdx][errKey].trace;
@@ -91,7 +91,7 @@ function clearCurrTraces() {
     }
 }
 
-export function getPlotData(EbNO_sup, PerrArr) {
+export function getPlotData(EbNO_const, PerrArr) {
     const y = []; 
     /* Extract valid y values */
     for (const perr of PerrArr) {
@@ -102,7 +102,7 @@ export function getPlotData(EbNO_sup, PerrArr) {
     /* Construct x-axis */
     const x = [];
     for (let i = 0; i < numPoints; i++) {
-        x.push(EbNO_sup[i]);
+        x.push(EbNO_const[i]);
     }
     return { x, y };
 }
@@ -144,15 +144,15 @@ function getPlotLayout() {
     {
         const dataBase = dataCache[currTraceKey.value];
         /* Round labels for nicer display */
-        const EbNO_labels = dataBase.EbNO_sup.map(v => Number(v.toFixed(2)));
+        const EbNO_labels = dataBase.EbNO_const.map(v => Number(v.toFixed(2)));
         const pe_labels = dataBase.peVals.map(v => v.toExponential(2));
         const layout = {
             xaxis: {
                 title: { text: 'Eb/N0 super-channel (dB)' },
-                tickvals: dataBase.EbNO_sup,
+                tickvals: dataBase.EbNO_const,
                 ticktext: EbNO_labels
             },
-            annotations: dataBase.EbNO_sup.map((x, i) => ({
+            annotations: dataBase.EbNO_const.map((x, i) => ({
                 x: x,
                 y: 1.25,            // position above the plot
                 xref: 'x',
@@ -172,20 +172,20 @@ function getPlotLayout() {
     }
 }
 
-function addUndocedToTraces(EbNO_sup) {
-    const {x, y} = getUncodedData(EbNO_sup);
+function addUndocedToTraces(EbNO_const) {
+    const {x, y} = getUncodedData(EbNO_const);
     const trace = addPlotData(x, y, "Bit Error <Uncoded>", getCodeColor(0), 'longdash');
     currTrace.uncodedBitErr.traces.push(trace);
     return [trace];
 }
 
-function getUncodedData(EbNO_sup) {
+function getUncodedData(EbNO_const) {
     const x = [];
     const y = [];
-    for (let i = 0; i < EbNO_sup.length; i++) {
-        const ebnoLinear = Math.pow(10, EbNO_sup[i]/10);
+    for (let i = 0; i < EbNO_const.length; i++) {
+        const ebnoLinear = Math.pow(10, EbNO_const[i]/10);
         const ber = 0.5 * erfc(Math.sqrt(2 * ebnoLinear) / Math.SQRT2);
-        x.push(EbNO_sup[i]);
+        x.push(EbNO_const[i]);
         y.push(ber);
     }
     return { x, y };
