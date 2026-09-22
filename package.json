@@ -21,10 +21,10 @@
   "dependencies": {
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^13.0.3",
-    "bullmq": "^6.3.4",
+    "bullmq": "^6.3.8",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
     "ioredis": "^6.0.0",
-    "nodemailer": "^10.0.0"
+    "nodemailer": "^10.0.10"
   }
 }
