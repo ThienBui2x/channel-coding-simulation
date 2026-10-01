@@ -6,6 +6,7 @@
 #include <cmath>
 
 #define CECCO_ERASURE_SUPPORT
+#define CECCO_USE_LUTS_FOR_FP
 #include "cecco.hpp"
 
 using namespace CECCO;
@@ -15,6 +16,7 @@ using namespace std;
 using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
 #else
 using F = Fp<FIELD_ID>;
+#define POLY_VEC std::array{0,0}    // To always get deg of 2
 #endif
 
 struct SimConfig {

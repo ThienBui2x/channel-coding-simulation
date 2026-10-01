@@ -71,6 +71,26 @@ onmessage = async (e) => {
                 }
                 break;
 
+            case "LUT_TABLE_EXP_EVENT":
+                Module = await loadWasm(msg.Config); 
+                console.log("LUT_TABLE_EXP_EVENT");
+                console.log(Object.keys(Module));
+                const lutTable = {
+                    add: Array.from(Module.get_lut_table("add")),
+                    sub: Array.from(Module.get_lut_table("sub")),
+                    mul: Array.from(Module.get_lut_table("mul")),
+                    div: Array.from(Module.get_lut_table("div"))
+                };
+                /* DEBUGGING ONLY */
+                // console.log(JSON.stringify(lutTable, null, 2));
+              
+                postMessage ({
+                    type: "LUT_TABLE_EXP_EVENT",
+                    success: true,
+                    lutTable
+                });
+                break;
+
             case "GEN_INFO_EVENT":
                 /* Always run with non-extend mode */
                 Module = await loadWasm(msg.Config);  
@@ -82,12 +102,13 @@ onmessage = async (e) => {
                     wasmRaw
                 }); 
                 break;
-
+            
             case "RUN_EVENT":
                 Module = await loadWasm(msg.Config);  
                 /* "calledRun" - Internal Emscripten state flag, 
                  * used to avoid double initialization 
                  */
+                console.log("RUN_EVENT");
                 console.log(Object.keys(Module));
 
                 wasmRaw = Module.getBERData(simCfg, codeCfg);  
@@ -106,10 +127,11 @@ onmessage = async (e) => {
                     EbNO_const: Array.from(wasmRaw.EbNO_const),
                     peVals: Array.from(wasmRaw.peVals),
                 };
-                console.log(
-                    "wasmData =",
-                    JSON.stringify(wasmData, null, 2)
-                );
+                /* DEBUGGING ONLY */
+                // console.log(
+                //     "wasmData =",
+                //     JSON.stringify(wasmData, null, 2)
+                // );
                 
                 postMessage ({
                     type: "RUN_EVENT",

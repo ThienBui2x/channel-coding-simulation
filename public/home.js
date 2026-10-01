@@ -6,8 +6,8 @@ import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './ho
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
-import { GFpm } from './home-lut.js'
-import { isPrime, downloadBlob } from './home-utils.js'
+import { generateLUTFile } from './home-lut.js'
+import { downloadBlob } from './home-utils.js'
 
 let timerID = null;
 let mySimRequest = new Worker("home-services.js", { type: "module" });  
@@ -30,6 +30,13 @@ mySimRequest.onmessage = (e) => {
                 UI.polyDeg.value = msg.polyDec;
                 UI.polyOut.textContent = "Done ✔";
                 UI.polyButton.disabled = false;                
+                break;
+            case "LUT_TABLE_EXP_EVENT":
+                UI.expLutButton.disabled = false;
+                const q = Config.code.fieldVal;
+                const lutFile = generateLUTFile(q, msg.lutTable);
+                const blob = new Blob([lutFile], { type: "text/plain" }); 
+                downloadBlob(blob, `GF${q}_${Config.poly.vec}_LUT_Table.vh`);             
                 break;
             case "GEN_INFO_EVENT":
                 UI.genOut.textContent = "Done ✔";
@@ -116,14 +123,10 @@ window.addEventListener("load", () => {
     });     
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
-
         if(parseToConfig("POLY_CALC_EVENT") === 0) return;
-
         /* Avoid multiple Runs */
         UI.polyButton.disabled = true;
-
         UI.polyOut.textContent = "Calculating...";
-
         mySimRequest.postMessage({
             type: "POLY_CALC_EVENT",
             isPolyDegBoxChecked : UI.polyDegBox.checked,
@@ -133,14 +136,12 @@ window.addEventListener("load", () => {
     });
     UI.expLutButton.addEventListener("click", async () => {
         if(parseToConfig("LUT_TABLE_EXP_EVENT") === 0) return;
-
-        const gf = new GFpm(Config.code.fieldVal,
-                            Config.poly.deg,
-                            Config.poly.vec);
-        const LUTFile = gf.generateVH();
-
-        const blob = new Blob([LUTFile], { type: "text/plain" }); 
-        downloadBlob(blob, `GF${Config.code.fieldVal}_${Config.poly.vec}_LUT_Table.vh`);  
+        /* Avoid multiple Runs */
+        UI.expLutButton.disabled = true;
+        mySimRequest.postMessage({
+            type: "LUT_TABLE_EXP_EVENT",
+            Config: Config
+        });
     });    
     UI.genButton.addEventListener("click", async () => {  
         UI.genOut.textContent = "";

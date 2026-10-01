@@ -65,3 +65,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("wordFail",      &Perr<double>::wordFail);
     emscripten::function("getBERData",  &getBERData);
 }
+
+EMSCRIPTEN_BINDINGS(my_lut) {
+    emscripten::function("get_lut_table",  &get_lut_table);
+}
