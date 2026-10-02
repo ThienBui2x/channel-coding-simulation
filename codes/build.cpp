@@ -56,6 +56,7 @@ int main() {
     code.matrix        = req["codeCfg"]["matrix"];
     code.simType       = req["codeCfg"]["simType"];
     code.decodingType  = req["codeCfg"]["decType"];
+    code.isDual        = req["codeCfg"]["isDual"];
     code.isSystematic  = req["codeCfg"]["isSys"];
     code.isSimulation  = req["codeCfg"]["isSim"];
 

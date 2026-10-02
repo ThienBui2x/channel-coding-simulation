@@ -83,6 +83,7 @@ export const UI = {
     octals          : document.getElementById("code-octals"),
 
     systematicLabel : document.getElementById("systematic-label"),
+    dualBox         : document.getElementById("dualBox"),  
     systematicBox   : document.getElementById("systematicBox"),    
 
     /* ------------------- Decoder Information -------------------- */
@@ -242,6 +243,7 @@ export const Config = {
         },
         simType: Type.channels["hard"],
         decType: Type.decoding["ML_dec"],
+        isDual: false,
         isSys: false,
         isSim: Type.running["sim"],
         lc_os_dec: {

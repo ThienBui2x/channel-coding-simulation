@@ -434,6 +434,7 @@ function getNativeRequestData(body) {
     console.log("   * Matrix is: ", rx.codeCfg.matrix);
     console.log("   * SimType is: ", rx.codeCfg.simType);
     console.log("   * DecType is: ", rx.codeCfg.decType);
+    console.log("   * IsDual ? ", rx.codeCfg.isDual);
     console.log("   * IsSystematic ? ", rx.codeCfg.isSys);
     console.log("   * IsSimulation ? ", rx.codeCfg.isSim);
     console.log(" + Unique SimKey is: ", rx.simKey);

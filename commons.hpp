@@ -16,7 +16,6 @@ using namespace std;
 using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
 #else
 using F = Fp<FIELD_ID>;
-#define POLY_VEC std::array{0,0}    // To always get deg of 2
 #endif
 
 struct SimConfig {
@@ -61,6 +60,7 @@ struct CodeConfig {
     string octal;
     int simType;
     int decodingType;
+    bool isDual;
     bool isSystematic;
     bool isSimulation;
     LC_OS_Dec lc_osd;

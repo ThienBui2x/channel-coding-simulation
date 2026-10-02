@@ -96,11 +96,13 @@ export function parseToConfig (type) {
             return 0;
         } 
         Config.code.type = UI.code.value;
+        Config.code.isDual = UI.dualBox.checked;
         Config.code.isSys = UI.systematicBox.checked; 
 
         /* Parsing to Export Setting Config */
         {
             ExpConfig.code.type = Config.code.type;
+            ExpConfig.code.isDual = Config.code.isDual;
             ExpConfig.code.isSys = Config.code.isSys;
         }
 
@@ -400,13 +402,15 @@ function getUniqueKey(isInfoOnly) {
         key_infix = `(G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
     
+    let isDual = "";
+    if (Config.code.isDual === true) isDual = "(dual)";
     let isSys = "";
     if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
 
     /* Running code information only */
     if (isInfoOnly === true) {
-        key_posfix = `${isSys}`;
+        key_posfix = `${isDual} ${isSys}`;
         return `${key_prefix} ${key_infix} ${key_posfix}`;
     }
 
@@ -428,7 +432,7 @@ function getUniqueKey(isInfoOnly) {
                          `Size: ${Config.code.KVA_list_dec.size})`;
         }
         else key_posfix = `(${UI.decode.value})`;
-        key_posfix += ` (${UI.channelType.value}) ${isSys}` +
+        key_posfix += ` (${UI.channelType.value}) ${isDual} ${isSys}` +
                       `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
                       `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-` +
                       `Step:${Config.sim.stepVal}) )`;
@@ -640,6 +644,7 @@ export function parseJSONSettingFile (text) {
 
     /* Parsing Code Information */
     {
+        UI.dualBox.checked = cfg.code.isDual;
         UI.systematicBox.checked = cfg.code.isSys;
         UI.code.value = cfg.code.type;
         UI.code.dispatchEvent(new Event("change"));  /* Event triggered required */

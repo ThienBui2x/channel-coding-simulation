@@ -51,37 +51,78 @@ function buildCppCode() {
     let code = ``;
     if (Config.code.type === "Rep") {
         code += `    RepetitionCode<F> C(${Config.code.paramVal});\n`;
-        if (Config.code.isSys) 
-            code += `    C = RepetitionCode<F>(C.get_equivalent_code_in_standard_form());\n`;
+        if (Config.code.isDual) {
+            code += `    SingleParityCheckCode<F> Cd = C.get_dual();\n`;
+            if (Config.code.isSys) 
+                code += `    Cd = SingleParityCheckCode<F>(Cd.get_equivalent_code_in_standard_form());\n`;
+        }
+        else {
+            if (Config.code.isSys) 
+                code += `    C = RepetitionCode<F>(C.get_equivalent_code_in_standard_form());\n`;
+        }
     }
     else if (Config.code.type === "Ham") {
         code += `    HammingCode<F> C(${Config.code.paramVal});\n`;
-        if (Config.code.isSys) 
-            code += `    C = HammingCode<F>(C.get_equivalent_code_in_standard_form());\n`;        
+        if (Config.code.isDual) {
+            code += `    SimplexCode<F> Cd = C.get_dual();\n`;
+            if (Config.code.isSys) 
+                code += `    Cd = SimplexCode<F>(Cd.get_equivalent_code_in_standard_form());\n`;  
+        }
+        else {
+            if (Config.code.isSys) 
+                code += `    C = HammingCode<F>(C.get_equivalent_code_in_standard_form());\n`;  
+        }
     }
     else if (Config.code.type === "Gol") {
         code += `    GolayCode<F> C;\n`;
-        if (Config.code.isSys)
-            code += `    C = GolayCode<F>(C.get_equivalent_code_in_standard_form());\n`;  
+        if (Config.code.isDual) {
+            code += `    LinearCode<F> Cd = C.get_dual();\n`;
+            if (Config.code.isSys)
+                code += `    Cd = LinearCode<F>(Cd.get_equivalent_code_in_standard_form());\n`;  
+        }
+        else {
+            if (Config.code.isSys)
+                code += `    C = GolayCode<F>(C.get_equivalent_code_in_standard_form());\n`;              
+        }
     } 
     else if (Config.code.type === "RM") {
         code += `    RMCode C(${Config.code.orderVal}, ${Config.code.paramVal});\n`;
+        if (Config.code.isDual)
+            code += `    LinearCode<F> Cd = C.get_dual();\n`;
     }
     else if (Config.code.type === "RS") {
         code += `    RSCode<F> C(${Config.code.alpha}, ${Config.code.beta}, ${Config.code.paramVal});\n`;
-        if (Config.code.isSys)
-            code += `    C = RSCode<F>(C.get_equivalent_code_in_standard_form());\n`; 
+        if (Config.code.isDual) {
+            code += `    LinearCode<F> Cd = C.get_dual();\n`;
+            if (Config.code.isSys)
+                code += `    Cd = LinearCode<F>(Cd.get_equivalent_code_in_standard_form());\n`;             
+        }
+        else {
+            if (Config.code.isSys)
+                code += `    C = RSCode<F>(C.get_equivalent_code_in_standard_form());\n`;             
+        }
     } 
     else if (Config.code.type === "GRS") {
         code += 
 `    ${buildCppVector(`a`, Config.code.locator)}
     ${buildCppVector(`a`, Config.code.multiplier)}
     GRSCode<F> C(a, d, ${Config.code.paramVal});\n`;
+        if (Config.code.isDual) {
+            code += `    GRSCode<F> Cd = C.get_dual();\n`;
+            if (Config.code.isSys)
+                code += `    Cd = GRSCode<F>(Cd.get_equivalent_code_in_standard_form());\n`; 
+        }
+        else {
+            if (Config.code.isSys)
+                code += `    C = GRSCode<F>(C.get_equivalent_code_in_standard_form());\n`; 
+        }
     }
     else if (Config.code.type === "CC") {
         code += 
 `    ${buildCppG_cc()}
     ConvolutionalCode<F> C(G_cc, ${Config.code.paramVal}, termination_t::zero_terminated);\n`;
+        if (Config.code.isDual) 
+            code += `    LinearCode<F> Cd = C.get_dual();\n`;
     }
     code += 
 `    const size_t n = C.get_n();
@@ -97,12 +138,16 @@ function buildCppCode() {
         } else {
             code += `    LinearCode<F> C(n, n-k, H);\n`
         }
-        if (Config.code.isSys) 
-            code += `    C = LinearCode<F>(C.get_equivalent_code_in_standard_form());`; 
+        if (Config.code.isDual) {
+            code += `    LinearCode<F> Cd = C.get_dual();\n`;
+            if (Config.code.isSys) 
+                code += `    Cd = LinearCode<F>(Cd.get_equivalent_code_in_standard_form());`;             
+        } 
+        else {
+            if (Config.code.isSys) 
+                code += `    C = LinearCode<F>(C.get_equivalent_code_in_standard_form());`;             
+        }
     }
-
-    
-
     return code;
 }
 

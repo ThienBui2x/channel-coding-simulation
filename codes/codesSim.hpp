@@ -352,25 +352,54 @@ inline SimRes<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
     SimRes<double> res;
     if      (codeCfg.type == "Rep") {
         RepetitionCode<F> code(codeCfg.param);
-        if (codeCfg.isSystematic) {
-            code = RepetitionCode<F>(code.get_equivalent_code_in_standard_form());
+        if (codeCfg.isDual) {
+            SingleParityCheckCode<F> codeD = code.get_dual();
+            if (codeCfg.isSystematic) {
+                codeD = SingleParityCheckCode<F>(codeD.get_equivalent_code_in_standard_form());    
+            }
+            res = getSimData (codeD, simCfg, codeCfg);
         }
-        res = getSimData (code, simCfg, codeCfg);
+        else {
+            if (codeCfg.isSystematic) {
+                code = RepetitionCode<F>(code.get_equivalent_code_in_standard_form());
+            }
+            res = getSimData (code, simCfg, codeCfg);
+        }
     }
     else if (codeCfg.type == "Ham") {
         HammingCode<F> code(codeCfg.param);
-        if (codeCfg.isSystematic) {
-            code = HammingCode<F>(code.get_equivalent_code_in_standard_form());  
+        if (codeCfg.isDual) {
+            SimplexCode<F> codeD = code.get_dual();
+            if (codeCfg.isSystematic) {
+                codeD = SimplexCode<F>(codeD.get_equivalent_code_in_standard_form());   
+            }
+            res = getSimData(codeD, simCfg, codeCfg);
         }
-        res = getSimData (code, simCfg, codeCfg);
+        else {
+            if (codeCfg.isSystematic) {
+                code = HammingCode<F>(code.get_equivalent_code_in_standard_form());  
+            }
+            res = getSimData (code, simCfg, codeCfg);
+        }
+        
     }
     else if (codeCfg.type == "Gol") {
 #if (!EXTEND_FIELD && (FIELD_ID==2 || FIELD_ID==3))
         GolayCode<F> code;
-        if (codeCfg.isSystematic) {
-            code = GolayCode<F>(code.get_equivalent_code_in_standard_form());
-        } 
-        res =  getSimData (code, simCfg, codeCfg);       
+        if (codeCfg.isDual) {
+            LinearCode<F> codeD = code.get_dual();
+            if (codeCfg.isSystematic) {
+                codeD = LinearCode<F>(codeD.get_equivalent_code_in_standard_form());
+            } 
+            res =  getSimData (codeD, simCfg, codeCfg);   
+        }
+        else {
+            if (codeCfg.isSystematic) {
+                code = GolayCode<F>(code.get_equivalent_code_in_standard_form());
+            } 
+            res =  getSimData (code, simCfg, codeCfg);   
+        }
+    
 #else
         cerr << "ERROR: Golay code is supported for binary or tenary fields.\n";
 #endif        
@@ -379,38 +408,76 @@ inline SimRes<double> getBERData (SimConfig simCfg, CodeConfig codeCfg) {
 #if (!EXTEND_FIELD && FIELD_ID==2)        
         RMCode code(codeCfg.order, codeCfg.param);
         /* RMCode does not have "get_equivalent_code_in_standard_form" method */
-        res = getSimData (code, simCfg, codeCfg);
+        if (codeCfg.isDual) {
+            LinearCode<F> codeD = code.get_dual();
+            res =  getSimData (codeD, simCfg, codeCfg);   
+        }
+        else {
+            res = getSimData (code, simCfg, codeCfg);  
+        }         
 #else
         cerr << "ERROR: Reed-Muller code is only supported for binary field.\n";
 #endif         
     } 
     else if (codeCfg.type == "Lin") {
         LinearCode<F> code = buildLinearCode(codeCfg);
-        if (codeCfg.isSystematic) {
-            code = LinearCode<F>(code.get_equivalent_code_in_standard_form());  
+        if (codeCfg.isDual) {
+            LinearCode<F> codeD = code.get_dual();
+            if (codeCfg.isSystematic) {
+                codeD = LinearCode<F>(codeD.get_equivalent_code_in_standard_form());  
+            }  
+            res = getSimData (codeD, simCfg, codeCfg);          
         }
-        res = getSimData (code, simCfg, codeCfg);
+        else {
+            if (codeCfg.isSystematic) {
+                code = LinearCode<F>(code.get_equivalent_code_in_standard_form());  
+            }
+            res = getSimData (code, simCfg, codeCfg);
+        }
     }
     else if (codeCfg.type == "RS") {
         RSCode<F> code(codeCfg.alpha, codeCfg.beta, codeCfg.param);
-        if (codeCfg.isSystematic) {
-            code = RSCode<F>(code.get_equivalent_code_in_standard_form());  
+        if (codeCfg.isDual) {
+            LinearCode<F> codeD = code.get_dual();
+            if (codeCfg.isSystematic) {
+                codeD = LinearCode<F>(codeD.get_equivalent_code_in_standard_form());  
+            }  
+            res = getSimData (codeD, simCfg, codeCfg);          
         }
-        res = getSimData (code, simCfg, codeCfg);        
+        else {
+            if (codeCfg.isSystematic) {
+                code = RSCode<F>(code.get_equivalent_code_in_standard_form());  
+            }
+            res = getSimData (code, simCfg, codeCfg); 
+        }             
     }
     else if (codeCfg.type == "GRS") {
         GRSCode<F> code = buildGRSCode(codeCfg);
-        if (codeCfg.isSystematic) {
-            code = GRSCode<F>(code.get_equivalent_code_in_standard_form());
+        if (codeCfg.isDual) {
+            GRSCode<F> codeD = code.get_dual();
+            if (codeCfg.isSystematic) {
+                codeD = GRSCode<F>(codeD.get_equivalent_code_in_standard_form());  
+            }  
+            res = getSimData (codeD, simCfg, codeCfg);          
         }
-        res = getSimData (code, simCfg, codeCfg);
+        else {
+            if (codeCfg.isSystematic) {
+                code = GRSCode<F>(code.get_equivalent_code_in_standard_form());
+            }
+            res = getSimData (code, simCfg, codeCfg);
+        }          
     }
     else if (codeCfg.type == "CC") {    
         ConvolutionalCode<F> code = buildConvolutionalCode(codeCfg);  
         /* ConvolutionalCode does not have "get_equivalent_code_in_standard_form" method */
-        res = getSimData (code, simCfg, codeCfg);  
+        if (codeCfg.isDual) {
+            LinearCode<F> codeD = code.get_dual();
+            res = getSimData (codeD, simCfg, codeCfg);          
+        }
+        else {
+            res = getSimData (code, simCfg, codeCfg); 
+        }          
     }
-
     return res;
 }
 
@@ -436,7 +503,12 @@ inline std::string get_irr_poly_coe(size_t m) {
 }
 
 inline std::vector<double> get_lut_table(string op) {
+#if (EXTEND_FIELD)
     size_t Q = sqm(Fp<FIELD_ID>::get_size(), POLY_VEC.size()-1); 
+#else
+    size_t Q = Fp<FIELD_ID>::get_size();
+#endif
+    
     std::vector<double> lutTable;
     for (F::label_t i = 0; i < Q; i++) {
         for (F::label_t j = 0; j < Q; j++) {

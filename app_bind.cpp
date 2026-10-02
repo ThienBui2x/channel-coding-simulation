@@ -36,6 +36,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("octal",         &CodeConfig::octal)  
         .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
+        .field("isDual",        &CodeConfig::isDual)
         .field("isSys",         &CodeConfig::isSystematic)
         .field("isSim",         &CodeConfig::isSimulation)
         .field("lc_osd",        &CodeConfig::lc_osd)
