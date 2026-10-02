@@ -13,39 +13,36 @@ OUT_BIN = $(OUT_DIR)/build.out
 LOG_BIN = $(OUT_DIR)/build.log
 RES_BIN = $(OUT_DIR)/result.json
 
-# Compiling Flags
-CXXFLAGS = \
-  -O3 \
-  -fwasm-exceptions \
+# Native C++ Compiling Flags
+CXXFLAGS =                        \
+  -O3                             \
   -std=c++20
 
 # Include Headers
-INCLUDES = \
-  -I$(CECCO_LIB)/cecco \
-  -I$(CECCO_WEB_ROOT) \
-  -I$(CECCO_WEB_ROOT)/codes \
+INCLUDES =                        \
+  -I$(CECCO_LIB)/cecco            \
+  -I$(CECCO_WEB_ROOT)             \
+  -I$(CECCO_WEB_ROOT)/codes       \
 
-# Defined Macros for preprocessing - controlled by server!
-# For local test only
-#   -DOCTAL_LIST={5,7}
-DEFINES = \
-  -DEXTEND_FIELD=0					\
-  -DFIELD_ID=2						\
+DEFINES =                         \
+  -DEXTEND_FIELD=1					      \
+  -DFIELD_ID=2						        \
   -DPOLY_VEC="std::array{1,1,1}"	\
 
 # Flags
-EM_FLAGS = \
-  $(CXXFLAGS) \
-  -s WASM=1 \
-  -s MODULARIZE=1 \
-  -s EXPORT_NAME="createModule" \
-  -s DEFAULT_TO_CXX=1 \
-  -s ASSERTIONS=2 \
-  -s ALLOW_MEMORY_GROWTH=1 \
-  -s INITIAL_MEMORY=64MB \
-  -lembind \
-  $(INCLUDES) \
-  -s ENVIRONMENT=web,worker \
+EM_FLAGS =                        \
+  $(CXXFLAGS)                     \
+  -fwasm-exceptions               \
+  -s WASM=1                       \
+  -s MODULARIZE=1                 \
+  -s EXPORT_NAME="createModule"   \
+  -s DEFAULT_TO_CXX=1             \
+  -s ASSERTIONS=2                 \
+  -s ALLOW_MEMORY_GROWTH=1        \
+  -s INITIAL_MEMORY=64MB          \
+  -lembind                        \
+  $(INCLUDES)                     \
+  -s ENVIRONMENT=web,worker       \
   ${DEFINES}
 
 # Make rules
