@@ -6,6 +6,7 @@
 #include <cmath>
 
 #define CECCO_ERASURE_SUPPORT
+#define CECCO_USE_LUTS_FOR_FP
 #include "cecco.hpp"
 
 using namespace CECCO;
@@ -59,6 +60,7 @@ struct CodeConfig {
     string octal;
     int simType;
     int decodingType;
+    bool isDual;
     bool isSystematic;
     bool isSimulation;
     LC_OS_Dec lc_osd;
@@ -81,7 +83,8 @@ struct SimRes {
     size_t k;  
     int lenPerr;
     std::vector<Perr<T>> perr; 
-    std::vector<T> EbNO_sup;
+    std::vector<T> EbNO_const;
+    std::vector<T> peVals;
 };
 
 enum SimType {

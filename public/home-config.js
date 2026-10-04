@@ -1,6 +1,3 @@
-
-export const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
-
 export const UI = {
     /* ---------------------- Authentication ---------------------- */
     beforeLog       : document.getElementById("before-log"), 
@@ -86,6 +83,7 @@ export const UI = {
     octals          : document.getElementById("code-octals"),
 
     systematicLabel : document.getElementById("systematic-label"),
+    dualBox         : document.getElementById("dualBox"),  
     systematicBox   : document.getElementById("systematicBox"),    
 
     /* ------------------- Decoder Information -------------------- */
@@ -127,6 +125,8 @@ export const UI = {
     fileOut         : document.getElementById("file-output"),
 
     expCfgButton    : document.getElementById("expcfg-btn"),
+    qrButton        : document.getElementById("qr-btn"),
+    qrBox           : document.getElementById("qrBox"),
     impCfgFile      : document.getElementById("json-file"),
 
     runButton       : document.getElementById("run-btn"),
@@ -177,6 +177,8 @@ export const UI = {
     },
     erasureOut      : document.getElementById("erasure-out"),
     erasureSlider   : document.getElementById("erasure-slider"),
+
+    graph           : document.getElementById("graph"),
 }
 
 export const Type = {
@@ -211,6 +213,7 @@ export const Type = {
 }
 
 export const Config = {
+    SERVER: '',
     isGrantAccess : false,
     sim: {
         goalVal: 10,
@@ -240,6 +243,7 @@ export const Config = {
         },
         simType: Type.channels["hard"],
         decType: Type.decoding["ML_dec"],
+        isDual: false,
         isSys: false,
         isSim: Type.running["sim"],
         lc_os_dec: {
@@ -273,7 +277,8 @@ export const dataCache = {};
 export const infoCache = {};
 
 export const currTraceKey = {
-    value: ``
+    value: ``,
+    type: ``
 };
 export const currTrace = Object.fromEntries(
     Object.keys(Type.decoding).map(dec => [dec, decoderTrace()])

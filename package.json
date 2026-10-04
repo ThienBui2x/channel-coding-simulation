@@ -1,28 +1,30 @@
 {
-  "name": "web-assembly-test",
+  "name": "channel-coding-simulation",
   "version": "1.0.0",
-  "description": "",
-  "main": "server.js",
+  "description": "[Run Application Example](https://obtrusive-irritably-resonant.ngrok-free.dev/)",
+  "main": "server-configs.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ThienBui2x/web-assembly-test.git"
+    "url": "git+https://github.com/ThienBui2x/channel-coding-simulation.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/ThienBui2x/web-assembly-test/issues"
+    "url": "https://github.com/ThienBui2x/channel-coding-simulation/issues"
   },
-  "homepage": "https://github.com/ThienBui2x/web-assembly-test#readme",
+  "homepage": "https://github.com/ThienBui2x/channel-coding-simulation#readme",
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "better-sqlite3": "^12.11.1",
+    "better-sqlite3": "^13.0.3",
+    "bullmq": "^6.3.8",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
-    "nodemailer": "^9.0.1"
+    "ioredis": "^6.0.0",
+    "nodemailer": "^10.0.10"
   }
 }

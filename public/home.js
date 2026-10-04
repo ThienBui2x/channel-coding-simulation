@@ -6,8 +6,8 @@ import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './ho
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
-import { GFpm } from './home-lut.js'
-import { isPrime, downloadBlob } from './home-utils.js'
+import { generateLUTFile } from './home-lut.js'
+import { downloadBlob } from './home-utils.js'
 
 let timerID = null;
 let mySimRequest = new Worker("home-services.js", { type: "module" });  
@@ -30,6 +30,13 @@ mySimRequest.onmessage = (e) => {
                 UI.polyDeg.value = msg.polyDec;
                 UI.polyOut.textContent = "Done ✔";
                 UI.polyButton.disabled = false;                
+                break;
+            case "LUT_TABLE_EXP_EVENT":
+                UI.expLutButton.disabled = false;
+                const q = Config.code.fieldVal;
+                const lutFile = generateLUTFile(q, msg.lutTable);
+                const blob = new Blob([lutFile], { type: "text/plain" }); 
+                downloadBlob(blob, `GF${q}_${Config.poly.vec}_LUT_Table.vh`);             
                 break;
             case "GEN_INFO_EVENT":
                 UI.genOut.textContent = "Done ✔";
@@ -84,6 +91,9 @@ window.addEventListener("DOMContentLoaded", () => {
 
 /* "load" - takes place later when everything is loaded (image, Plotly,...) */
 window.addEventListener("load", () => {
+    /* Load SERVER web-link - depending on different physical machine */
+    loadStaticConfig();
+
     UI.logButton.addEventListener("click", async () => {
         UI.logPass.value = "";
         UI.logWindow.classList.remove("hidden");
@@ -113,14 +123,10 @@ window.addEventListener("load", () => {
     });     
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
-
         if(parseToConfig("POLY_CALC_EVENT") === 0) return;
-
         /* Avoid multiple Runs */
         UI.polyButton.disabled = true;
-
         UI.polyOut.textContent = "Calculating...";
-
         mySimRequest.postMessage({
             type: "POLY_CALC_EVENT",
             isPolyDegBoxChecked : UI.polyDegBox.checked,
@@ -130,14 +136,12 @@ window.addEventListener("load", () => {
     });
     UI.expLutButton.addEventListener("click", async () => {
         if(parseToConfig("LUT_TABLE_EXP_EVENT") === 0) return;
-
-        const gf = new GFpm(Config.code.fieldVal,
-                            Config.poly.deg,
-                            Config.poly.vec);
-        const LUTFile = gf.generateVH();
-
-        const blob = new Blob([LUTFile], { type: "text/plain" }); 
-        downloadBlob(blob, `GF${Config.code.fieldVal}_${Config.poly.vec}_LUT_Table.vh`);  
+        /* Avoid multiple Runs */
+        UI.expLutButton.disabled = true;
+        mySimRequest.postMessage({
+            type: "LUT_TABLE_EXP_EVENT",
+            Config: Config
+        });
     });    
     UI.genButton.addEventListener("click", async () => {  
         UI.genOut.textContent = "";
@@ -241,12 +245,34 @@ window.addEventListener("load", () => {
 
         /* Convert to JSON with default dump format (null) & 4-spaces indentation */
         const encoded = btoa(JSON.stringify(ExpConfig));
-        const shareURL = `${window.location.origin}/?cfg=${encoded}`;
+        const shareURL = `${window.location.href}?cfg=${encoded}`;
         ExpConfig.shareURL = shareURL;
         const jsonText = JSON.stringify(ExpConfig, null, 4);
         const blob = new Blob([jsonText], { type: "text/plain" }); 
         downloadBlob(blob, "Settings.json");  
     });
+    UI.qrButton.addEventListener("click", async () => { 
+        UI.msgOut.textContent = "";
+        UI.runOut.textContent = "";
+        UI.errOut.textContent = "";
+
+        if(parseToConfig("RUN_EVENT") === 0) return;
+
+        /* Convert to JSON with default dump format (null) & 4-spaces indentation */
+        const encoded = btoa(JSON.stringify(ExpConfig));
+        const shareURL = `${window.location.href}?cfg=${encoded}`;
+        /* --- QR code generation --- */
+        const qr = new QRious({
+            value: shareURL,
+            size: 200
+        });
+        /* Insert QR image into your UI box */
+        const img = document.createElement("img");
+        img.src = qr.toDataURL();
+        img.alt = "QR code for shared configuration";
+
+        UI.qrBox.appendChild(img);    
+    });    
     UI.impCfgFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -399,4 +425,10 @@ function openTimeout() {
                 
         UI.timeWindow.classList.add("hidden");  
     };
+}
+
+async function loadStaticConfig() {
+  const res = await fetch('./static-configs.json');
+  const cfg = await res.json();
+  Config.SERVER= cfg.SERVER;
 }

@@ -36,6 +36,7 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("octal",         &CodeConfig::octal)  
         .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
+        .field("isDual",        &CodeConfig::isDual)
         .field("isSys",         &CodeConfig::isSystematic)
         .field("isSim",         &CodeConfig::isSimulation)
         .field("lc_osd",        &CodeConfig::lc_osd)
@@ -56,11 +57,16 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("codeDim",       &SimRes<double>::k)   
         .field("lenPerr",       &SimRes<double>::lenPerr)  
         .field("perr",          &SimRes<double>::perr)  
-        .field("EbNO_sup",      &SimRes<double>::EbNO_sup); 
+        .field("EbNO_const",    &SimRes<double>::EbNO_const)
+        .field("peVals",        &SimRes<double>::peVals);
     emscripten::value_object<Perr<double>>("PerrDouble")
         .field("px",            &Perr<double>::px)
         .field("bitErr",        &Perr<double>::bitErr)
         .field("wordErr",       &Perr<double>::wordErr)
         .field("wordFail",      &Perr<double>::wordFail);
     emscripten::function("getBERData",  &getBERData);
+}
+
+EMSCRIPTEN_BINDINGS(my_lut) {
+    emscripten::function("get_lut_table",  &get_lut_table);
 }

@@ -1,6 +1,4 @@
-import { toUnderscore, polyVecToDeg } from './home-utils.js'
-
-const SERVER = "https://obtrusive-irritably-resonant.ngrok-free.dev"; 
+import { polyVecToDeg } from './home-utils.js'
 
 onmessage = async (e) => {
     const msg = e.data;
@@ -44,7 +42,8 @@ onmessage = async (e) => {
             matrix: String(msg.Config.code.matrix.value),                    
             simType: Number(msg.Config.code.simType),
             decType : Number(msg.Config.code.decType),
-            isSys: Boolean(msg.Config.code.isSys),
+            isDual : Boolean(msg.Config.code.isDual),
+            isSys : Boolean(msg.Config.code.isSys),
             isSim : Boolean(msg.Config.code.isSim),
             lc_osd : lc_osd,
             GSA : GSA,
@@ -73,6 +72,26 @@ onmessage = async (e) => {
                 }
                 break;
 
+            case "LUT_TABLE_EXP_EVENT":
+                Module = await loadWasm(msg.Config); 
+                console.log("LUT_TABLE_EXP_EVENT");
+                console.log(Object.keys(Module));
+                const lutTable = {
+                    add: Array.from(Module.get_lut_table("add")),
+                    sub: Array.from(Module.get_lut_table("sub")),
+                    mul: Array.from(Module.get_lut_table("mul")),
+                    div: Array.from(Module.get_lut_table("div"))
+                };
+                /* DEBUGGING ONLY */
+                // console.log(JSON.stringify(lutTable, null, 2));
+              
+                postMessage ({
+                    type: "LUT_TABLE_EXP_EVENT",
+                    success: true,
+                    lutTable
+                });
+                break;
+
             case "GEN_INFO_EVENT":
                 /* Always run with non-extend mode */
                 Module = await loadWasm(msg.Config);  
@@ -84,12 +103,13 @@ onmessage = async (e) => {
                     wasmRaw
                 }); 
                 break;
-
+            
             case "RUN_EVENT":
                 Module = await loadWasm(msg.Config);  
                 /* "calledRun" - Internal Emscripten state flag, 
                  * used to avoid double initialization 
                  */
+                console.log("RUN_EVENT");
                 console.log(Object.keys(Module));
 
                 wasmRaw = Module.getBERData(simCfg, codeCfg);  
@@ -105,13 +125,14 @@ onmessage = async (e) => {
                         wordErr: Array.from(p.wordErr),
                         wordFail: Array.from(p.wordFail)
                     })),
-
-                    EbNO_sup: Array.from(wasmRaw.EbNO_sup)
+                    EbNO_const: Array.from(wasmRaw.EbNO_const),
+                    peVals: Array.from(wasmRaw.peVals),
                 };
-                console.log(
-                    "wasmData =",
-                    JSON.stringify(wasmData, null, 2)
-                );
+                /* DEBUGGING ONLY */
+                // console.log(
+                //     "wasmData =",
+                //     JSON.stringify(wasmData, null, 2)
+                // );
                 
                 postMessage ({
                     type: "RUN_EVENT",
@@ -139,8 +160,9 @@ onmessage = async (e) => {
     }     
 };
 
+
 async function loadWasm(Config) {    
-    const urlReqStr = `${SERVER}/wasm?`;
+    const urlReqStr = `${Config.SERVER}/wasm?`;
     let baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
     /* Force to compile with base finite field */
     if (Config.poly.vec == "0")
@@ -169,7 +191,7 @@ async function loadWasm(Config) {
     /* 2nd Fetch to poll Job's results from server */
     let res;
     while (true) {
-        res = await fetch(`${SERVER}/wasm/${jobId}`);
+        res = await fetch(`${Config.SERVER}/wasm/${jobId}`);
         const contentType = res.headers.get("content-type") || "";
         /* compilation finished -> got JS file */
         if (contentType.includes("javascript")) {
@@ -188,7 +210,7 @@ async function loadWasm(Config) {
     }
 
     /* Locate the matching 'output' (a.k.a 'output') directory */
-    let base =  `${SERVER}/output/wasm/` +
+    let base =  `${Config.SERVER}/output/wasm/` +
                 `finiteField_${Config.code.fieldVal}/` +
                 `polyVector_${Config.poly.vec}/`;
 
@@ -231,7 +253,7 @@ async function loadWasm(Config) {
 }
 
 async function scheduleNative (Config, simCfg, codeCfg) {
-    const urlReqStr = `${SERVER}/native?`;
+    const urlReqStr = `${Config.SERVER}/native?`;
     const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
     const req = {
         fieldVal: baseFieldVal,

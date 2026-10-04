@@ -6,6 +6,9 @@ node_modules/
 # User Database
 *.db
 
+# Redis background savings
+*.rdb
+
 # .wasm and its loader.js files
 output/
 
@@ -22,3 +25,6 @@ output/
 # All test .cpp files
 test_func.cpp
 codes/codesSim.cpp
+
+# JS-frontend static-configs
+public/static-configs.json

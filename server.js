@@ -362,7 +362,8 @@ app.post("/native", async (req, res) => {
 // 🚀 8. START SERVER
 // =====================================================
 app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+    // Take the web-link from ~/.bashrc
+    console.log(`Server running at ${process.env.CECCO_WEB_SERVER}/`);
 });
 
 // =====================================================
@@ -433,6 +434,7 @@ function getNativeRequestData(body) {
     console.log("   * Matrix is: ", rx.codeCfg.matrix);
     console.log("   * SimType is: ", rx.codeCfg.simType);
     console.log("   * DecType is: ", rx.codeCfg.decType);
+    console.log("   * IsDual ? ", rx.codeCfg.isDual);
     console.log("   * IsSystematic ? ", rx.codeCfg.isSys);
     console.log("   * IsSimulation ? ", rx.codeCfg.isSim);
     console.log(" + Unique SimKey is: ", rx.simKey);

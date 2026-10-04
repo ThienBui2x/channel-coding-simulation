@@ -1,12 +1,11 @@
 # Compiler
-EMCC = emcc
+EMCC = em++
 CXX = clang++-18
 
 # Inputs (can be overridden from CLI)
-ROOT ?= /home/thienbui/Desktop/wa_ws/web-assembly-test
-SRC_JS ?= $(ROOT)/app_bind.cpp
-SRC_BIN ?= $(ROOT)/codes/build.cpp
-OUT_DIR ?= $(ROOT)/output
+SRC_JS ?= $(CECCO_WEB_ROOT)/app_bind.cpp
+SRC_BIN ?= $(CECCO_WEB_ROOT)/codes/build.cpp
+OUT_DIR ?= $(CECCO_WEB_ROOT)/output
 
 # Output
 OUT_JS = $(OUT_DIR)/module.js
@@ -14,38 +13,36 @@ OUT_BIN = $(OUT_DIR)/build.out
 LOG_BIN = $(OUT_DIR)/build.log
 RES_BIN = $(OUT_DIR)/result.json
 
-# Compiling Flags
-CXXFLAGS = \
-  -O3 \
+# Native C++ Compiling Flags
+CXXFLAGS =                        \
+  -O3                             \
   -std=c++20
 
 # Include Headers
-INCLUDES = \
-  -I/home/thienbui/Desktop/wa_ws/cecco \
-  -I$(ROOT) \
-  -I$(ROOT)/codes \
+INCLUDES =                        \
+  -I$(CECCO_LIB)/cecco            \
+  -I$(CECCO_WEB_ROOT)             \
+  -I$(CECCO_WEB_ROOT)/codes       \
 
-# Defined Macros for preprocessing - controlled by server!
-# For local test only
-#   -DOCTAL_LIST={5,7}
-DEFINES = \
-  -DEXTEND_FIELD=0					\
-  -DFIELD_ID=2						\
+DEFINES =                         \
+  -DEXTEND_FIELD=1					      \
+  -DFIELD_ID=2						        \
   -DPOLY_VEC="std::array{1,1,1}"	\
 
 # Flags
-EM_FLAGS = \
-  $(CXXFLAGS) \
-  -s WASM=1 \
-  -s MODULARIZE=1 \
-  -s EXPORT_NAME="createModule" \
-  -s NO_DISABLE_EXCEPTION_CATCHING \
-  -s ASSERTIONS=2 \
-  -s ALLOW_MEMORY_GROWTH=1 \
-  -s INITIAL_MEMORY=64MB \
-  -lembind \
-  $(INCLUDES) \
-  -s ENVIRONMENT=web,worker \
+EM_FLAGS =                        \
+  $(CXXFLAGS)                     \
+  -fwasm-exceptions               \
+  -s WASM=1                       \
+  -s MODULARIZE=1                 \
+  -s EXPORT_NAME="createModule"   \
+  -s DEFAULT_TO_CXX=1             \
+  -s ASSERTIONS=2                 \
+  -s ALLOW_MEMORY_GROWTH=1        \
+  -s INITIAL_MEMORY=64MB          \
+  -lembind                        \
+  $(INCLUDES)                     \
+  -s ENVIRONMENT=web,worker       \
   ${DEFINES}
 
 # Make rules
