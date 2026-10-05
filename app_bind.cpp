@@ -1,14 +1,17 @@
 #include <emscripten/bind.h>
-#include "commons.hpp"
-#include "codesSim.hpp"
+#include "sims.hpp"
+#include "misc.hpp"
 
 #if !EXTEND_FIELD
 EMSCRIPTEN_BINDINGS(my_polynomials) {
     emscripten::function("get_irr_poly_coe", &get_irr_poly_coe);
 }
 #endif
+EMSCRIPTEN_BINDINGS(my_lut_tables) {
+    emscripten::function("get_lut_table",  &get_lut_table);
+}
 
-EMSCRIPTEN_BINDINGS(my_codes) {
+EMSCRIPTEN_BINDINGS(my_simulations) {
     /* Standard (nested) vector need to be explicitly registered */
     emscripten::register_vector<double>("VectorDouble");
     emscripten::register_vector<Perr<double>>("VectorPerrDouble");
@@ -37,8 +40,8 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("simType",       &CodeConfig::simType)
         .field("decType",       &CodeConfig::decodingType)
         .field("isDual",        &CodeConfig::isDual)
-        .field("isSys",         &CodeConfig::isSystematic)
-        .field("isSim",         &CodeConfig::isSimulation)
+        .field("isSys",         &CodeConfig::isSys)
+        .field("isSim",         &CodeConfig::isSim)
         .field("lc_osd",        &CodeConfig::lc_osd)
         .field("GSA",           &CodeConfig::GSA)
         .field("KVA",           &CodeConfig::KVA);
@@ -65,8 +68,4 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("wordErr",       &Perr<double>::wordErr)
         .field("wordFail",      &Perr<double>::wordFail);
     emscripten::function("getBERData",  &getBERData);
-}
-
-EMSCRIPTEN_BINDINGS(my_lut) {
-    emscripten::function("get_lut_table",  &get_lut_table);
 }
