@@ -16,21 +16,7 @@ onmessage = async (e) => {
             stepPx          : Number(msg.Config.sim.stepPxVal),
             isInfoOnly      : Boolean(msg.Config.sim.isInfoOnly)
         };
-        const codeCfg = {
-            type            : String(msg.Config.code.type),
-            isDual          : Boolean(msg.Config.code.isDual),
-            isSys           : Boolean(msg.Config.code.isSys),
-            param           : Number(msg.Config.code.paramVal),
-            matType         : String(msg.Config.code.matrix.type),
-            // matHash         : String(msg.Config.code.matrix.hash),      // For native-build
-            matrix          : String(msg.Config.code.matrix.value),    
-            order           : Number(msg.Config.code.orderVal),
-            alpha           : Number(msg.Config.code.alpha),
-            beta            : Number(msg.Config.code.beta),
-            locator         : String(msg.Config.code.locator),
-            multiplier      : String(msg.Config.code.multiplier),
-            octal           : String(msg.Config.code.octalList)
-        }; 
+        const codeCfg = toCodeCfg(msg.Config.code);
         const lc_osd = {
             delta           : Number(msg.Config.code.lc_os_dec.delta),
             ellMax          : Number(msg.Config.code.lc_os_dec.ellMax)
@@ -54,10 +40,11 @@ onmessage = async (e) => {
         const berCfgs = {
             sim             : simCfg,
             code            : codeCfg,
-            dec             : decCfg
+            dec             : decCfg,
+            comps           : {}        // Init after loading WASM Module
         };     
         switch (msg.type) {
-            case "POLY_CALC_EVENT":
+            case "POLY_CALC_EVENT": {
                 if (msg.isPolyDegBoxChecked === true) {
                     /* Always run with non-extend mode */
                     Module = await loadWasm(msg.Config); 
@@ -78,8 +65,8 @@ onmessage = async (e) => {
                     }); 
                 }
                 break;
-
-            case "LUT_TABLE_EXP_EVENT":
+            }
+            case "LUT_TABLE_EXP_EVENT": {
                 Module = await loadWasm(msg.Config); 
                 console.log("LUT_TABLE_EXP_EVENT");
                 console.log(Object.keys(Module));
@@ -98,11 +85,24 @@ onmessage = async (e) => {
                     lutTable
                 });
                 break;
-
-            case "GEN_INFO_EVENT":
+            }    
+            case "GEN_INFO_EVENT": {
                 /* Always run with non-extend mode */
-                Module = await loadWasm(msg.Config);  
-                wasmRaw = Module.getBERData(berCfgs);  
+                Module = await loadWasm(msg.Config); 
+                console.log("GET_INFO_EVENT"); 
+                
+                /* Initialize comps as JS array */
+                const comps = (msg.Config.code.type === "Prod")
+                    ? [toCodeCfg(msg.Config.codeA), toCodeCfg(msg.Config.codeB)]
+                    : [];   
+                /* Create the C++ vector and fill it from the JS array */
+                const convertComps = new Module.VectorCodeConfig();
+                for (const c of comps) convertComps.push_back(c);
+                /* Copy the config and swap in the C++ vector */
+                const convertBerCfgs = { ...berCfgs, comps: convertComps };
+                /* Get Simulation */
+                try { wasmRaw = Module.getBERData(convertBerCfgs); }
+                finally { convertComps.delete(); }
 
                 postMessage ({
                     type: "GEN_INFO_EVENT",
@@ -110,16 +110,28 @@ onmessage = async (e) => {
                     wasmRaw
                 }); 
                 break;
-            
-            case "RUN_EVENT":
-                Module = await loadWasm(msg.Config);  
+            }
+            case "RUN_EVENT": {
                 /* "calledRun" - Internal Emscripten state flag, 
                  * used to avoid double initialization 
-                 */
+                 */                
+                Module = await loadWasm(msg.Config);
                 console.log("RUN_EVENT");
-                console.log(Object.keys(Module));
+                console.log(Object.keys(Module));  
 
-                wasmRaw = Module.getBERData(berCfgs);  
+                /* Initialize comps as JS array */
+                const comps = (msg.Config.code.type === "Prod")
+                    ? [toCodeCfg(msg.Config.codeA), toCodeCfg(msg.Config.codeB)]
+                    : [];   
+                /* Create the C++ vector and fill it from the JS array */
+                const convertComps = new Module.VectorCodeConfig();
+                for (const c of comps) convertComps.push_back(c);
+                /* Copy the config and swap in the C++ vector */
+                const convertBerCfgs = { ...berCfgs, comps: convertComps };
+                /* Get Simulation */
+                try { wasmRaw = Module.getBERData(convertBerCfgs); }
+                finally { convertComps.delete(); }
+
                 /* Convert to JS Array to be properly copied by Worker */
                 const wasmData = {
                     codeLen: wasmRaw.codeLen,
@@ -136,10 +148,10 @@ onmessage = async (e) => {
                     peVals: Array.from(wasmRaw.peVals),
                 };
                 /* DEBUGGING ONLY */
-                // console.log(
-                //     "wasmData =",
-                //     JSON.stringify(wasmData, null, 2)
-                // );
+                console.log(
+                    "wasmData =",
+                    JSON.stringify(wasmData, null, 2)
+                );
                 
                 postMessage ({
                     type: "RUN_EVENT",
@@ -147,8 +159,8 @@ onmessage = async (e) => {
                     wasmData
                 });  
                 break;  
-                
-            case "SCHEDULE_EVENT":
+            }  
+            case "SCHEDULE_EVENT": {
                 const jobId = await scheduleNative (msg.Config, simCfg, codeCfg);
                 postMessage ({
                     type: "SCHEDULE_EVENT",
@@ -156,6 +168,7 @@ onmessage = async (e) => {
                     jobId
                 });  
                 break;
+            }
         }
     } catch (err) {
         console.log("ERRORS: ", err);
@@ -286,4 +299,22 @@ async function scheduleNative (Config, simCfg, codeCfg) {
     }
     const resJob = await reqJob.json();
     return resJob.jobId;
+}
+
+function toCodeCfg(code) {
+    return {
+        type            : String(code.type),
+        isDual          : Boolean(code.isDual),
+        isSys           : Boolean(code.isSys),
+        param           : Number(code.paramVal),
+        matType         : String(code.matrix.type),
+        // matHash         : String(code.matrix.hash),      // For native-build
+        matrix          : String(code.matrix.value),    
+        order           : Number(code.orderVal),
+        alpha           : Number(code.alpha),
+        beta            : Number(code.beta),
+        locator         : String(code.locator),
+        multiplier      : String(code.multiplier),
+        octal           : String(code.octalList)        
+    };
 }

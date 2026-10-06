@@ -55,8 +55,19 @@ export const UI = {
         RS          : document.getElementById("rsolomon-fields"),
         GRS         : document.getElementById("grsolomon-fields"),
         CC          : document.getElementById("convolution-fields"),
-        Lin         : document.getElementById("linear-fields")
+        Lin         : document.getElementById("linear-fields"),
+        Prod        : document.getElementById("product-fields")
     },
+    codeA           : document.getElementById("codeA-select"),
+    codeASections: {
+        Ham         : document.getElementById("hammingA-fields"), 
+    },
+    paramA          : document.getElementById("code-paramA"),
+    codeB           : document.getElementById("codeB-select"),
+    codeBSections: {
+        Ham         : document.getElementById("hammingB-fields"), 
+    },  
+    paramB          : document.getElementById("code-paramB"),  
 
     GMatBox         : document.getElementById("GMatBox"),
     HMatBox         : document.getElementById("HMatBox"),
@@ -73,6 +84,7 @@ export const UI = {
         RS          : document.getElementById("code-dim"),
         GRS         : document.getElementById("code-gdim"),
         CC          : document.getElementById("code-size"),
+        Prod        : document.getElementById("code-iteration"),
     },
     order           : document.getElementById("code-order"),
     channelType     : document.getElementById("channel-select"),
@@ -259,6 +271,8 @@ export const Config = {
             size: 8
         }
     },
+    codeA: {},
+    codeB: {},
     poly: {
         deg: 1,
         vec: "0"
@@ -270,6 +284,8 @@ export const Config = {
 export const ExpConfig = {
     poly: {},
     code: {},
+    codeA: {},
+    codeB: {},    
     sim: {},
 }
 

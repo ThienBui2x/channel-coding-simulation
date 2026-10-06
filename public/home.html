@@ -113,6 +113,7 @@
                         <option value="RS">Reed-Solomon Code</option>
                         <option value="GRS">General RS Code</option>
                         <option value="CC">Convolutional Code</option>
+                        <option value="Prod">Product Code</option>
                     </select>
 
                     <!-- Repetition -->
@@ -126,8 +127,7 @@
                         <input type="number" id="code-param" class="form-input" value="3" min="3">
                     </div>
                     <!-- Golay -->
-                    <div id="golay-fields" style="display:none;">
-                    </div>
+                    <div id="golay-fields" style="display:none;"></div>
                     <!-- Reed Muller -->
                     <div id="rmuller-fields" style="display:none;">
                         <label class="form-label">Order:</label>
@@ -185,7 +185,35 @@
                     <textarea id="matrix-input" class="form-box"
                         rows="6"></textarea>
                 </div>
-              
+                <!-- Product Code -->
+                <div id="product-fields" style="display:none;">
+                    <div class="form-group">
+                        <label class="form-label">|-Iteration:</label>
+                        <input type="number" id="code-iteration" class="form-input" value="2" min="2">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">|--Code A:</label>
+                        <select id="codeA-select" class="form-input" style="width: auto;">
+                            <option value="">--Select Code--</option>
+                            <option value="Ham">Hamming Code</option>
+                        </select>  
+                        <div id="hammingA-fields" style="display:none;">
+                            <label class="form-label">Code Parameter:</label>
+                            <input type="number" id="code-paramA" class="form-input" value="3" min="3">
+                        </div>                                              
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">|--Code B:</label>
+                        <select id="codeB-select" class="form-input" style="width: auto;">
+                            <option value="">--Select Code--</option>
+                            <option value="Ham">Hamming Code</option>
+                        </select>  
+                        <div id="hammingB-fields" style="display:none;">
+                            <label class="form-label">Code Parameter:</label>
+                            <input type="number" id="code-paramB" class="form-input" value="3" min="3">
+                        </div>                                              
+                    </div>                    
+                </div>
                 <div id="shared-fields" style="display:none;">
                     <div class="form-group">
                         <label class="form-label"><input type="checkbox" id="dualBox"> 

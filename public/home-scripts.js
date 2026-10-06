@@ -63,13 +63,16 @@ UI.code.addEventListener("change", function () {
     /* Show shared fields */
     UI.sharedSection.style.display = "block";
     /* Standard form availability */
-    if (UI.code.value === "RM" || UI.code.value === "CC") {
+    if (UI.code.value === "RM" || UI.code.value === "CC" || UI.code.value === "Prod") {
         UI.systematicLabel.setAttribute("line1", "This code doesn't have standard-form");
         UI.systematicBox.disabled = true;
+        if (UI.code.value === "Prod") UI.systematicBox.checked = true;
     } else{
         UI.systematicLabel.setAttribute("line1", "");
         UI.systematicBox.disabled = false;
     }
+    /* Duality availability */
+    UI.dualBox.disabled = (UI.code.value === "Prod");
 });
 
 /* Example for matrix input format */
@@ -115,6 +118,22 @@ UI.field.addEventListener("change", updateConstraintsForGolayCode);
 UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 /* ----------------------- End of Showing Option for Golay Code ------------------------ */
 
+/* ------------------------ Showing Option for Product Code ---------------------------- */
+function updateSubCodeSections(select, sections) {
+    const value = select.value;
+
+    /* Hide all code sections */
+    Object.values(sections).forEach(sec => sec.style.display = "none");
+    if (!value) return;
+    /* Show selected section */
+    if (sections[value]) {
+        sections[value].style.display = "block";
+    } 
+}
+UI.codeA.addEventListener("change", () => updateSubCodeSections(UI.codeA, UI.codeASections));
+UI.codeB.addEventListener("change", () => updateSubCodeSections(UI.codeB, UI.codeBSections));
+/* --------------------- End of Showing Option for Product Code ------------------------ */
+
 /* --------------------------- Showing Option for Decoding ----------------------------- */
 function updateDecodingOptions() {
     let decodeOptions = {};
@@ -157,6 +176,10 @@ function updateDecodingOptions() {
             decodeOptions["RM_dec"].disabled = (UI.channelType.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.channelType.value === "hard");
             decodeOptions["LC_OS_dec"].disabled = (UI.channelType.value === "hard");
+
+            /* No Erasure for soft-decision (clear box if needed) */
+            UI.erasureBox.disabled = (UI.channelType.value === "soft");
+            if (UI.channelType.value === "soft") UI.erasureBox.checked = false;
         }
         UI.channelType.disabled = false;
     }

@@ -173,6 +173,23 @@ export function parseToConfig (type) {
                 ExpConfig.code.paramVal = Config.code.paramVal;
             }
         } 
+        else if (UI.code.value === "Prod") {
+            Config.code.paramVal = parseInt(UI.param["Prod"].value);
+
+            Config.codeA = structuredClone(Config.code);
+            Config.codeB = structuredClone(Config.code);
+
+            Config.codeA.type = UI.codeA.value;
+            Config.codeA.paramVal = parseInt(UI.paramA.value);
+            Config.codeB.type = UI.codeB.value;
+            Config.codeB.paramVal = parseInt(UI.paramB.value);
+            
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.codeA = structuredClone(Config.codeA);
+                ExpConfig.codeB = structuredClone(Config.codeB);
+            }
+        }
         else {
             Config.code.paramVal = parseInt(UI.param[UI.code.value].value);  
 
@@ -669,7 +686,14 @@ export function parseJSONSettingFile (text) {
                 break;
             case "CC":
                 UI.octals.value = cfg.code.octalList;
-                break;  
+                break; 
+            case "Prod":
+                UI.codeA.value = cfg.codeA.type; 
+                UI.codeA.dispatchEvent(new Event("change"));  /* Event triggered required */
+                UI.paramA.value = cfg.codeA.paramVal;
+                UI.codeB.value = cfg.codeB.type; 
+                UI.codeB.dispatchEvent(new Event("change"));  /* Event triggered required */
+                UI.paramB.value = cfg.codeB.paramVal;                
             default:
                 break;  
         }
