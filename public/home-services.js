@@ -6,49 +6,56 @@ onmessage = async (e) => {
     let wasmRaw;
     try {
         const simCfg = {
-            errorBitsGoal : Number(msg.Config.sim.goalVal),
-            maxTotalBits : Number(msg.Config.sim.maxVal),
-            startEbNO : Number(msg.Config.sim.startVal),
-            stopEbNO : Number(msg.Config.sim.stopVal),
-            stepEbNO : Number(msg.Config.sim.stepVal),
-            seed : Number(msg.Config.sim.seedVal),
-            stopPx : Number(msg.Config.sim.stopPxVal),
-            stepPx : Number(msg.Config.sim.stepPxVal),
-            isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
-        };
-        const lc_osd = {
-            delta  : Number(msg.Config.code.lc_os_dec.delta),
-            ellMax : Number(msg.Config.code.lc_os_dec.ellMax)
-        };
-        const GSA = {
-            mul  : Number(msg.Config.code.GSA_list_dec.mul),
-            size : Number(msg.Config.code.GSA_list_dec.size)
-        };
-        const KVA = {
-            strength : Number(msg.Config.code.KVA_list_dec.strength),
-            size     : Number(msg.Config.code.KVA_list_dec.size)
+            errorBitsGoal   : Number(msg.Config.sim.goalVal),
+            maxTotalBits    : Number(msg.Config.sim.maxVal),
+            startEbNO       : Number(msg.Config.sim.startVal),
+            stopEbNO        : Number(msg.Config.sim.stopVal),
+            stepEbNO        : Number(msg.Config.sim.stepVal),
+            seed            : Number(msg.Config.sim.seedVal),
+            stopPx          : Number(msg.Config.sim.stopPxVal),
+            stepPx          : Number(msg.Config.sim.stepPxVal),
+            isInfoOnly      : Boolean(msg.Config.sim.isInfoOnly)
         };
         const codeCfg = {
-            type : String(msg.Config.code.type),
-            param: Number(msg.Config.code.paramVal),
-            order: Number(msg.Config.code.orderVal),
-            alpha: Number(msg.Config.code.alpha),
-            beta: Number(msg.Config.code.beta),
-            locator: String(msg.Config.code.locator),
-            multiplier: String(msg.Config.code.multiplier),
-            octal: String(msg.Config.code.octalList),
-            matType: String(msg.Config.code.matrix.type),
-            matHash: String(msg.Config.code.matrix.hash),
-            matrix: String(msg.Config.code.matrix.value),                    
-            simType: Number(msg.Config.code.simType),
-            decType : Number(msg.Config.code.decType),
-            isDual : Boolean(msg.Config.code.isDual),
-            isSys : Boolean(msg.Config.code.isSys),
-            isSim : Boolean(msg.Config.code.isSim),
-            lc_osd : lc_osd,
-            GSA : GSA,
-            KVA : KVA
-        };          
+            type            : String(msg.Config.code.type),
+            isDual          : Boolean(msg.Config.code.isDual),
+            isSys           : Boolean(msg.Config.code.isSys),
+            param           : Number(msg.Config.code.paramVal),
+            matType         : String(msg.Config.code.matrix.type),
+            // matHash         : String(msg.Config.code.matrix.hash),      // For native-build
+            matrix          : String(msg.Config.code.matrix.value),    
+            order           : Number(msg.Config.code.orderVal),
+            alpha           : Number(msg.Config.code.alpha),
+            beta            : Number(msg.Config.code.beta),
+            locator         : String(msg.Config.code.locator),
+            multiplier      : String(msg.Config.code.multiplier),
+            octal           : String(msg.Config.code.octalList)
+        }; 
+        const lc_osd = {
+            delta           : Number(msg.Config.code.lc_os_dec.delta),
+            ellMax          : Number(msg.Config.code.lc_os_dec.ellMax)
+        };
+        const GSA = {
+            mul             : Number(msg.Config.code.GSA_list_dec.mul),
+            size            : Number(msg.Config.code.GSA_list_dec.size)
+        };
+        const KVA = {
+            strength        : Number(msg.Config.code.KVA_list_dec.strength),
+            size            : Number(msg.Config.code.KVA_list_dec.size)
+        };        
+        const decCfg = {
+            channel         : Number(msg.Config.code.simType),
+            type            : Number(msg.Config.code.decType),
+            isSim           : Boolean(msg.Config.code.isSim),
+            lc_osd          : lc_osd,
+            GSA             : GSA,
+            KVA             : KVA
+        };  
+        const berCfgs = {
+            sim             : simCfg,
+            code            : codeCfg,
+            dec             : decCfg
+        };     
         switch (msg.type) {
             case "POLY_CALC_EVENT":
                 if (msg.isPolyDegBoxChecked === true) {
@@ -95,7 +102,7 @@ onmessage = async (e) => {
             case "GEN_INFO_EVENT":
                 /* Always run with non-extend mode */
                 Module = await loadWasm(msg.Config);  
-                wasmRaw = Module.getBERData(simCfg, codeCfg);  
+                wasmRaw = Module.getBERData(berCfgs);  
 
                 postMessage ({
                     type: "GEN_INFO_EVENT",
@@ -112,7 +119,7 @@ onmessage = async (e) => {
                 console.log("RUN_EVENT");
                 console.log(Object.keys(Module));
 
-                wasmRaw = Module.getBERData(simCfg, codeCfg);  
+                wasmRaw = Module.getBERData(berCfgs);  
                 /* Convert to JS Array to be properly copied by Worker */
                 const wasmData = {
                     codeLen: wasmRaw.codeLen,
