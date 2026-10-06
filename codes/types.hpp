@@ -16,10 +16,6 @@ struct SimConfig {
     double      stepPx;
 };
 
-/* bool isSimulation 
- *  'true' -> run simulation with SimConfig
- *  'false -> run calculated closed-form formular or Bhattacharya Bound
- */
 struct LC_OS_Dec {
     int delta;
     int ellMax;
@@ -34,24 +30,75 @@ struct KVA_LDec {
 };
 
 struct CodeConfig {
+    /* Common configurations */
     string type;
-    int param;
-    int order;
-    string matType;
-    string matrix;
-    int alpha;
-    int beta;
-    string locator;
-    string multiplier;
-    string octal;
-    int simType;
-    int decodingType;
     bool isDual;
     bool isSys;
+
+    /* 
+     * Shared parameter for some codes 
+     * |-RepC: code length n
+     * |-HamC: code parameter s
+     * |-RM  : exponent m for code length (2^m)
+     * |-RS  : code dimension k
+     * |-GRS : code dimension k
+     * |-Prod: decode iteration
+    */
+    int param;      
+
+    /* Matrix information for Linear codes */
+    string matType;
+    string matrix;   
+
+    /* rth-order of Reed-Muller codes */
+    int order;
+
+    /*
+     * Parameters to construct locator vector a &  
+     * multiplier vector d of Reed-Solomon codes
+     */
+    int alpha;
+    int beta;  
+    
+    /* Locator & multiplier vectors of General-RS codes */    
+    string locator;
+    string multiplier;
+
+    /* Octal lists of Convolutional codes */
+    string octal;  
+};
+
+struct DecConfig {
+    /* Common configurations */
+    int channel;
+    int type;
+    /*
+     *  'true' -> run simulation with SimConfig
+     *  'false -> run calculated closed-form formular or Bhattacharya Bound
+    */
     bool isSim;
+
+    /* Specific decoders configurations */
     LC_OS_Dec lc_osd;
     GSA_LDec GSA;
     KVA_LDec KVA;
+};
+
+struct BERConfigs {
+    SimConfig sim;
+    CodeConfig code;
+    DecConfig dec;
+
+    /* Used for compounded codes */
+    std::vector<CodeConfig> comps;
+};
+
+struct SimCounter {
+    int errorBits = 0;
+    int totalBits = 0;
+    int errorWords = 0;
+    int failureWords = 0;
+    int totalWords = 0;  
 };
 
 template<typename T>
@@ -79,15 +126,15 @@ enum SimType {
 };
 
 enum DecType {
-    ML_DECODING = 0,
-    BD_DECODING,
-    ss_MAP_DECODING,
-    REC_DECODING,
-    BP_DECODING,
-    LC_OS_DECODING,
-    GSA_LDECODING,
-    VI_LDECODING,
-    KVA_LDECODING
+    ML_DEC = 0,
+    BD_DEC,
+    ss_MAP_DEC,
+    REC_DEC,
+    BP_DEC,
+    LC_OS_DEC,
+    GSA_LDEC,
+    VI_LDEC,
+    KVA_LDEC
 };
 
 #endif /* TYPES_H */

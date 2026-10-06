@@ -16,6 +16,10 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
     emscripten::register_vector<double>("VectorDouble");
     emscripten::register_vector<Perr<double>>("VectorPerrDouble");
     /* Self-defined structures need to be explicitly registered */
+    emscripten::value_object<BERConfigs>("BERConfigs")
+        .field("sim",           &BERConfigs::sim)
+        .field("code",          &BERConfigs::code)
+        .field("dec",           &BERConfigs::dec);    
     emscripten::value_object<SimConfig>("SimConfig")
         .field("errorBitsGoal", &SimConfig::errorBitsGoal)
         .field("maxTotalBits",  &SimConfig::maxTotalBits)
@@ -28,23 +32,24 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("stepPx",        &SimConfig::stepPx);  
     emscripten::value_object<CodeConfig>("CodeConfig")
         .field("type",          &CodeConfig::type)
+        .field("isDual",        &CodeConfig::isDual)
+        .field("isSys",         &CodeConfig::isSys)
         .field("param",         &CodeConfig::param)
-        .field("order",         &CodeConfig::order)
         .field("matType",       &CodeConfig::matType)
         .field("matrix",        &CodeConfig::matrix)
+        .field("order",         &CodeConfig::order)
         .field("alpha",         &CodeConfig::alpha)
         .field("beta",          &CodeConfig::beta)
         .field("locator",       &CodeConfig::locator)
         .field("multiplier",    &CodeConfig::multiplier)
-        .field("octal",         &CodeConfig::octal)  
-        .field("simType",       &CodeConfig::simType)
-        .field("decType",       &CodeConfig::decodingType)
-        .field("isDual",        &CodeConfig::isDual)
-        .field("isSys",         &CodeConfig::isSys)
-        .field("isSim",         &CodeConfig::isSim)
-        .field("lc_osd",        &CodeConfig::lc_osd)
-        .field("GSA",           &CodeConfig::GSA)
-        .field("KVA",           &CodeConfig::KVA);
+        .field("octal",         &CodeConfig::octal); 
+    emscripten::value_object<DecConfig>("DecConfig")
+        .field("channel",       &DecConfig::channel) 
+        .field("type",          &DecConfig::type)
+        .field("isSim",         &DecConfig::isSim)
+        .field("lc_osd",        &DecConfig::lc_osd)
+        .field("GSA",           &DecConfig::GSA)
+        .field("KVA",           &DecConfig::KVA);
     emscripten::value_object<LC_OS_Dec>("LC_OS_Dec") 
         .field("delta",         &LC_OS_Dec::delta)
         .field("ellMax",        &LC_OS_Dec::ellMax);
@@ -53,7 +58,7 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("size",          &GSA_LDec::size);
     emscripten::value_object<KVA_LDec>("KVA_LDec")
         .field("strength",      &KVA_LDec::strength)
-        .field("size",          &KVA_LDec::size);   
+        .field("size",          &KVA_LDec::size);    
     emscripten::value_object<SimRes<double>>("SimResDouble")
         .field("infoMsg",       &SimRes<double>::infoMsg)
         .field("codeLen",       &SimRes<double>::n)

@@ -160,7 +160,6 @@ inline SupportedCodes getType(const CodeConfig& codeCfg) {
         throw invalid_argument("ERROR: Convolutional code is only supported for binary field.");     
 #endif          
     }
-
     throw invalid_argument("ERROR: Not support code type: " + codeCfg.type);
 }
 
@@ -176,10 +175,27 @@ inline SupportedCodes getStandard(const SupportedCodes& code) {
         code);
 }
 
-inline SupportedCodes getCode (const CodeConfig& codeCfg) {
-    SupportedCodes code = getType(codeCfg);
-    if (codeCfg.isDual) code = getDual(code);
-    if (codeCfg.isSys)  code = getStandard(code);
+// inline Matrix<F> getGenMatrix(const SupportedCodes& code) {
+//     return visit(
+//         [](const auto& c) { return Matrix<F>(c.get_G()); },
+//         code);
+// }
+
+// inline Vector<F> getDec_ML(const SupportedCodes& code, const Vector<F>& r) {
+//     return std::visit(
+//         [&r](const auto& c) -> Vector<F> {
+//             if constexpr (requires { c.dec_ML(r); })
+//                 return Vector<F>(c.dec_ML(r));
+//             else
+//                 throw std::logic_error("This code has no ML decoder");
+//         },
+//         code);
+// }
+
+inline SupportedCodes getCode (const BERConfigs& cfg) {
+    SupportedCodes code = getType(cfg.code);
+    if (cfg.code.isDual) code = getDual(code);
+    if (cfg.code.isSys)  code = getStandard(code);
     return code;
 }
 
