@@ -49,7 +49,9 @@ export const UI = {
     /* Keys of 'codeSections' are values from "code-select" */
     codeSections: {
         Rep         : document.getElementById("repetition-fields"),
+        SPC         : document.getElementById("single-parity-check-fields"),
         Ham         : document.getElementById("hamming-fields"),
+        Sim         : document.getElementById("simplex-fields"),
         Gol         : document.getElementById("golay-fields"),
         RM          : document.getElementById("rmuller-fields"),
         RS          : document.getElementById("rsolomon-fields"),
@@ -79,7 +81,9 @@ export const UI = {
     /* Keys of 'codeParam' are values from "code-select" */
     param: {
         Rep         : document.getElementById("code-length"),
+        SPC         : document.getElementById("SPCC-length"),
         Ham         : document.getElementById("code-param"),
+        Sim         : document.getElementById("SimC-param"),
         RM          : document.getElementById("code-rlength"),
         RS          : document.getElementById("code-dim"),
         GRS         : document.getElementById("code-gdim"),

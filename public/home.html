@@ -106,7 +106,9 @@
                     <select id="code-select" class="form-input" style="width: auto;">
                         <option value="">--Select Code--</option>
                         <option value="Rep">Repetition Code</option>
+                        <option value="SPC">Single Parity-Check Code</option>
                         <option value="Ham">Hamming Code</option>
+                        <option value="Sim">Simplex Code</option>
                         <option value="Gol">Golay Code</option>
                         <option value="RM">Reed-Muller Code</option>
                         <option value="Lin">Linear Code</option>
@@ -121,11 +123,21 @@
                         <label class="form-label">Code Length:</label>
                         <input type="number" id="code-length" class="form-input" value="3" min="3">
                     </div>
+                    <!-- Single Parity-Check -->
+                    <div id="single-parity-check-fields" style="display:none;">
+                        <label class="form-label">Code Length:</label>
+                        <input type="number" id="SPCC-length" class="form-input" value="3" min="3">
+                    </div>                    
                     <!-- Hamming -->
                     <div id="hamming-fields" style="display:none;">
                         <label class="form-label">Code Parameter:</label>
                         <input type="number" id="code-param" class="form-input" value="3" min="3">
                     </div>
+                    <!-- Simplex -->
+                    <div id="simplex-fields" style="display:none;">
+                        <label class="form-label">Code Parameter:</label>
+                        <input type="number" id="SimC-param" class="form-input" value="3" min="3">
+                    </div>                    
                     <!-- Golay -->
                     <div id="golay-fields" style="display:none;"></div>
                     <!-- Reed Muller -->

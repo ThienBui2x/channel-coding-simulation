@@ -38,7 +38,9 @@ struct CodeConfig {
     /* 
      * Shared parameter for some codes 
      * |-RepC: code length n
+     * |-SPCC: code size n
      * |-HamC: code parameter s
+     * |-SimC: code parameter s
      * |-RM  : exponent m for code length (2^m)
      * |-RS  : code dimension k
      * |-GRS : code dimension k

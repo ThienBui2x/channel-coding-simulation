@@ -417,6 +417,8 @@ function getUniqueKey(isInfoOnly) {
         key_infix = `(a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "CC")
         key_infix = `(G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
+    else if (Config.code.type === "Prod")
+        key_infix = `(Iteration: ${Config.code.paramVal})`;
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
     
     let isDual = "";

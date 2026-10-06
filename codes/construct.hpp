@@ -135,7 +135,9 @@ inline ConvolutionalCode<F> buildConvolutionalCode(const CodeConfig& codeCfg) {
 
 inline SupportedCodes getType(const CodeConfig& codeCfg) {
     if (codeCfg.type == "Rep") return RepetitionCode<F>(codeCfg.param);
+    if (codeCfg.type == "SPC") return SingleParityCheckCode<F>(codeCfg.param);
     if (codeCfg.type == "Ham") return HammingCode<F>(codeCfg.param);
+    if (codeCfg.type == "Sim") return SimplexCode<F>(codeCfg.param);
     if (codeCfg.type == "Gol") {
 #if (!EXTEND_FIELD && (FIELD_ID==2 || FIELD_ID==3))
         return GolayCode<F>();  
