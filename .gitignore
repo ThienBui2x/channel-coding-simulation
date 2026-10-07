@@ -33,3 +33,6 @@ codes/sims.cpp
 
 # JS-frontend static-configs
 public/static-configs.json
+
+# Jupiter Notebook files
+*.ipynb

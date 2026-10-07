@@ -16,8 +16,18 @@ mySimRequest.onmessage = (e) => {
     const msg = e.data;
     if(!msg.success) {
         UI.errOut.textContent = msg.errorMsg;
+        UI.userOut.textContent = "";
+        UI.polyOut.textContent = "";
+        UI.genOut.textContent = "";
+        UI.codeOut.textContent = "";
+        UI.msgOut.textContent = "";
+        UI.runOut.textContent = "";
+        UI.fileOut.textContent = "";
+
         UI.polyButton.disabled = false;
+        UI.genButton.disabled = false;
         UI.runButton.disabled = false;
+        UI.expLutButton.disabled = false;        
         return;
     } else {
         switch (msg.type) {

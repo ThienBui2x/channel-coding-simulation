@@ -180,7 +180,6 @@ onmessage = async (e) => {
     }     
 };
 
-
 async function loadWasm(Config) {    
     const urlReqStr = `${Config.SERVER}/wasm?`;
     let baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
@@ -203,19 +202,37 @@ async function loadWasm(Config) {
         }
     );
     if (!reqJob.ok) {
-        throw new Error(`Wasm job creation failed: HTTP ${reqJob.status}`);
+        const info = await reqJob.json().catch(() => ({}));
+        if (reqJob.status === 429) {
+            const wait = reqJob.headers.get("Retry-After") || 30;
+            throw new Error(
+                `Server is busy (${info.waiting} jobs waiting). Try again in ${wait}s.`
+            );
+        }
+        throw new Error(info.message || `Wasm job creation failed: HTTP ${reqJob.status}`);
     }
-    const resJob = await reqJob.json();
-    const jobId = resJob.jobId;
+    const { jobId } = await reqJob.json();
     
     /* 2nd Fetch to poll Job's results from server */
+    const POLL_MS    = 1000;
+    const TIMEOUT_MS = 10 * 60 * 1000;
+    const t0 = Date.now();
     let res;
     while (true) {
+        if (Date.now() - t0 > TIMEOUT_MS) {
+            throw new Error("Timed out waiting for the compilation");
+        }
         res = await fetch(`${Config.SERVER}/wasm/${jobId}`);
         const contentType = res.headers.get("content-type") || "";
+
         /* compilation finished -> got JS file */
-        if (contentType.includes("javascript")) {
+        if (res.ok && contentType.includes("javascript")) {
             break;
+        }
+        /* HTTP failure (e.g. 404 job not found) -> stop, don't loop forever */
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.message || `Polling failed: HTTP ${res.status}`);
         }
         /* otherwise job state JSON */
         const stateData = await res.json();
@@ -223,23 +240,16 @@ async function loadWasm(Config) {
 
         /* Job failure capture */
         if (stateData.state === "failed") {
-            throw new Error("Compilation failed" || stateData.error);
+            throw new Error(stateData.reason || "Compilation failed");
         }
-        /* wait 1 second before polling again */
-        await new Promise(r => setTimeout(r, 1000));
+        /* wait before polling again */
+        await new Promise(r => setTimeout(r, POLL_MS));
     }
 
     /* Locate the matching 'output' (a.k.a 'output') directory */
     let base =  `${Config.SERVER}/output/wasm/` +
                 `finiteField_${Config.code.fieldVal}/` +
                 `polyVector_${Config.poly.vec}/`;
-
-    /* HTTP failure capture */
-    if (!res.ok) {
-        const errData = await res.json(); 
-        /* Error is thrown to outer try..catch */
-        throw new Error(errData.error || errData.message);
-    }
     const jsCode = await res.text();
 
     /* Evaluate loader → factory (use exact EXPORT_NAME here) */
