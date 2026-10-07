@@ -10,6 +10,9 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
+const crypto = require("crypto");
+const MAX_WAITING = 10; 
+
 const { Queue, Worker } = require("bullmq");
 const IORedis = require("ioredis");
 
@@ -179,14 +182,16 @@ const wasmWorker = new Worker(
             jsPath
         };
     },
-    { connection, concurrency: 2 }
+    { connection, concurrency: Number(process.env.WASM_CONCURRENCY) || 5 }
 );
+wasmWorker.on("active", job => {
+    console.log(`>>> START   ${job.id}`);     
+});
 wasmWorker.on("completed", job => {
-    console.log(`-------------------WASM COMPILE ${job.id} COMPLETED----------------------`);
+    console.log(`>>> DONE    ${job.id}`);
 });
 wasmWorker.on("failed", (job, err) => {
-    console.error(`----------------------WASM COMPILE ${job.id} FAILED----------------------`);
-    console.error(err.message);
+    console.error(`>>> FAILED  ${job?.id}: ${err.message}`);
 });
 
 const nativeWorker = new Worker(
@@ -264,8 +269,16 @@ app.use("/output", express.static(path.join(ROOT, "output")));
 // =====================================================
 // ⚙️ 7. API ENDPOINT (WASM COMPILATION LOGIC)
 // =====================================================
+function makeJobId(rx) {
+    return crypto
+        .createHash("sha1")
+        .update(`${rx.fieldVal}|${rx.polyVec}`)
+        .digest("hex");
+}
+
 app.post("/wasm", async (req, res) => {
-    console.log(`#########################################################################`);
+    console.log(`\n=========================`);
+    console.log(`=========================`);
     let rx;
     try {
         rx = getWasmRequestData (req.body);
@@ -277,43 +290,61 @@ app.post("/wasm", async (req, res) => {
     } 
     try {
         /* prevents duplicate builds */
-        const jobKey = `${rx.fieldVal}-${rx.polyVec}`;
-        const timeInfo = new Date(Date.now()).toISOString();
+        const jobId = makeJobId(rx);
+        const existing = await wasmQueue.getJob(jobId);
+
+        if (existing) {
+            const state = await existing.getState();
+
+            if (state === "completed") {
+                // cache hit only if the artifact still exists on disk
+                if (fs.existsSync(existing.returnvalue.jsPath)) {
+                    return res.json({ jobId, state, cached: true });
+                }
+                await existing.remove();              // stale -> rebuild
+            } else if (state === "failed") {
+                await existing.remove();              // allow retry
+            } else {
+                // waiting / active / delayed -> someone is already on it, just wait
+                return res.json({ jobId, state, deduplicated: true });
+            }
+        }        
+        /* Admission control */
+        const { waiting, active } = await wasmQueue.getJobCounts("waiting", "active");
+        if (waiting >= MAX_WAITING) {
+            res.set("Retry-After", "30");
+            return res.status(429).json({
+                message: "Compile queue is full, try again later",
+                waiting, active
+            });
+        }
+
         const job = await wasmQueue.add(
             "compile",
             { rx },
-            {
-                jobId: `${jobKey} (${timeInfo})`,
-                removeOnComplete: false,
-                removeOnFail: true
-            }
+            { jobId, removeOnComplete: { age: 86400, count: 500 }, removeOnFail: { age: 300 } }
         );
-        return res.json({
-            jobId: job.id
-        });
+        return res.json({ jobId: job.id, state: "waiting" });
     } catch (err) {
-        return res.status(500).json({
-            message: err.message
-        });
-    }      
+        return res.status(500).json({ message: err.message });
+    }     
 });    
 
 app.get("/wasm/:id", async (req, res) => {
     const job = await wasmQueue.getJob(req.params.id);
-    if (!job) {
-        return res.status(404).json({
-            message: "Job not found"
-        });
-    }
-    const state = await job.getState();
-    if (state !== "completed") {
+    if (!job) return res.status(404).json({ message: "Job not found" });
 
-        return res.json({
-            state
-        });
+    const state = await job.getState();
+    if (state === "failed") {
+        return res.json({ state, reason: job.failedReason });
+    }
+    if (state !== "completed") {
+        const counts = await wasmQueue.getJobCounts("waiting", "active");
+        return res.json({ state, ...counts });
     }
     console.log(">>> WASM JOB KEY AVAILABLE: ", req.params.id);
-    console.log(`#########################################################################`);
+    console.log(`=========================`);
+    console.log(`=========================\n`);
     return res.sendFile(job.returnvalue.jsPath);
 });
 
@@ -475,16 +506,16 @@ async function emccCompilation (rx) {
         console.log(`>>->> Compiling for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`);
 
         const defines = getBuildDefines(rx);
-        console.log(`-------------------------------------------------------------------------`);
+        console.log(`-------------------------`);
         await runCommand(`make`, [`wasm`, `OUT_DIR=${outDir}`, `DEFINES=${defines}`]);
 
         console.log(`>>->> Done Compiling for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`);
-        console.log(`-------------------------------------------------------------------------`);
+        console.log(`-------------------------`);
         return jsPath;
 
     } catch (e) {
         console.error(`>>->> Failed Compiling for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`, e.message);
-        console.log(`-------------------------------------------------------------------------`);
+        console.log(`-------------------------`);
         throw new Error (e.message.slice(-3000));
     }    
 }

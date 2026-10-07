@@ -36,3 +36,4 @@ public/static-configs.json
 
 # Jupiter Notebook files
 *.ipynb
+.ipynb_checkpoints/
