@@ -46,21 +46,19 @@ inline Vector<F> channelHard (Vector<F>& c, Perr<double>& perr, double pe) {
 }
 
 inline auto channelSoft (Vector<F>& c, double EbNOdB_sup) {
-    #if FIELD_ID==2  
-        BI_AWGN bi_awgn(EbNOdB_sup);
-        LLRCalculator<F> LLRs(bi_awgn);
+#if FIELD_ID==2  
+    BI_AWGN bi_awgn(EbNOdB_sup);
+    LLRCalculator<F> LLRs(bi_awgn);
     #if EXTEND_FIELD
         /* Expanded to FiniteField of [2^m] */
         Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();  
-        Matrix<double> L = LLRs(bi_awgn(M));                        
+        return LLRs(bi_awgn(M));                        
     #else
-        auto y = bi_awgn(c);
-        auto L = LLRs(y);
+        return LLRs(bi_awgn(c));
     #endif /* EXTEND_FIELD */    
-        return L;
-    #else
-        throw std::invalid_argument("ERROR: Unsupported soft-decision decoder for Field " + FIELD_ID);
-    #endif /* FIELD_ID == 2 */   
+#else
+    return Matrix<double>{};   // dummy, unreachable: blocked by frontend
+#endif /* FIELD_ID == 2 */   
 }
 
 template<typename CodeType>
