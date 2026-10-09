@@ -106,7 +106,9 @@
                     <select id="code-select" class="form-input" style="width: auto;">
                         <option value="">--Select Code--</option>
                         <option value="Rep">Repetition Code</option>
+                        <option value="SPC">Single Parity-Check Code</option>
                         <option value="Ham">Hamming Code</option>
+                        <option value="Sim">Simplex Code</option>
                         <option value="Gol">Golay Code</option>
                         <option value="RM">Reed-Muller Code</option>
                         <option value="Lin">Linear Code</option>
@@ -118,22 +120,31 @@
                     <!-- Repetition -->
                     <div id="repetition-fields" style="display:none;">
                         <label class="form-label">Code Length:</label>
-                        <input type="number" id="code-length" class="form-input" value="3" min="3">
+                        <input type="number" id="RepC-length" class="form-input" value="3" min="3">
                     </div>
+                    <!-- Single Parity-Check -->
+                    <div id="single-parity-check-fields" style="display:none;">
+                        <label class="form-label">Code Length:</label>
+                        <input type="number" id="SPCC-length" class="form-input" value="3" min="3">
+                    </div>                    
                     <!-- Hamming -->
                     <div id="hamming-fields" style="display:none;">
                         <label class="form-label">Code Parameter:</label>
-                        <input type="number" id="code-param" class="form-input" value="3" min="3">
+                        <input type="number" id="HamC-param" class="form-input" value="3" min="3">
                     </div>
+                    <!-- Simplex -->
+                    <div id="simplex-fields" style="display:none;">
+                        <label class="form-label">Code Parameter:</label>
+                        <input type="number" id="SimC-param" class="form-input" value="3" min="3">
+                    </div>                    
                     <!-- Golay -->
-                    <div id="golay-fields" style="display:none;">
-                    </div>
+                    <div id="golay-fields" style="display:none;"></div>
                     <!-- Reed Muller -->
                     <div id="rmuller-fields" style="display:none;">
                         <label class="form-label">Order:</label>
-                        <input type="number" id="code-order" class="form-input" value="2">
+                        <input type="number" id="RM-order" class="form-input" value="2">
                         <label class="form-label">Length:</label>
-                        <input type="number" id="code-rlength" class="form-input" value="4">                        
+                        <input type="number" id="RM-length" class="form-input" value="4">                        
                     </div>   
                     <!-- Reed Solomon Code -->
                     <div id="rsolomon-fields" style="display:none;">
@@ -141,14 +152,14 @@
                             line1="Base value for Locator vector a">
                             alpha:
                         </label>
-                        <input type="number" id="code-alpha" class="form-input" value="2"> 
+                        <input type="number" id="RS-alpha" class="form-input" value="2"> 
                         <label class="form-label"
                             line1="Factor value for Multiplier vector d">
                             beta:
                         </label>
-                        <input type="number" id="code-beta" class="form-input" value="0"> 
+                        <input type="number" id="RS-beta" class="form-input" value="0"> 
                         <label class="form-label">Dim:</label>
-                        <input type="number" id="code-dim" class="form-input" value="2">                        
+                        <input type="number" id="RS-dim" class="form-input" value="2">                        
                     </div>
                     <!-- (General) Reed Solomon Code -->
                     <div id="grsolomon-fields" style="display:none;">
@@ -156,21 +167,21 @@
                             line1="Locator vector a">
                             a:
                         </label>
-                        <input type="text" id="code-locator" class="form-input" value="{1,2,3}">
+                        <input type="text" id="GRS-locator" class="form-input" value="{1,2,3}">
                         <label class="form-label"
                             line1="Multiplier vector d">
                             d:
                         </label>
-                        <input type="text" id="code-multiplier" class="form-input" value="{1,2,3}"> 
+                        <input type="text" id="GRS-multiplier" class="form-input" value="{1,2,3}"> 
                         <label class="form-label">Dim:</label>
-                        <input type="number" id="code-gdim" class="form-input" value="2">
+                        <input type="number" id="GRS-dim" class="form-input" value="2">
                     </div>
                     <!-- Convolutional Code -->     
                     <div id="convolution-fields" style="display:none;">
                         <label class="form-label">Octal list:</label>
-                        <input type="text" id="code-octals" class="form-input" value="{05, 07}"> 
+                        <input type="text" id="CC-octals" class="form-input" value="{05, 07}"> 
                         <label class="form-label">Size:</label>
-                        <input type="number" id="code-size" class="form-input" value="6">
+                        <input type="number" id="CC-size" class="form-input" value="6">
                     </div>         
                 </div>
                 <!-- General Linear Code -->
@@ -185,18 +196,52 @@
                     <textarea id="matrix-input" class="form-box"
                         rows="6"></textarea>
                 </div>
-              
-                <div id="shared-fields" style="display:none;">
+                <div id="code-fields" style="display:none;">
                     <div class="form-group">
                         <label class="form-label"><input type="checkbox" id="dualBox"> 
                             Get dual code? 
                         </label>                        
                         <label id="systematic-label" class="form-label"><input type="checkbox" id="systematicBox"> 
                             Enforce standard form
-                        </label>
+                        </label>                                            
                     </div> 
-                    <div class="custom-line"></div>  
-                    <!-------------------------------------------------------------------------->
+                    <div class="form-group">
+                        <label class="form-label"><input type="checkbox" id="compoundBox"> 
+                            Enable Compound Codes Construction
+                        </label>                       
+                    </div> 
+                    <div class="custom-line"></div>                                            
+                </div> 
+                <!-------------------------------------------------------------------------->                
+                <div id="compound-fields" style="display:none;">
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-label-h1">----- Compound-codes Information -----</label>
+                    </div> 
+                    <div class="form-group">
+                        <label class="form-label"> [ Components </label>
+                        <button id="addComp-btn" class="form-button">Add</button>
+                        <button id="removeComp-btn" class="form-button">Remove</button>
+                        <label class="form-label">] - [ Code </label>
+                        <select id="compound-select" class="form-input" style="width: auto;">
+                            <option value="">--Select Code--</option>
+                            <option value="Prod">Product Code</option>
+                            <option value="Concat">Concatenated Code</option>
+                        </select> 
+                        <label class="form-label"> ]</label>                              
+                    </div> 
+                    <div class="form-group">
+                        <select id="comps-select" class="form-box" style="width: 35%;" multiple size="4"></select>
+                        <br><br>     
+                        <div id="comp-dropzone">Drop components here</div>                                                                          
+                    </div>
+                    <div class="form-group">
+                        <button id="combine-btn" class="form-button">Combine Selected Code Components</button>  
+                        <p id="compound-output">Please choose at least 2 components to combine!</p>
+                    </div>
+                    <div class="custom-line"></div>                                                                                           
+                </div> 
+                <!-------------------------------------------------------------------------->                 
+                <div id="decoding-fields" style="display:none;">
                     <div class="form-group" style="justify-content: center;">
                         <label class="form-label-h1">----- Decoder Information -----</label>
                     </div>                              
@@ -261,22 +306,28 @@
                             <input type="number" id="KVA-size" class="form-input" value="8">  
                             <label class="form-label-s1"> ]</label>
                         </div>                                                                  
+                    </div>
+                    <div id="Prod-dec-params" style="display: none;">
+                            <label class="form-label-s1"> ------ Product Code Dec params -- [ </label>
+                            <label class="form-label-s1"> Iteration:</label>
+                            <input type="number" id="Prod-iteration" class="form-input" value="2" min="2">   
+                            <label class="form-label-s1"> ]</label>                        
                     </div>  
-                    <button id="construct-btn" class="form-button">Download Code Construction</button>                                                                                                 
-                </div>
-                <div class="custom-line"></div>                 
+                    <div class="form-group">
+                        <button id="construct-btn" class="form-button">Download Code Construction</button>
+                    </div>                                                                                                      
+                </div> 
+                <div class="custom-line"></div>      
                 <!-------------------------------------------------------------------------->
                 <div class="form-group" style="justify-content: center;">
                     <label class="form-label-h1">----- WebData Simulation -----</label>
                 </div>
-                <div id="cache-data">
-                    <select id="data-select" class="form-box" multiple size="10"></select>
-                    <br><br>
-                </div>
+                <select id="data-select" class="form-box" multiple size="10"></select>
+                <br><br> 
                 <div class="form-group">
                     <label class="form-label">Cached Data:</label>
                     <button id="plot-btn" class="form-button">Plot</button>
-                    <button id="delete-btn" class="form-button">Delete</button>
+                    <button id="deleteCache-btn" class="form-button">Delete</button>
                 </div>
                 <div class="form-group">
                     <label class="form-label" line1="Import Data from .tex file">Import .tex data: </label>
@@ -363,8 +414,9 @@
                     <label class="form-label-h1">----- Code Infos Area -----</label>
                 </div>
                 <div class="form-group">  
-                    <label class="form-label" line1="Only accept parameters from webpage">[!]</label>                      
-                    <button id="gen-btn" class="form-button">
+                    <label class="form-label"></label>                      
+                    <button id="gen-btn" class="form-button"
+                            line1="Only accept parameters from webpage"> 
                         Generate Code Info
                     </button>
                     <label class="form-label">Matrix Hash</label> 

@@ -25,8 +25,8 @@ INCLUDES =                        \
   -I$(CECCO_WEB_ROOT)/codes       \
 
 DEFINES =                         \
-  -DEXTEND_FIELD=1					      \
-  -DFIELD_ID=2						        \
+  -DEXTEND_FIELD=0					      \
+  -DFIELD_ID=7						        \
   -DPOLY_VEC="std::array{1,1,1}"	\
 
 # Flags

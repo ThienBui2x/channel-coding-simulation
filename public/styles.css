@@ -188,6 +188,30 @@ textarea[readonly] {
 #polyVec-select {
     width: 100px;
 }
+
+/* browser doesn't start text selection while dragging */
+#comps-select, .drag-ghost { user-select: none; -webkit-user-select: none; }
+
+#comp-dropzone {
+    min-height: 75px; width: 65%; padding: 8px;
+    border: 2px dashed #aaa; border-radius: 6px;
+    display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
+    color: #888;
+}
+#comp-dropzone.over { border-color: #2d7ff9; background: #eef5ff; }
+#comp-dropzone.has-items { color: inherit; }
+.chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 8px; background: #e8eefc; border-radius: 14px;
+}
+.chip .x { cursor: pointer; font-weight: bold; color: #666; }
+.chip .x:hover { color: #d00; }
+.drag-ghost {
+    position: fixed; pointer-events: none; z-index: 9999;
+    padding: 4px 8px; background: #fff; border: 1px solid #2d7ff9;
+    border-radius: 4px; opacity: .85;
+}
+
 #graph {
     display: flex;
     /* width: 800px; */

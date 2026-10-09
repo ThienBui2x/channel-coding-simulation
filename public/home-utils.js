@@ -38,6 +38,61 @@ export function polyVecToDeg(polyVecStr) {
 }
 /* ----------------- End of Direct Conversion from PolyVec to PolyDeg ------------------ */
 
+/* ------------------- Conversion from JS Config to C++ BER-configs -------------------- */
+export function toSimCfg(code) {
+    return {
+        errorBitsGoal   : Number(code.goalVal),
+        maxTotalBits    : Number(code.maxVal),
+        startEbNO       : Number(code.startVal),
+        stopEbNO        : Number(code.stopVal),
+        stepEbNO        : Number(code.stepVal),
+        seed            : Number(code.seedVal),
+        stopPx          : Number(code.stopPxVal),
+        stepPx          : Number(code.stepPxVal),
+        isInfoOnly      : Boolean(code.isInfoOnly)        
+    };
+}
+export function toCodeCfg(code) {
+    return {
+        type            : String(code.type),
+        isDual          : Boolean(code.isDual),
+        isSys           : Boolean(code.isSys),
+        param           : Number(code.paramVal),
+        matType         : String(code.matrix.type),
+        // matHash         : String(code.matrix.hash),      // For native-build
+        matrix          : String(code.matrix.value),    
+        order           : Number(code.orderVal),
+        alpha           : Number(code.alpha),
+        beta            : Number(code.beta),
+        locator         : String(code.locator),
+        multiplier      : String(code.multiplier),
+        octal           : String(code.octalList)        
+    };
+}
+export function toDecCfg(code) {
+    const lc_osd = {
+        delta           : Number(code.LC_OS.delta),
+        ellMax          : Number(code.LC_OS.ellMax)
+    };
+    const GSA = {
+        mul             : Number(code.GSA.mul),
+        size            : Number(code.GSA.size)
+    };
+    const KVA = {
+        strength        : Number(code.KVA.strength),
+        size            : Number(code.KVA.size)
+    };    
+    return {
+        channel         : Number(code.channel),
+        type            : Number(code.type),
+        isSim           : Boolean(code.isSim),
+        lc_osd          : lc_osd,
+        GSA             : GSA,
+        KVA             : KVA
+    };
+}
+/* --------------- End of Conversion from JS Config to C++ BER-configs ----------------- */
+
 /* ------------------ Convert to standard array for Polynomial Vector ------------------ */
 export function toCppArray(vecStr) {
     if (vecStr === "0") return vecStr;      /* Skipped! */

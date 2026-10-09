@@ -1,6 +1,6 @@
-import { UI, Type, Config, ExpConfig, dataCache, infoCache, currTraceKey } from './home-config.js'
+import { UI, Type, Config, ExpConfig, dataComps, dataCache, infoCache, currTraceKey } from './home-config.js'
 import { getPlotData, addPlotData, getCodeColor } from './home-plot.js'
-import { isPrime, toUnderscore, formatOctalList } from './home-utils.js'
+import { isPrime, toUnderscore, formatOctalList, toCodeCfg } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 
@@ -189,6 +189,20 @@ export function parseToConfig (type) {
         return 1;
     }
 
+    /* Additional change for compound codes */
+    if (UI.compoundBox.checked === true) {
+        /* Assertion for the code is already combined */
+        if (Config.comps.length < 2) {
+            console.log("Length of comps: ", Config.comps.length);
+            UI.runOut.textContent = "Please combine code components first!";
+            return 0;
+        }  
+        /* Must be set at the end to avoid  
+        * conflicting with the combining phase */              
+        Config.code.type = UI.compoundCode.value;
+    } else Config.comps = [];   /* Reset comps JS array */
+    
+
     /* Parsing Decoder Information */
     {
         /* Assertions for decoder types */
@@ -199,14 +213,14 @@ export function parseToConfig (type) {
             }
         } 
         else if (UI.channelType.value === "") {
-            UI.runOut.textContent = "Please Select Simulation Type!";
+            UI.runOut.textContent = "Please Select Channel Type!";
             return 0;            
         }   
-        Config.code.simType = Type.channels[UI.channelType.value];   
+        Config.dec.channel = Type.channels[UI.channelType.value];   
 
         /* Parsing to Export Setting Config */
         {
-            ExpConfig.code.simType = UI.channelType.value;
+            ExpConfig.dec.channel = UI.channelType.value;
         }
         
         /* Parsing decoder parameters */
@@ -215,52 +229,71 @@ export function parseToConfig (type) {
             return 0;
         }    
         else if (UI.decode.value === "LC_OS_dec") {
-            Config.code.lc_os_dec.delta = parseInt(UI.lc_osd.delta.value);
-            Config.code.lc_os_dec.ellMax = parseInt(UI.lc_osd.ellMax.value);
+            Config.dec.LC_OS.delta = parseInt(UI.lc_osd.delta.value);
+            Config.dec.LC_OS.ellMax = parseInt(UI.lc_osd.ellMax.value);
 
             /* Parsing to Export Setting Config */
             {
-                ExpConfig.code.lc_os_dec = {};
-                ExpConfig.code.lc_os_dec.delta = Config.code.lc_os_dec.delta;
-                ExpConfig.code.lc_os_dec.ellMax = Config.code.lc_os_dec.ellMax;
+                ExpConfig.dec.LC_OS = {};
+                ExpConfig.dec.LC_OS.delta = Config.dec.LC_OS.delta;
+                ExpConfig.dec.LC_OS.ellMax = Config.dec.LC_OS.ellMax;
             }
         }
         else if (UI.decode.value === "GSA_list_dec") {
-            Config.code.GSA_list_dec.mul = parseInt(UI.GSA.mul.value);
-            Config.code.GSA_list_dec.size = parseInt(UI.GSA.size.value);
+            Config.dec.GSA.mul = parseInt(UI.GSA.mul.value);
+            Config.dec.GSA.size = parseInt(UI.GSA.size.value);
 
             /* Parsing to Export Setting Config */
             {
-                ExpConfig.code.GSA_list_dec = {};
-                ExpConfig.code.GSA_list_dec.mul = Config.code.GSA_list_dec.mul;
-                ExpConfig.code.GSA_list_dec.size = Config.code.GSA_list_dec.size;
+                ExpConfig.dec.GSA = {};
+                ExpConfig.dec.GSA.mul = Config.dec.GSA.mul;
+                ExpConfig.dec.GSA.size = Config.dec.GSA.size;
             }
         }
         else if (UI.decode.value === "KVA_list_dec") {
-            Config.code.KVA_list_dec.strength = parseInt(UI.KVA.strength.value);
-            Config.code.KVA_list_dec.size = parseInt(UI.KVA.size.value);
+            Config.dec.KVA.strength = parseInt(UI.KVA.strength.value);
+            Config.dec.KVA.size = parseInt(UI.KVA.size.value);
 
             /* Parsing to Export Setting Config */
             {
-                ExpConfig.code.KVA_list_dec = {};
-                ExpConfig.code.KVA_list_dec.strength = Config.code.KVA_list_dec.strength;
-                ExpConfig.code.KVA_list_dec.size = Config.code.KVA_list_dec.size;
+                ExpConfig.dec.KVA = {};
+                ExpConfig.dec.KVA.strength = Config.dec.KVA.strength;
+                ExpConfig.dec.KVA.size = Config.dec.KVA.size;
             }
         }
-        Config.code.decType = Type.decoding[UI.decode.value];
-        Config.code.isSim = Type.running[UI.typeRunning.value]; 
+        Config.dec.type = Type.decoding[UI.decode.value];
+        Config.dec.isSim = Type.running[UI.typeRunning.value]; 
 
         /* Parsing to Export Setting Config */
         {
-            ExpConfig.code.decType = UI.decode.value;
-            ExpConfig.code.isSim = UI.typeRunning.value;
+            ExpConfig.dec.type = UI.decode.value;
+            ExpConfig.dec.isSim = UI.typeRunning.value;
         }
+
+        /* Additional Decoding Information for Compound-codes */
+        {
+            if (Config.code.type === "Prod") {
+                /* NOTE: "paramVal" is overwritten here 
+                   The old data is already read out by "addComponentData()" 
+                   Hence, required new allocation-space for ExpConfig */
+                Config.code.paramVal = parseInt(UI.param["Prod"].value);
+                /* Parsing to Export Setting Config */
+                {
+                    ExpConfig.dec.Prod = {};
+                    ExpConfig.dec.Prod.iteration = Config.code.paramVal;
+                }
+            }  
+            if (Config.code.type === "Concat") {
+                // TODO
+            }   
+        }
+
     }
     return 1;  
 }
 
 export function isDataAvailable () {
-    const key = getUniqueKey(false);
+    const key = getUniqueKey("default");
     /* Check the data availablity */ 
     if (dataCache[key]) {
         console.log("Using webpage cached data with key: ", key);
@@ -273,7 +306,7 @@ export function isDataAvailable () {
 
 export function isInfoAvailable (reqKey) {
     let key = reqKey;
-    if (key === "default") key = getUniqueKey(true);   
+    if (key === "default") key = getUniqueKey("info");   
     /* Check the data availablity */   
     if (infoCache[key]) {
         console.log("Using webpage cached info with key: ", key);
@@ -289,7 +322,7 @@ export function getDataNew (res) {
 
     let wordErrName = `Word-Error ${newName}`;
     /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
-    if (Config.code.decType === Type.decoding.ML_dec && Boolean(Config.code.isSim) === false) 
+    if (Config.dec.type === Type.decoding.ML_dec && Boolean(Config.dec.isSim) === false) 
         wordErrName = `Bhattacharyya Bound of ${Config.code.type} ` +
                       `[F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
 
@@ -300,7 +333,7 @@ export function getDataNew (res) {
         EbNO_const  : res.EbNO_const,
         peVals      : res.peVals,
         decType     : UI.decode.value,
-        infoKey     : getUniqueKey(true),   
+        infoKey     : getUniqueKey("info"),   
         perrArr     : [],
         trace       : []
     };  
@@ -361,7 +394,7 @@ export function getDataNew (res) {
     UI.erasureSlider.max = Math.max(res.lenPerr - 1, 1);
 
     /* Store in dataCache */ 
-    const key = getUniqueKey(false);
+    const key = getUniqueKey("default");
     dataCache[key] = structuredClone(dataNew);
 
     /* Set currTraceKey */
@@ -371,7 +404,7 @@ export function getDataNew (res) {
 }
 
 export function getInfoNew (res) {
-    const key = getUniqueKey(true);
+    const key = getUniqueKey("info");
     /* Matrix Hash applies only for LinearCode type */
     let hash = "xxxxxxxxx";
     if (UI.code.value === "Lin") { 
@@ -387,7 +420,7 @@ export function getInfoNew (res) {
     return infoCache[key];
 }
 
-function getUniqueKey(isInfoOnly) {
+function getUniqueKey(type) {
     /* Construct unique key for each run */
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
 
@@ -400,8 +433,17 @@ function getUniqueKey(isInfoOnly) {
         key_infix = `(a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "CC")
         key_infix = `(G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
+    else if (Config.code.type === "Prod") {
+        const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
+        key_infix += `(${keys.join(' ')})`;
+    }
     else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
-    
+
+    /* Building component code information only */
+    if (type === "comp") {
+        return `${key_prefix} ${key_infix}`;
+    }
+
     let isDual = "";
     if (Config.code.isDual === true) isDual = "(dual)";
     let isSys = "";
@@ -409,7 +451,7 @@ function getUniqueKey(isInfoOnly) {
     let key_posfix = ``;
 
     /* Running code information only */
-    if (isInfoOnly === true) {
+    if (type === "info") {
         key_posfix = `${isDual} ${isSys}`;
         return `${key_prefix} ${key_infix} ${key_posfix}`;
     }
@@ -418,18 +460,18 @@ function getUniqueKey(isInfoOnly) {
     if (UI.typeRunning.value === "sim") {
         if (UI.decode.value === "LC_OS_dec") {
             key_posfix = `(${UI.decode.value} ` +
-                         `Delta: ${Config.code.lc_os_dec.delta} ` +
-                         `EllMax: ${Config.code.lc_os_dec.ellMax})`;
+                         `Delta: ${Config.dec.LC_OS.delta} ` +
+                         `EllMax: ${Config.dec.LC_OS.ellMax})`;
         }
         else if (UI.decode.value === "GSA_list_dec") {
             key_posfix = `(${UI.decode.value} ` +
-                         `Multi: ${Config.code.GSA_list_dec.mul} ` +
-                         `Size: ${Config.code.GSA_list_dec.size})`;
+                         `Multi: ${Config.dec.GSA.mul} ` +
+                         `Size: ${Config.dec.GSA.size})`;
         }
         else if (UI.decode.value === "KVA_list_dec") {
             key_posfix = `(${UI.decode.value} ` +
-                         `Strength: ${Config.code.KVA_list_dec.strength}) ` +
-                         `Size: ${Config.code.KVA_list_dec.size})`;
+                         `Strength: ${Config.dec.KVA.strength}) ` +
+                         `Size: ${Config.dec.KVA.size})`;
         }
         else key_posfix = `(${UI.decode.value})`;
         key_posfix += ` (${UI.channelType.value}) ${isDual} ${isSys}` +
@@ -669,7 +711,7 @@ export function parseJSONSettingFile (text) {
                 break;
             case "CC":
                 UI.octals.value = cfg.code.octalList;
-                break;  
+                break;               
             default:
                 break;  
         }
@@ -716,6 +758,75 @@ export function updateCacheData () {
         opt.textContent = key;
         dataCacheSelect.appendChild(opt);
     });
+}
+
+export function addComponentData () {
+    const key = getUniqueKey("comp");
+    if (dataComps[key]) {
+        UI.compoundOut.textContent = "Component is available!";
+        return;
+    } else {
+        dataComps[key] = structuredClone(Config.code);
+    }
+
+    /* Re-build the component-dropdown */
+    UI.compsData.innerHTML = "";
+    Object.keys(dataComps).forEach(key => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = key;
+        UI.compsData.appendChild(opt);
+    });
+}
+
+export function removeComponentData () {
+    const keys = Array.from(UI.compsData.selectedOptions).map(opt => opt.value);
+    if(keys.length === 0) return;
+    keys.forEach(key => {
+        /* Remove from dataCache and Web table */
+        delete dataComps[key];                     
+        UI.compsData.querySelector(`option[value="${key}"]`).remove();
+    });    
+}
+
+export function combineComponentData () {
+    if (UI.compoundCode.value === "") {
+        UI.compoundOut.textContent = "Please choose the compound code";
+        return 0;
+    }
+
+    const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
+    if (keys.length < 2) {
+        UI.compoundOut.textContent = "Please choose at least 2 components to combine";
+        return 0;
+    }
+    if (keys.length > 2) {
+        UI.compoundOut.textContent = "More than 2 components is not supported right now!";
+        return 0;
+    }
+
+    const first = dataComps[keys[0]];
+    const comps = [first];
+    for (let i = 1; i < keys.length; i++) {
+        /* Combining for Product code */
+        const temp = dataComps[keys[i]];
+        if (UI.compoundCode.value === "Prod") {
+            if (first.fieldVal != temp.fieldVal) {
+                UI.compoundOut.textContent = "Components must have same field";
+                return 0;
+            }
+            comps.push(temp);
+        }
+        /* Combining for Concatenated code */
+        if (UI.compoundCode.value === "Concat") {
+            UI.compoundOut.textContent = "Concatenated code is not available at the moment!";
+            return 0;
+        }
+    }
+    /* Parse back to Config */
+    Config.comps = comps.map(c => toCodeCfg(c));
+    console.log("JS comps:", JSON.stringify(Config.comps, null, 2));
+    return 1;
 }
 
 export function exportCacheDataToCSV() {

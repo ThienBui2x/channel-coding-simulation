@@ -1,4 +1,4 @@
-#include "codesSim.hpp"
+#include "sims.hpp"
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
@@ -57,8 +57,8 @@ int main() {
     code.simType       = req["codeCfg"]["simType"];
     code.decodingType  = req["codeCfg"]["decType"];
     code.isDual        = req["codeCfg"]["isDual"];
-    code.isSystematic  = req["codeCfg"]["isSys"];
-    code.isSimulation  = req["codeCfg"]["isSim"];
+    code.isSys         = req["codeCfg"]["isSys"];
+    code.isSim         = req["codeCfg"]["isSim"];
 
 
     /* Load existing JSON result if exists */

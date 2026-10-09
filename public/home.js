@@ -1,9 +1,10 @@
-import { UI, Type, Config, ExpConfig, dataCache, currTraceKey } from './home-config.js'
+import { UI, Config, ExpConfig, dataCache, currTraceKey } from './home-config.js'
 import { login, register } from './home-auth.js'
 import { plotSingleData, plotMultipleData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
+import { addComponentData, removeComponentData, combineComponentData } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
 import { generateLUTFile } from './home-lut.js'
@@ -14,10 +15,21 @@ let mySimRequest = new Worker("home-services.js", { type: "module" });
 
 mySimRequest.onmessage = (e) => {
     const msg = e.data;
+    stopTimer();
     if(!msg.success) {
         UI.errOut.textContent = msg.errorMsg;
+        UI.userOut.textContent = "";
+        UI.polyOut.textContent = "";
+        UI.genOut.textContent = "";
+        UI.codeOut.textContent = "";
+        UI.msgOut.textContent = "";
+        UI.runOut.textContent = "";
+        UI.fileOut.textContent = "";
+
         UI.polyButton.disabled = false;
+        UI.genButton.disabled = false;
         UI.runButton.disabled = false;
+        UI.expLutButton.disabled = false;        
         return;
     } else {
         switch (msg.type) {
@@ -51,7 +63,6 @@ mySimRequest.onmessage = (e) => {
                 UI.erasureSlider.disabled = !(UI.erasureBox.checked);                   
                 plotSingleData(dataNew, 0);
                 updateCacheData();   
-                stopTimer();
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
                 break;
@@ -166,15 +177,7 @@ window.addEventListener("load", () => {
             type: "GEN_INFO_EVENT",
             Config: Config
         });
-    });    
-    UI.constructButton.addEventListener("click", async () => { 
-        if(parseToConfig("RUN_EVENT") === 0) return;
-
-        const fileName = `${UI.code.value}Code.cpp`;
-        const cppFile = exportCppCode();
-        const blob = new Blob([cppFile], { type: "text/plain" }); 
-        downloadBlob(blob, fileName);        
-    });     
+    });       
     UI.matrixFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -192,6 +195,26 @@ window.addEventListener("load", () => {
         }
         UI.matrix.value = Config.code.matrix.value;
     });
+    UI.constructButton.addEventListener("click", async () => { 
+        if(parseToConfig("RUN_EVENT") === 0) return;
+
+        const fileName = `${UI.code.value}Code.cpp`;
+        const cppFile = exportCppCode();
+        const blob = new Blob([cppFile], { type: "text/plain" }); 
+        downloadBlob(blob, fileName);        
+    });
+    UI.addCompButton.addEventListener("click", async () => {
+        if(parseToConfig("GEN_INFO_EVENT") === 0) return;
+        addComponentData();
+    });  
+    UI.rmvCompButton.addEventListener("click", async () => {
+        removeComponentData();
+    });  
+    UI.combineButton.addEventListener("click", async () => {
+        if (combineComponentData() === 0) return;
+        else UI.compoundOut.textContent = "Combined successfully -> Please hit 'Plot' button to generate data";
+        return;
+    });     
     UI.texFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -227,7 +250,7 @@ window.addEventListener("load", () => {
             }
         } 
     }); 
-    UI.deleteButton.addEventListener("click", () => {
+    UI.delCacheButton.addEventListener("click", () => {
         const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
         if(keys.length === 0) return;
         keys.forEach(key => {

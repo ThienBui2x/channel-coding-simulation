@@ -1,18 +1,22 @@
 #include <emscripten/bind.h>
-#include "commons.hpp"
-#include "codesSim.hpp"
+#include "sims.hpp"
+#include "misc.hpp"
 
 #if !EXTEND_FIELD
 EMSCRIPTEN_BINDINGS(my_polynomials) {
     emscripten::function("get_irr_poly_coe", &get_irr_poly_coe);
 }
 #endif
+EMSCRIPTEN_BINDINGS(my_lut_tables) {
+    emscripten::function("get_lut_table",  &get_lut_table);
+}
 
-EMSCRIPTEN_BINDINGS(my_codes) {
+EMSCRIPTEN_BINDINGS(my_simulations) {
     /* Standard (nested) vector need to be explicitly registered */
     emscripten::register_vector<double>("VectorDouble");
     emscripten::register_vector<Perr<double>>("VectorPerrDouble");
-    /* Self-defined structures need to be explicitly registered */
+    emscripten::register_vector<CodeConfig>("VectorCodeConfig");
+    /* Self-defined structures need to be explicitly registered */   
     emscripten::value_object<SimConfig>("SimConfig")
         .field("errorBitsGoal", &SimConfig::errorBitsGoal)
         .field("maxTotalBits",  &SimConfig::maxTotalBits)
@@ -25,23 +29,17 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("stepPx",        &SimConfig::stepPx);  
     emscripten::value_object<CodeConfig>("CodeConfig")
         .field("type",          &CodeConfig::type)
+        .field("isDual",        &CodeConfig::isDual)
+        .field("isSys",         &CodeConfig::isSys)
         .field("param",         &CodeConfig::param)
-        .field("order",         &CodeConfig::order)
         .field("matType",       &CodeConfig::matType)
         .field("matrix",        &CodeConfig::matrix)
+        .field("order",         &CodeConfig::order)
         .field("alpha",         &CodeConfig::alpha)
         .field("beta",          &CodeConfig::beta)
         .field("locator",       &CodeConfig::locator)
         .field("multiplier",    &CodeConfig::multiplier)
-        .field("octal",         &CodeConfig::octal)  
-        .field("simType",       &CodeConfig::simType)
-        .field("decType",       &CodeConfig::decodingType)
-        .field("isDual",        &CodeConfig::isDual)
-        .field("isSys",         &CodeConfig::isSystematic)
-        .field("isSim",         &CodeConfig::isSimulation)
-        .field("lc_osd",        &CodeConfig::lc_osd)
-        .field("GSA",           &CodeConfig::GSA)
-        .field("KVA",           &CodeConfig::KVA);
+        .field("octal",         &CodeConfig::octal); 
     emscripten::value_object<LC_OS_Dec>("LC_OS_Dec") 
         .field("delta",         &LC_OS_Dec::delta)
         .field("ellMax",        &LC_OS_Dec::ellMax);
@@ -50,7 +48,24 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("size",          &GSA_LDec::size);
     emscripten::value_object<KVA_LDec>("KVA_LDec")
         .field("strength",      &KVA_LDec::strength)
-        .field("size",          &KVA_LDec::size);   
+        .field("size",          &KVA_LDec::size);         
+    emscripten::value_object<DecConfig>("DecConfig")
+        .field("channel",       &DecConfig::channel) 
+        .field("type",          &DecConfig::type)
+        .field("isSim",         &DecConfig::isSim)
+        .field("lc_osd",        &DecConfig::lc_osd)
+        .field("GSA",           &DecConfig::GSA)
+        .field("KVA",           &DecConfig::KVA); 
+    emscripten::value_object<BERConfigs>("BERConfigs")
+        .field("sim",           &BERConfigs::sim)
+        .field("code",          &BERConfigs::code)
+        .field("dec",           &BERConfigs::dec)
+        .field("comps",         &BERConfigs::comps);
+    emscripten::value_object<Perr<double>>("PerrDouble")
+        .field("px",            &Perr<double>::px)
+        .field("bitErr",        &Perr<double>::bitErr)
+        .field("wordErr",       &Perr<double>::wordErr)
+        .field("wordFail",      &Perr<double>::wordFail);                
     emscripten::value_object<SimRes<double>>("SimResDouble")
         .field("infoMsg",       &SimRes<double>::infoMsg)
         .field("codeLen",       &SimRes<double>::n)
@@ -59,14 +74,5 @@ EMSCRIPTEN_BINDINGS(my_codes) {
         .field("perr",          &SimRes<double>::perr)  
         .field("EbNO_const",    &SimRes<double>::EbNO_const)
         .field("peVals",        &SimRes<double>::peVals);
-    emscripten::value_object<Perr<double>>("PerrDouble")
-        .field("px",            &Perr<double>::px)
-        .field("bitErr",        &Perr<double>::bitErr)
-        .field("wordErr",       &Perr<double>::wordErr)
-        .field("wordFail",      &Perr<double>::wordFail);
     emscripten::function("getBERData",  &getBERData);
-}
-
-EMSCRIPTEN_BINDINGS(my_lut) {
-    emscripten::function("get_lut_table",  &get_lut_table);
 }

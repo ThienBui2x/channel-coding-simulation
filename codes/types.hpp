@@ -1,0 +1,142 @@
+#ifndef TYPES_H
+#define TYPES_H
+
+#pragma once
+#include "commons.hpp"
+
+struct SimConfig {
+    int         errorBitsGoal;
+    int         maxTotalBits;
+    uint32_t    seed;
+    bool        isInfoOnly;
+    int         startEbNO;
+    int         stopEbNO;
+    double      stepEbNO;
+    double      stopPx; 
+    double      stepPx;
+};
+
+struct LC_OS_Dec {
+    int delta;
+    int ellMax;
+};
+struct GSA_LDec {
+    int mul;
+    int size;
+};
+struct KVA_LDec {
+    int strength;
+    int size;
+};
+
+struct CodeConfig {
+    /* Common configurations */
+    string type;
+    bool isDual;
+    bool isSys;
+
+    /* 
+     * Shared parameter for some codes 
+     * |-RepC: code length n
+     * |-SPCC: code size n
+     * |-HamC: code parameter s
+     * |-SimC: code parameter s
+     * |-RM  : exponent m for code length (2^m)
+     * |-RS  : code dimension k
+     * |-GRS : code dimension k
+     * |-Prod: decode iteration
+    */
+    int param;      
+
+    /* Matrix information for Linear codes */
+    string matType;
+    string matrix;   
+
+    /* rth-order of Reed-Muller codes */
+    int order;
+
+    /*
+     * Parameters to construct locator vector a &  
+     * multiplier vector d of Reed-Solomon codes
+     */
+    int alpha;
+    int beta;  
+    
+    /* Locator & multiplier vectors of General-RS codes */    
+    string locator;
+    string multiplier;
+
+    /* Octal lists of Convolutional codes */
+    string octal;  
+};
+
+struct DecConfig {
+    /* Common configurations */
+    int channel;
+    int type;
+    /*
+     *  'true' -> run simulation with SimConfig
+     *  'false -> run calculated closed-form formular or Bhattacharya Bound
+    */
+    bool isSim;
+
+    /* Specific decoders configurations */
+    LC_OS_Dec lc_osd;
+    GSA_LDec GSA;
+    KVA_LDec KVA;
+};
+
+struct BERConfigs {
+    SimConfig sim;
+    CodeConfig code;
+    DecConfig dec;
+
+    /* Used for compounded codes */
+    std::vector<CodeConfig> comps;
+};
+
+struct SimCounter {
+    int errorBits = 0;
+    int totalBits = 0;
+    int errorWords = 0;
+    int failureWords = 0;
+    int totalWords = 0;  
+};
+
+template<typename T>
+struct Perr {
+    double px;
+    std::vector<T> bitErr;
+    std::vector<T> wordErr;
+    std::vector<T> wordFail;
+};
+
+template<typename T>
+struct SimRes {
+    std::string infoMsg; 
+    size_t n;
+    size_t k;  
+    int lenPerr;
+    std::vector<Perr<T>> perr; 
+    std::vector<T> EbNO_const;
+    std::vector<T> peVals;
+};
+
+enum SimType {
+    HARD = 0,
+    SOFT = 1
+};
+
+enum DecType {
+    ML_DEC = 0,
+    BD_DEC,
+    ss_MAP_DEC,
+    REC_DEC,
+    BP_DEC,
+    LC_OS_DEC,
+    GSA_LDEC,
+    VI_LDEC,
+    KVA_LDEC
+};
+
+#endif /* TYPES_H */

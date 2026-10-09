@@ -1,56 +1,18 @@
-import { polyVecToDeg } from './home-utils.js'
+import { toSimCfg, toCodeCfg, toDecCfg, polyVecToDeg } from './home-utils.js'
 
 onmessage = async (e) => {
     const msg = e.data;
     let Module;  
     let wasmRaw;
     try {
-        const simCfg = {
-            errorBitsGoal : Number(msg.Config.sim.goalVal),
-            maxTotalBits : Number(msg.Config.sim.maxVal),
-            startEbNO : Number(msg.Config.sim.startVal),
-            stopEbNO : Number(msg.Config.sim.stopVal),
-            stepEbNO : Number(msg.Config.sim.stepVal),
-            seed : Number(msg.Config.sim.seedVal),
-            stopPx : Number(msg.Config.sim.stopPxVal),
-            stepPx : Number(msg.Config.sim.stepPxVal),
-            isInfoOnly : Boolean(msg.Config.sim.isInfoOnly)
-        };
-        const lc_osd = {
-            delta  : Number(msg.Config.code.lc_os_dec.delta),
-            ellMax : Number(msg.Config.code.lc_os_dec.ellMax)
-        };
-        const GSA = {
-            mul  : Number(msg.Config.code.GSA_list_dec.mul),
-            size : Number(msg.Config.code.GSA_list_dec.size)
-        };
-        const KVA = {
-            strength : Number(msg.Config.code.KVA_list_dec.strength),
-            size     : Number(msg.Config.code.KVA_list_dec.size)
-        };
-        const codeCfg = {
-            type : String(msg.Config.code.type),
-            param: Number(msg.Config.code.paramVal),
-            order: Number(msg.Config.code.orderVal),
-            alpha: Number(msg.Config.code.alpha),
-            beta: Number(msg.Config.code.beta),
-            locator: String(msg.Config.code.locator),
-            multiplier: String(msg.Config.code.multiplier),
-            octal: String(msg.Config.code.octalList),
-            matType: String(msg.Config.code.matrix.type),
-            matHash: String(msg.Config.code.matrix.hash),
-            matrix: String(msg.Config.code.matrix.value),                    
-            simType: Number(msg.Config.code.simType),
-            decType : Number(msg.Config.code.decType),
-            isDual : Boolean(msg.Config.code.isDual),
-            isSys : Boolean(msg.Config.code.isSys),
-            isSim : Boolean(msg.Config.code.isSim),
-            lc_osd : lc_osd,
-            GSA : GSA,
-            KVA : KVA
-        };          
+        const berCfgs = {
+            sim             : toSimCfg(msg.Config.sim),
+            code            : toCodeCfg(msg.Config.code),
+            dec             : toDecCfg(msg.Config.dec),
+            comps           : msg.Config.comps
+        };     
         switch (msg.type) {
-            case "POLY_CALC_EVENT":
+            case "POLY_CALC_EVENT": {
                 if (msg.isPolyDegBoxChecked === true) {
                     /* Always run with non-extend mode */
                     Module = await loadWasm(msg.Config); 
@@ -71,8 +33,8 @@ onmessage = async (e) => {
                     }); 
                 }
                 break;
-
-            case "LUT_TABLE_EXP_EVENT":
+            }
+            case "LUT_TABLE_EXP_EVENT": {
                 Module = await loadWasm(msg.Config); 
                 console.log("LUT_TABLE_EXP_EVENT");
                 console.log(Object.keys(Module));
@@ -91,11 +53,14 @@ onmessage = async (e) => {
                     lutTable
                 });
                 break;
-
-            case "GEN_INFO_EVENT":
+            }    
+            case "GEN_INFO_EVENT": {
                 /* Always run with non-extend mode */
-                Module = await loadWasm(msg.Config);  
-                wasmRaw = Module.getBERData(simCfg, codeCfg);  
+                Module = await loadWasm(msg.Config); 
+                console.log("GET_INFO_EVENT"); 
+                
+                /* Get Simulation */
+                wasmRaw = Module.getBERData(berCfgs);
 
                 postMessage ({
                     type: "GEN_INFO_EVENT",
@@ -103,16 +68,29 @@ onmessage = async (e) => {
                     wasmRaw
                 }); 
                 break;
-            
-            case "RUN_EVENT":
-                Module = await loadWasm(msg.Config);  
+            }
+            case "RUN_EVENT": {
                 /* "calledRun" - Internal Emscripten state flag, 
                  * used to avoid double initialization 
-                 */
+                 */                
+                Module = await loadWasm(msg.Config);
                 console.log("RUN_EVENT");
-                console.log(Object.keys(Module));
+                console.log(Object.keys(Module));  
 
-                wasmRaw = Module.getBERData(simCfg, codeCfg);  
+                /* Create the C++ vector and fill it from the JS array */
+                const convertComps = new Module.VectorCodeConfig();
+                for (const c of berCfgs.comps) convertComps.push_back(c);
+                /* Copy the config and swap in the C++ vector */
+                const convertBerCfgs = { ...berCfgs, comps: convertComps };
+                console.log("C++ vector size:", convertComps.size());  
+                for (let i = 0; i < convertComps.size(); i++) {
+                    console.log(`comp[${i}]`, convertComps.get(i));               
+                }   
+
+                /* Get Simulation */
+                try { wasmRaw = Module.getBERData(convertBerCfgs); }
+                finally { convertComps.delete(); }
+
                 /* Convert to JS Array to be properly copied by Worker */
                 const wasmData = {
                     codeLen: wasmRaw.codeLen,
@@ -129,10 +107,10 @@ onmessage = async (e) => {
                     peVals: Array.from(wasmRaw.peVals),
                 };
                 /* DEBUGGING ONLY */
-                // console.log(
-                //     "wasmData =",
-                //     JSON.stringify(wasmData, null, 2)
-                // );
+                console.log(
+                    "wasmData =",
+                    JSON.stringify(wasmData, null, 2)
+                );
                 
                 postMessage ({
                     type: "RUN_EVENT",
@@ -140,26 +118,26 @@ onmessage = async (e) => {
                     wasmData
                 });  
                 break;  
-                
-            case "SCHEDULE_EVENT":
-                const jobId = await scheduleNative (msg.Config, simCfg, codeCfg);
+            }  
+            case "SCHEDULE_EVENT": {
+                const jobId = await scheduleNative (msg.Config, berCfgs);
                 postMessage ({
                     type: "SCHEDULE_EVENT",
                     success: true,
                     jobId
                 });  
                 break;
+            }
         }
-    } catch (err) {
-        console.log("ERRORS: ", err);
+    } catch (e) {
+        console.log("ERRORS: ", e);
         /* full error msg */
         postMessage ({
             success: false,
-            errorMsg: String(err)
+            errorMsg: wasmErrorToString(e)
         });
     }     
 };
-
 
 async function loadWasm(Config) {    
     const urlReqStr = `${Config.SERVER}/wasm?`;
@@ -183,19 +161,37 @@ async function loadWasm(Config) {
         }
     );
     if (!reqJob.ok) {
-        throw new Error(`Wasm job creation failed: HTTP ${reqJob.status}`);
+        const info = await reqJob.json().catch(() => ({}));
+        if (reqJob.status === 429) {
+            const wait = reqJob.headers.get("Retry-After") || 30;
+            throw new Error(
+                `Server is busy (${info.waiting} jobs waiting). Try again in ${wait}s.`
+            );
+        }
+        throw new Error(info.message || `Wasm job creation failed: HTTP ${reqJob.status}`);
     }
-    const resJob = await reqJob.json();
-    const jobId = resJob.jobId;
+    const { jobId } = await reqJob.json();
     
     /* 2nd Fetch to poll Job's results from server */
+    const POLL_MS    = 1000;
+    const TIMEOUT_MS = 10 * 60 * 1000;
+    const t0 = Date.now();
     let res;
     while (true) {
+        if (Date.now() - t0 > TIMEOUT_MS) {
+            throw new Error("Timed out waiting for the compilation");
+        }
         res = await fetch(`${Config.SERVER}/wasm/${jobId}`);
         const contentType = res.headers.get("content-type") || "";
+
         /* compilation finished -> got JS file */
-        if (contentType.includes("javascript")) {
+        if (res.ok && contentType.includes("javascript")) {
             break;
+        }
+        /* HTTP failure (e.g. 404 job not found) -> stop, don't loop forever */
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.message || `Polling failed: HTTP ${res.status}`);
         }
         /* otherwise job state JSON */
         const stateData = await res.json();
@@ -203,23 +199,16 @@ async function loadWasm(Config) {
 
         /* Job failure capture */
         if (stateData.state === "failed") {
-            throw new Error("Compilation failed" || stateData.error);
+            throw new Error(stateData.reason || "Compilation failed");
         }
-        /* wait 1 second before polling again */
-        await new Promise(r => setTimeout(r, 1000));
+        /* wait before polling again */
+        await new Promise(r => setTimeout(r, POLL_MS));
     }
 
     /* Locate the matching 'output' (a.k.a 'output') directory */
     let base =  `${Config.SERVER}/output/wasm/` +
                 `finiteField_${Config.code.fieldVal}/` +
                 `polyVector_${Config.poly.vec}/`;
-
-    /* HTTP failure capture */
-    if (!res.ok) {
-        const errData = await res.json(); 
-        /* Error is thrown to outer try..catch */
-        throw new Error(errData.error || errData.message);
-    }
     const jsCode = await res.text();
 
     /* Evaluate loader → factory (use exact EXPORT_NAME here) */
@@ -252,7 +241,7 @@ async function loadWasm(Config) {
     return Module;
 }
 
-async function scheduleNative (Config, simCfg, codeCfg) {
+async function scheduleNative (Config, berCfgs) {
     const urlReqStr = `${Config.SERVER}/native?`;
     const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
     const req = {
@@ -260,8 +249,7 @@ async function scheduleNative (Config, simCfg, codeCfg) {
         polyVec: Config.poly.vec,
         extFieldVal : Config.code.fieldVal,
         matrixHash : Config.code.matrix.hash,
-        simCfg: simCfg,
-        codeCfg: codeCfg,
+        berCfgs: berCfgs,
         email: Config.email
     }
     /* 1st Fetch -> Create Job */
@@ -279,4 +267,16 @@ async function scheduleNative (Config, simCfg, codeCfg) {
     }
     const resJob = await reqJob.json();
     return resJob.jobId;
+}
+
+function wasmErrorToString(e) {
+    if (typeof WebAssembly !== "undefined" && e instanceof WebAssembly.Exception) {
+        // your case: e.message is ['std::invalid_argument', 'ERROR: ...']
+        if (Array.isArray(e.message)) return `${e.message[0]}: ${e.message[1]}`;
+        if (Module.getExceptionMessage) {
+            const [type, msg] = Module.getExceptionMessage(e);
+            return msg ? `${type}: ${msg}` : type;
+        }
+    }
+    return e?.message ?? String(e);
 }
