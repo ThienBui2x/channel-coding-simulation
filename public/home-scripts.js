@@ -51,28 +51,27 @@ UI.code.addEventListener("change", function () {
     const value = this.value;
 
     /* Hide all code sections */
-    Object.values(UI.codeSections).forEach(sec => sec.style.display = "none");
-    UI.sharedSection.style.display = "none";
-
-    if (!value) return;
+    Object.values(UI.singleCodeSection).forEach(sec => sec.style.display = "none");
+    UI.codeSections.style.display = "none";
+    UI.decSections.style.display = "none";
 
     /* Show selected section */
-    if (UI.codeSections[value]) {
-        UI.codeSections[value].style.display = "block";
+    if (UI.singleCodeSection[value]) {
+        UI.singleCodeSection[value].style.display = "block";
     }
-    /* Show shared fields */
-    UI.sharedSection.style.display = "block";
+    /* Show shared code-fields */
+    UI.codeSections.style.display = "block";
+    /* Show shared dec-fields (for single code - compound code is triggered differently) */
+    if (UI.compoundBox.checked === false) UI.decSections.style.display = "block";
+
     /* Standard form availability */
-    if (UI.code.value === "RM" || UI.code.value === "CC" || UI.code.value === "Prod") {
+    if (UI.code.value === "RM" || UI.code.value === "CC") {
         UI.systematicLabel.setAttribute("line1", "This code doesn't have standard-form");
         UI.systematicBox.disabled = true;
-        if (UI.code.value === "Prod") UI.systematicBox.checked = true;
     } else{
         UI.systematicLabel.setAttribute("line1", "");
         UI.systematicBox.disabled = false;
     }
-    /* Duality availability */
-    UI.dualBox.disabled = (UI.code.value === "Prod");
 });
 
 /* Example for matrix input format */
@@ -118,21 +117,130 @@ UI.field.addEventListener("change", updateConstraintsForGolayCode);
 UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 /* ----------------------- End of Showing Option for Golay Code ------------------------ */
 
-/* ------------------------ Showing Option for Product Code ---------------------------- */
-function updateSubCodeSections(select, sections) {
-    const value = select.value;
+/* ----------------------- Showing Option for Compound Code ---------------------------- */
+UI.compoundBox.addEventListener("change", (e) => {
+    if (e.target.checked) {
+        UI.compoundSection.style.display = "block";
+        
+        /* Standard-form & Duality availability */
+        UI.systematicBox.checked = false;
+        UI.systematicBox.disabled = true;
+        UI.dualBox.checked = false;
+        UI.dualBox.disabled = true;
 
-    /* Hide all code sections */
-    Object.values(sections).forEach(sec => sec.style.display = "none");
-    if (!value) return;
-    /* Show selected section */
-    if (sections[value]) {
-        sections[value].style.display = "block";
-    } 
+        /* Code Info availability */
+        UI.genButton.disabled = true;
+        UI.genButton.setAttribute("line1", "This feature is unavailable for compound code");
+    }        
+    else {
+        UI.compoundSection.style.display = "none";
+        UI.compoundCode.value = "";
+
+        /* Reset parameters for Product code */
+        UI.Prod_dec_params.style.display = "none";
+
+        /* Standard-form & Duality availability */
+        UI.systematicBox.disabled = false;
+        UI.dualBox.disabled = false;  
+
+        /* Code Info availability */
+        UI.genButton.disabled = false;
+        UI.genButton.setAttribute("line1", "Only accept parameters from webpage");              
+    }
+});
+
+let drag = null;
+const overZone = (x, y) => {
+    const r = UI.compDropZone.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+};
+// --- 1. DOWN: start tracking (listeners on document only while dragging) ---
+function onDown(e) {
+    if (e.button !== 0) return;
+    const opt = e.target.closest('option');
+    if (!opt) return;
+    drag = { opt, x: e.clientX, y: e.clientY, ghost: null };
+
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onCancel);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('blur', onCancel);
 }
-UI.codeA.addEventListener("change", () => updateSubCodeSections(UI.codeA, UI.codeASections));
-UI.codeB.addEventListener("change", () => updateSubCodeSections(UI.codeB, UI.codeBSections));
-/* --------------------- End of Showing Option for Product Code ------------------------ */
+// --- 2. MOVE: show ghost, highlight zone ---
+function onMove(e) {
+    if (!drag) return;
+    if (e.buttons === 0) return endDrag();   // missed the pointerup, so clean up
+
+    if (!drag.ghost) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+        drag.ghost = document.createElement('div');
+        drag.ghost.className = 'drag-ghost';
+        drag.ghost.textContent = drag.opt.textContent;
+        document.body.appendChild(drag.ghost);
+    }
+    drag.ghost.style.left = e.clientX + 12 + 'px';
+    drag.ghost.style.top  = e.clientY + 12 + 'px';
+    UI.compDropZone.classList.toggle('over', overZone(e.clientX, e.clientY));
+}
+// --- 3. UP: drop inside the zone = add chip, anywhere else = discard ---
+function onUp(e) {
+    if (drag && drag.ghost && overZone(e.clientX, e.clientY)) {
+        addChip(drag.opt.value);
+    }
+    endDrag();
+}
+// --- 4. CANCEL / Escape / window blur ---
+function onCancel() { endDrag(); }
+function onKey(e)   { if (e.key === 'Escape') endDrag(); }
+
+function endDrag() {
+    if (drag && drag.ghost) drag.ghost.remove();
+    UI.compDropZone.classList.remove('over');
+    drag = null;
+
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onCancel);
+    document.removeEventListener('keydown', onKey);
+    window.removeEventListener('blur', onCancel);
+}
+
+// --- wiring: only pointerdown stays on the select ---
+UI.compsData.addEventListener('pointerdown', onDown);
+UI.compsData.addEventListener('dragstart', e => e.preventDefault());  // block browser's native drag
+
+// --- drop: create "Code A", "Code B", ... ---
+function addChip(key) {
+    if (!UI.compDropZone.querySelector('.chip')) UI.compDropZone.textContent = '';
+    UI.compDropZone.classList.add('has-items');
+
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.dataset.key = key;
+
+    const label = document.createElement('span');
+    label.textContent = key;            // safe: shows "Ham<F2> (PolyVec 0)..." literally
+
+    const x = document.createElement('span');
+    x.className = 'x';
+    x.title = 'Remove';
+    x.textContent = '×';
+
+    chip.append(label, x);
+    UI.compDropZone.appendChild(chip);
+}
+
+// --- remove: ONE handler for all chips ---
+UI.compDropZone.addEventListener('click', e => {
+    if (!e.target.classList.contains('x')) return;
+    e.target.closest('.chip').remove();
+    if (!UI.compDropZone.querySelector('.chip')) {
+        UI.compDropZone.classList.remove('has-items');
+        UI.compDropZone.textContent = 'Drop components here';
+    }
+});
+/* -------------------- End of Showing Option for Compound Code ------------------------ */
 
 /* --------------------------- Showing Option for Decoding ----------------------------- */
 function updateDecodingOptions() {
@@ -151,6 +259,11 @@ function updateDecodingOptions() {
         decodeOptions["VI_list_dec"].disabled = (UI.channelType.value === "soft");
     }  else {
         decodeOptions["VI_list_dec"].disabled = true;
+    }
+    if (UI.compoundCode.value === "Prod") {
+        UI.Prod_dec_params.style.display = "block";
+    } else {
+        UI.Prod_dec_params.style.display = "none";
     }
     if (UI.typeRunning.value === "calc") { 
         decodeOptions["ML_dec"].disabled = false;
@@ -197,9 +310,10 @@ function updateDecodingOptions() {
     else UI.GSA_params.style.display = "none";
     /* Showing parameters for KVA List Decoding */
     if (UI.decode.value === "KVA_list_dec") UI.KVA_params.style.display = "block";
-    else UI.KVA_params.style.display = "none";
+    else UI.KVA_params.style.display = "none";   
 }
 UI.code.addEventListener("change", updateDecodingOptions);
+UI.compoundCode.addEventListener("change", updateDecodingOptions);
 UI.channelType.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);

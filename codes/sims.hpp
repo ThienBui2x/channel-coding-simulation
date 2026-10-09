@@ -5,6 +5,7 @@
 #include "commons.hpp"
 #include "types.hpp"
 #include "construct.hpp"
+#include <string>
 
 inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
     double EbNOdB_sup_min = (double)cfg.sim.startEbNO - 10*log10(res.n) + 10*log10(res.k);
@@ -305,9 +306,10 @@ inline SimRes<double> getBERData (BERConfigs cfg) {
     if (cfg.code.type == "Prod") {
         /* Assertion ensuring availability of 2 linear codes */
         if (cfg.comps.size() != 2) 
-            throw invalid_argument("ERROR: Cannot construct Product code -> require 2 linear codes");        
+            throw invalid_argument("ERROR: Cannot construct Product code \
+            -> require 2 linear codes, but got " + to_string(cfg.comps.size())); 
         SupportedCodes codeA = getStandard(getType(cfg.comps[0]));
-        SupportedCodes codeB = getStandard(getType(cfg.comps[0]));
+        SupportedCodes codeB = getStandard(getType(cfg.comps[1]));
         return std::visit(
             [&](const auto& cA, const auto& cB) {
                 return getSimDataForProductCode(cA, cB, cfg);      

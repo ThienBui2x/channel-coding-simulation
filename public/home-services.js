@@ -1,47 +1,15 @@
-import { polyVecToDeg } from './home-utils.js'
+import { toSimCfg, toCodeCfg, toDecCfg, polyVecToDeg } from './home-utils.js'
 
 onmessage = async (e) => {
     const msg = e.data;
     let Module;  
     let wasmRaw;
     try {
-        const simCfg = {
-            errorBitsGoal   : Number(msg.Config.sim.goalVal),
-            maxTotalBits    : Number(msg.Config.sim.maxVal),
-            startEbNO       : Number(msg.Config.sim.startVal),
-            stopEbNO        : Number(msg.Config.sim.stopVal),
-            stepEbNO        : Number(msg.Config.sim.stepVal),
-            seed            : Number(msg.Config.sim.seedVal),
-            stopPx          : Number(msg.Config.sim.stopPxVal),
-            stepPx          : Number(msg.Config.sim.stepPxVal),
-            isInfoOnly      : Boolean(msg.Config.sim.isInfoOnly)
-        };
-        const codeCfg = toCodeCfg(msg.Config.code);
-        const lc_osd = {
-            delta           : Number(msg.Config.code.lc_os_dec.delta),
-            ellMax          : Number(msg.Config.code.lc_os_dec.ellMax)
-        };
-        const GSA = {
-            mul             : Number(msg.Config.code.GSA_list_dec.mul),
-            size            : Number(msg.Config.code.GSA_list_dec.size)
-        };
-        const KVA = {
-            strength        : Number(msg.Config.code.KVA_list_dec.strength),
-            size            : Number(msg.Config.code.KVA_list_dec.size)
-        };        
-        const decCfg = {
-            channel         : Number(msg.Config.code.simType),
-            type            : Number(msg.Config.code.decType),
-            isSim           : Boolean(msg.Config.code.isSim),
-            lc_osd          : lc_osd,
-            GSA             : GSA,
-            KVA             : KVA
-        };  
         const berCfgs = {
-            sim             : simCfg,
-            code            : codeCfg,
-            dec             : decCfg,
-            comps           : {}        // Init after loading WASM Module
+            sim             : toSimCfg(msg.Config.sim),
+            code            : toCodeCfg(msg.Config.code),
+            dec             : toDecCfg(msg.Config.dec),
+            comps           : msg.Config.comps
         };     
         switch (msg.type) {
             case "POLY_CALC_EVENT": {
@@ -91,18 +59,8 @@ onmessage = async (e) => {
                 Module = await loadWasm(msg.Config); 
                 console.log("GET_INFO_EVENT"); 
                 
-                /* Initialize comps as JS array */
-                const comps = (msg.Config.code.type === "Prod")
-                    ? [toCodeCfg(msg.Config.codeA), toCodeCfg(msg.Config.codeB)]
-                    : [];   
-                /* Create the C++ vector and fill it from the JS array */
-                const convertComps = new Module.VectorCodeConfig();
-                for (const c of comps) convertComps.push_back(c);
-                /* Copy the config and swap in the C++ vector */
-                const convertBerCfgs = { ...berCfgs, comps: convertComps };
                 /* Get Simulation */
-                try { wasmRaw = Module.getBERData(convertBerCfgs); }
-                finally { convertComps.delete(); }
+                wasmRaw = Module.getBERData(berCfgs);
 
                 postMessage ({
                     type: "GEN_INFO_EVENT",
@@ -119,15 +77,16 @@ onmessage = async (e) => {
                 console.log("RUN_EVENT");
                 console.log(Object.keys(Module));  
 
-                /* Initialize comps as JS array */
-                const comps = (msg.Config.code.type === "Prod")
-                    ? [toCodeCfg(msg.Config.codeA), toCodeCfg(msg.Config.codeB)]
-                    : [];   
                 /* Create the C++ vector and fill it from the JS array */
                 const convertComps = new Module.VectorCodeConfig();
-                for (const c of comps) convertComps.push_back(c);
+                for (const c of berCfgs.comps) convertComps.push_back(c);
                 /* Copy the config and swap in the C++ vector */
                 const convertBerCfgs = { ...berCfgs, comps: convertComps };
+                console.log("C++ vector size:", convertComps.size());  
+                for (let i = 0; i < convertComps.size(); i++) {
+                    console.log(`comp[${i}]`, convertComps.get(i));               
+                }   
+
                 /* Get Simulation */
                 try { wasmRaw = Module.getBERData(convertBerCfgs); }
                 finally { convertComps.delete(); }
@@ -161,7 +120,7 @@ onmessage = async (e) => {
                 break;  
             }  
             case "SCHEDULE_EVENT": {
-                const jobId = await scheduleNative (msg.Config, simCfg, codeCfg);
+                const jobId = await scheduleNative (msg.Config, berCfgs);
                 postMessage ({
                     type: "SCHEDULE_EVENT",
                     success: true,
@@ -170,12 +129,12 @@ onmessage = async (e) => {
                 break;
             }
         }
-    } catch (err) {
-        console.log("ERRORS: ", err);
+    } catch (e) {
+        console.log("ERRORS: ", e);
         /* full error msg */
         postMessage ({
             success: false,
-            errorMsg: String(err)
+            errorMsg: wasmErrorToString(e)
         });
     }     
 };
@@ -282,7 +241,7 @@ async function loadWasm(Config) {
     return Module;
 }
 
-async function scheduleNative (Config, simCfg, codeCfg) {
+async function scheduleNative (Config, berCfgs) {
     const urlReqStr = `${Config.SERVER}/native?`;
     const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
     const req = {
@@ -290,8 +249,7 @@ async function scheduleNative (Config, simCfg, codeCfg) {
         polyVec: Config.poly.vec,
         extFieldVal : Config.code.fieldVal,
         matrixHash : Config.code.matrix.hash,
-        simCfg: simCfg,
-        codeCfg: codeCfg,
+        berCfgs: berCfgs,
         email: Config.email
     }
     /* 1st Fetch -> Create Job */
@@ -311,20 +269,14 @@ async function scheduleNative (Config, simCfg, codeCfg) {
     return resJob.jobId;
 }
 
-function toCodeCfg(code) {
-    return {
-        type            : String(code.type),
-        isDual          : Boolean(code.isDual),
-        isSys           : Boolean(code.isSys),
-        param           : Number(code.paramVal),
-        matType         : String(code.matrix.type),
-        // matHash         : String(code.matrix.hash),      // For native-build
-        matrix          : String(code.matrix.value),    
-        order           : Number(code.orderVal),
-        alpha           : Number(code.alpha),
-        beta            : Number(code.beta),
-        locator         : String(code.locator),
-        multiplier      : String(code.multiplier),
-        octal           : String(code.octalList)        
-    };
+function wasmErrorToString(e) {
+    if (typeof WebAssembly !== "undefined" && e instanceof WebAssembly.Exception) {
+        // your case: e.message is ['std::invalid_argument', 'ERROR: ...']
+        if (Array.isArray(e.message)) return `${e.message[0]}: ${e.message[1]}`;
+        if (Module.getExceptionMessage) {
+            const [type, msg] = Module.getExceptionMessage(e);
+            return msg ? `${type}: ${msg}` : type;
+        }
+    }
+    return e?.message ?? String(e);
 }

@@ -46,8 +46,8 @@ export const UI = {
     erasureStep     : document.getElementById("px-step-select"), 
     /* --------------------- Code Information --------------------- */
     code            : document.getElementById("code-select"),
-    /* Keys of 'codeSections' are values from "code-select" */
-    codeSections: {
+    /* Keys of 'singleCodeSection' are values from "code-select" */
+    singleCodeSection: {
         Rep         : document.getElementById("repetition-fields"),
         SPC         : document.getElementById("single-parity-check-fields"),
         Ham         : document.getElementById("hamming-fields"),
@@ -57,54 +57,43 @@ export const UI = {
         RS          : document.getElementById("rsolomon-fields"),
         GRS         : document.getElementById("grsolomon-fields"),
         CC          : document.getElementById("convolution-fields"),
-        Lin         : document.getElementById("linear-fields"),
-        Prod        : document.getElementById("product-fields")
+        Lin         : document.getElementById("linear-fields")
     },
-    codeA           : document.getElementById("codeA-select"),
-    codeASections: {
-        Ham         : document.getElementById("hammingA-fields"), 
-    },
-    paramA          : document.getElementById("code-paramA"),
-    codeB           : document.getElementById("codeB-select"),
-    codeBSections: {
-        Ham         : document.getElementById("hammingB-fields"), 
-    },  
-    paramB          : document.getElementById("code-paramB"),  
-
     GMatBox         : document.getElementById("GMatBox"),
     HMatBox         : document.getElementById("HMatBox"),
     ImportBox       : document.getElementById("ImportBox"),
     matrixFile      : document.getElementById("matrix-file"),
     matrix          : document.getElementById("matrix-input"),
 
-    sharedSection : document.getElementById("shared-fields"),
+    codeSections   : document.getElementById("code-fields"),
     /* Keys of 'codeParam' are values from "code-select" */
     param: {
-        Rep         : document.getElementById("code-length"),
+        Rep         : document.getElementById("RepC-length"),
         SPC         : document.getElementById("SPCC-length"),
-        Ham         : document.getElementById("code-param"),
+        Ham         : document.getElementById("HamC-param"),
         Sim         : document.getElementById("SimC-param"),
-        RM          : document.getElementById("code-rlength"),
-        RS          : document.getElementById("code-dim"),
-        GRS         : document.getElementById("code-gdim"),
-        CC          : document.getElementById("code-size"),
-        Prod        : document.getElementById("code-iteration"),
+        RM          : document.getElementById("RM-length"),
+        RS          : document.getElementById("RS-dim"),
+        GRS         : document.getElementById("GRS-dim"),
+        CC          : document.getElementById("CC-size"),
+        Prod        : document.getElementById("Prod-iteration"),
     },
-    order           : document.getElementById("code-order"),
+    order           : document.getElementById("RM-order"),
     channelType     : document.getElementById("channel-select"),
-    alpha           : document.getElementById("code-alpha"),
-    beta            : document.getElementById("code-beta"),
-    locator         : document.getElementById("code-locator"),
-    multiplier      : document.getElementById("code-multiplier"),
-    octals          : document.getElementById("code-octals"),
+    alpha           : document.getElementById("RS-alpha"),
+    beta            : document.getElementById("RS-beta"),
+    locator         : document.getElementById("GRS-locator"),
+    multiplier      : document.getElementById("GRS-multiplier"),
+    octals          : document.getElementById("CC-octals"),
 
     systematicLabel : document.getElementById("systematic-label"),
     dualBox         : document.getElementById("dualBox"),  
     systematicBox   : document.getElementById("systematicBox"),    
 
     /* ------------------- Decoder Information -------------------- */
+    decSections   : document.getElementById("decoding-fields"),
     decode          : document.getElementById("decoding-select"),
-
+    
     lc_osd_params   : document.getElementById("lc-osd-params"),
     lc_osd: {
         delta       : document.getElementById("lc-osd-delta"),
@@ -123,16 +112,29 @@ export const UI = {
     KVA: {
         strength    : document.getElementById("KVA-strength"),
         size        : document.getElementById("KVA-size"),
-    },  
+    }, 
+    
+    Prod_dec_params : document.getElementById("Prod-dec-params"),
 
     typeRunLabel    : document.getElementById("run-label"),
     typeRunning     : document.getElementById("run-select"),
 
     constructButton : document.getElementById("construct-btn"),
 
+    /* --------------- Compound-code Information ----------------- */ 
+    compoundBox     : document.getElementById("compoundBox"), 
+    compoundSection : document.getElementById("compound-fields"), 
+    addCompButton   : document.getElementById("addComp-btn"),  
+    rmvCompButton   : document.getElementById("removeComp-btn"),  
+    compoundCode    : document.getElementById("compound-select"),    
+    compsData       : document.getElementById("comps-select"),  
+    compDropZone    : document.getElementById("comp-dropzone"), 
+    combineButton   : document.getElementById("combine-btn"),  
+    compoundOut     : document.getElementById("compound-output"),  
+ 
     /* ------------------- WebData Simulation -------------------- */ 
     plotButton      : document.getElementById("plot-btn"),
-    deleteButton    : document.getElementById("delete-btn"),
+    delCacheButton  : document.getElementById("deleteCache-btn"),
     cacheData       : document.getElementById('data-select'),
     texFile         : document.getElementById('tex-file'),
     fileName        : document.getElementById("file-name"),
@@ -257,26 +259,28 @@ export const Config = {
             hash: "Gxxxxxxxx",
             value: "[1 0 1 1; 0 1 1 0]"
         },
+        isDual: false,
+        isSys: false,      
+    },
+    comps: [],
+    dec: {
         simType: Type.channels["hard"],
         decType: Type.decoding["ML_dec"],
-        isDual: false,
-        isSys: false,
+
         isSim: Type.running["sim"],
-        lc_os_dec: {
+        LC_OS: {
             delta: 4,
             ellMax: 1024
         },
-        GSA_list_dec: {
+        GSA: {
             mul: 2,
             size: 4
         },
-        KVA_list_dec: {
+        KVA: {
             strength: 7,
             size: 8
         }
     },
-    codeA: {},
-    codeB: {},
     poly: {
         deg: 1,
         vec: "0"
@@ -287,12 +291,12 @@ export const Config = {
 
 export const ExpConfig = {
     poly: {},
-    code: {},
-    codeA: {},
-    codeB: {},    
-    sim: {},
+    code: {},  
+    dec:  {}, 
+    sim:  {}
 }
 
+export const dataComps = {};
 export const dataCache = {};
 export const infoCache = {};
 
