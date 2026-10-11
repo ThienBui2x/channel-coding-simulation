@@ -12,7 +12,8 @@ using namespace CECCO;
 using namespace std;
 
 #if EXTEND_FIELD
-using F = Ext<Fp<FIELD_ID>, POLY_VEC>;
+using SUB = Fp<FIELD_ID>;
+using F = Ext<SUB, POLY_VEC>;
 #else
 using F = Fp<FIELD_ID>;
 #endif

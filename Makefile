@@ -1,3 +1,5 @@
+SHELL := /bin/bash
+
 # Compiler
 EMCC = em++
 CXX = clang++-18
@@ -25,9 +27,9 @@ INCLUDES =                        \
   -I$(CECCO_WEB_ROOT)/codes       \
 
 DEFINES =                         \
-  -DEXTEND_FIELD=0					      \
-  -DFIELD_ID=7						        \
-  -DPOLY_VEC="std::array{1,1,1}"	\
+  -DEXTEND_FIELD=1					      \
+  -DFIELD_ID=2						        \
+  -DPOLY_VEC="std::array{1,0,1,1}"\
 
 # Flags
 EM_FLAGS =                        \
@@ -67,7 +69,8 @@ $(OUT_BIN): $(SRC_BIN)
 # $@       	: (output) target name (what you type after 'make')
 # 2>		: redirect descripter for stderr (2) to .log file 
 %.out: %.cpp
-	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@ 2> $*.log
+	@echo "[local] compiling $<"
+	@{ time $(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@ 2> $*.log ; }
 
 ###################################################################
 
