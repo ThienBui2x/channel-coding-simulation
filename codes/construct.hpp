@@ -5,6 +5,11 @@
 #include <variant>
 #include "commons.hpp"
 
+#if EXTEND_FIELD
+/* Force LinearCode<SUB> to be complete before the variant inspects it */
+    static_assert(std::is_destructible_v<LinearCode<SUB>>);
+#endif
+
 /* Declare SupportedCodes as variant */
 using SupportedCodes = variant<
     RepetitionCode<F>, SingleParityCheckCode<F>,
@@ -17,6 +22,8 @@ using SupportedCodes = variant<
 #endif
 #if EXTEND_FIELD
     AlternantCode<GRSCode<F>>,
+    BCHCode<RSCode<F>>,
+    GoppaCode<F>,
     LinearCode<SUB>,
 #endif
     RSCode<F>, GRSCode<F>,
@@ -137,18 +144,19 @@ inline SupportedCodes getType(const CodeConfig& cCfg) {
     if (cCfg.type == "Lin") return buildLinearCode(cCfg);
     if (cCfg.type == "RS") return RSCode<F>(cCfg.alpha, cCfg.beta, cCfg.param);
     if (cCfg.type == "GRS") return GRSCode<F>(getVector(cCfg.locator), 
-                                                 getVector(cCfg.multiplier),
-                                                 cCfg.param);
-                                               
-    if (cCfg.type == "Alt") {
-#if EXTEND_FIELD  
-        return AlternantCode<GRSCode<F>>(getVector(cCfg.locator), 
-                                        getVector(cCfg.multiplier), 
-                                        cCfg.param); 
+                                              getVector(cCfg.multiplier),
+                                              cCfg.param);
+#if EXTEND_FIELD                                                
+    if (cCfg.type == "Alt") return AlternantCode<GRSCode<F>>(getVector(cCfg.locator), 
+                                                             getVector(cCfg.multiplier), 
+                                                             cCfg.param); 
+    if (cCfg.type == "BCH") return BCHCode<RSCode<F>>(cCfg.alpha, cCfg.beta, cCfg.param);  
+    if (cCfg.type == "Gop") return GoppaCode<F>(getVector(cCfg.locator), cCfg.param);      
 #else 
-        throw invalid_argument("ERROR: Alternant code is Subfield-SubCode -> required Extend field.");
-#endif                                           
-    }                                           
+    if (cCfg.type == "Alt" || cCfg.type == "BCH" || cCfg.type == "Gop")
+        throw invalid_argument("ERROR: " + cCfg.type + " is Subfield-SubCode -> required Extend field.");
+#endif                                            
+
     if (cCfg.type == "CC") {
 #if (!EXTEND_FIELD && FIELD_ID==2)
         return buildConvolutionalCode(cCfg);

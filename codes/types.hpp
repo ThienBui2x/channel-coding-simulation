@@ -47,6 +47,7 @@ struct CodeConfig {
      * |-Prod: decode iteration
      * |-Alt : code delta 
      * |-BCH : code delta
+     * |-Gop : code delta
     */
     int param;      
 
