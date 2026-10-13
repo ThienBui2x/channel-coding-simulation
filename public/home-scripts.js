@@ -61,14 +61,15 @@ UI.code.addEventListener("change", function () {
     }
     /* Show shared code-fields */
     UI.codeSections.style.display = "block";
-    /* Show shared dec-fields (for single code - compound code is triggered differently) */
-    if (UI.compoundBox.checked === false) UI.decSections.style.display = "block";
+    UI.decSections.style.display = "block";
 
-    /* Standard form availability */
-    if (UI.code.value === "RM" || UI.code.value === "CC") {
+    /* Other checkboxes availability */
+    if (UI.code.value === "RM" || UI.code.value === "CC" || 
+        UI.code.value === "Alt" || UI.code.value === "BCH" || 
+        UI.code.value === "Gop") {
         UI.systematicLabel.setAttribute("line1", "This code doesn't have standard-form");
         UI.systematicBox.disabled = true;
-    } else{
+    } else {
         UI.systematicLabel.setAttribute("line1", "");
         UI.systematicBox.disabled = false;
     }
@@ -127,10 +128,11 @@ UI.compoundBox.addEventListener("change", (e) => {
         UI.systematicBox.disabled = true;
         UI.dualBox.checked = false;
         UI.dualBox.disabled = true;
+        UI.dualLabel.setAttribute("line1", "This code doesn't have standard-form");
 
         /* Code Info availability */
         UI.genButton.disabled = true;
-        UI.genButton.setAttribute("line1", "This feature is unavailable for compound code");
+        UI.genLabel.setAttribute("line1", "This feature is unavailable for compound code");
     }        
     else {
         UI.compoundSection.style.display = "none";
@@ -142,10 +144,11 @@ UI.compoundBox.addEventListener("change", (e) => {
         /* Standard-form & Duality availability */
         UI.systematicBox.disabled = false;
         UI.dualBox.disabled = false;  
+        UI.dualLabel.setAttribute("line1", "");
 
         /* Code Info availability */
         UI.genButton.disabled = false;
-        UI.genButton.setAttribute("line1", "Only accept parameters from webpage");              
+        UI.genLabel.setAttribute("line1", "Only accept parameters from webpage");              
     }
 });
 

@@ -25,10 +25,10 @@ inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
     return static_cast<int>(floor(pxMin/cfg.sim.stepPx + 1));   
 }
 
-template<typename CodeType>
+template<typename CodeType, typename T = codeword_field_t<CodeType>>
 inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg, 
                             Perr<double>& perr, double pe) {
-    SDMEC<F> channel(pe, 0.0); 
+    SDMEC<T> channel(pe, 0.0); 
     switch (cfg.dec.type) {
         /* Calculate Bhattacharyya Bound (stored in word-error)*/
         case ML_DEC: {
@@ -50,7 +50,7 @@ inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg,
 
 template <typename T>
 inline Vector<T> channelHard (Vector<T>& c, Perr<double>& perr, double pe) {
-    SDMEC<F> channel(pe, perr.px); 
+    SDMEC<T> channel(pe, perr.px); 
     return channel(c);  
 }
 
@@ -58,7 +58,7 @@ template <typename T>
 inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
 #if FIELD_ID==2  
     BI_AWGN bi_awgn(EbNOdB_sup);
-    LLRCalculator<F> LLRs(bi_awgn);
+    LLRCalculator<T> LLRs(bi_awgn);
     if constexpr (std::is_same_v<T, Fp<2>>) {
         return LLRs(bi_awgn(c));
     } else {

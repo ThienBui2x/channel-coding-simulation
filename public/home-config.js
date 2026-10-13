@@ -54,10 +54,13 @@ export const UI = {
         Sim         : document.getElementById("simplex-fields"),
         Gol         : document.getElementById("golay-fields"),
         RM          : document.getElementById("rmuller-fields"),
-        RS          : document.getElementById("rsolomon-fields"),
-        GRS         : document.getElementById("grsolomon-fields"),
+        Lin         : document.getElementById("linear-fields"),
         CC          : document.getElementById("convolution-fields"),
-        Lin         : document.getElementById("linear-fields")
+        RS          : document.getElementById("rsolomon-fields"),
+        BCH         : document.getElementById("bch-fields"),
+        GRS         : document.getElementById("grsolomon-fields"),
+        Alt         : document.getElementById("alternant-fields"),
+        Gop         : document.getElementById("goppa-fields"),
     },
     GMatBox         : document.getElementById("GMatBox"),
     HMatBox         : document.getElementById("HMatBox"),
@@ -73,23 +76,40 @@ export const UI = {
         Ham         : document.getElementById("HamC-param"),
         Sim         : document.getElementById("SimC-param"),
         RM          : document.getElementById("RM-length"),
-        RS          : document.getElementById("RS-dim"),
-        GRS         : document.getElementById("GRS-dim"),
         CC          : document.getElementById("CC-size"),
+        RS          : document.getElementById("RS-dim"),
+        BCH         : document.getElementById("BCH-delta"),
+        GRS         : document.getElementById("GRS-dim"),
+        Alt         : document.getElementById("Alt-delta"),
+        Gop         : document.getElementById("Gop-delta"),
         Prod        : document.getElementById("Prod-iteration"),
     },
     order           : document.getElementById("RM-order"),
     channelType     : document.getElementById("channel-select"),
-    alpha           : document.getElementById("RS-alpha"),
-    beta            : document.getElementById("RS-beta"),
-    locator         : document.getElementById("GRS-locator"),
-    multiplier      : document.getElementById("GRS-multiplier"),
+    alpha: {
+        RS          : document.getElementById("RS-alpha"),
+        BCH         : document.getElementById("BCH-alpha"),
+    },        
+    beta: {
+        RS          : document.getElementById("RS-beta"),
+        BCH         : document.getElementById("BCH-beta"),
+    },         
+    locator: {
+        GRS         : document.getElementById("GRS-locator"),
+        Alt         : document.getElementById("Alt-locator"),
+        Gop         : document.getElementById("Gop-locator"),
+    },
+    multiplier: {
+        GRS         : document.getElementById("GRS-multiplier"),
+        Alt         : document.getElementById("Alt-multiplier"),
+    },   
     octals          : document.getElementById("CC-octals"),
 
     systematicLabel : document.getElementById("systematic-label"),
+    systematicBox   : document.getElementById("systematicBox"),
+    dualLabel       : document.getElementById("dual-label"),  
     dualBox         : document.getElementById("dualBox"),  
-    systematicBox   : document.getElementById("systematicBox"),    
-
+      
     /* ------------------- Decoder Information -------------------- */
     decSections   : document.getElementById("decoding-fields"),
     decode          : document.getElementById("decoding-select"),
@@ -168,6 +188,7 @@ export const UI = {
     errOut          : document.getElementById("error-output"),
     
     /* ------------------- CodeGen Information -------------------- */
+    genLabel        : document.getElementById("gen-label"),
     genButton       : document.getElementById("gen-btn"),
     matHash         : document.getElementById("hash-output"),
     genOut          : document.getElementById("gen-output"),
