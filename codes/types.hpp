@@ -44,6 +44,7 @@ struct CodeConfig {
      * |-RM  : exponent m for code length (2^m)
      * |-RS  : code dimension k
      * |-GRS : code dimension k
+     * |-CC  : code size L
      * |-Prod: decode iteration
      * |-Alt : code delta 
      * |-BCH : code delta

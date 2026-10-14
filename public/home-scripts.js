@@ -111,12 +111,27 @@ function updateConstraintsForGolayCode() {
     const enableGolay = isBinaryOrTernary && isExtFieldDisabled;
 
     // Golay Code Visibility
-    const golayOption = [...UI.code.options].find(opt => opt.value === "Gol");
-    golayOption.disabled = !enableGolay;
+    const GolayOption = [...UI.code.options].find(opt => opt.value === "Gol");
+    GolayOption.disabled = !enableGolay;
 }
 UI.field.addEventListener("change", updateConstraintsForGolayCode);
 UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
 /* ----------------------- End of Showing Option for Golay Code ------------------------ */
+
+/* --------------------- Showing Option for Reed-Muller Code --------------------------- */
+function updateConstraintsForReedMullerCode() {
+    const fieldVal = parseInt(UI.field.value);
+    const isBinary = (fieldVal === 2);
+    const isExtFieldDisabled = (UI.extFieldBox.checked === false);
+    const enableRM = isBinary && isExtFieldDisabled;
+
+    // RM Code Visibility
+    const RMOption = [...UI.code.options].find(opt => opt.value === "RM");
+    RMOption.disabled = !enableRM;
+}
+UI.field.addEventListener("change", updateConstraintsForReedMullerCode);
+UI.extFieldBox.addEventListener("change", updateConstraintsForReedMullerCode);
+/* -------------------- End of Showing Option for Reed-Muller Code --------------------- */
 
 /* ----------------------- Showing Option for Compound Code ---------------------------- */
 UI.compoundBox.addEventListener("change", (e) => {
@@ -251,7 +266,12 @@ function updateDecodingOptions() {
     for (const decKey of Object.keys(Type.decoding)) {
         decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
     }
-    if (UI.code.value === "GRS") {
+    if (UI.code.value === "RM") {
+        decodeOptions["RM_dec"].disabled = (UI.channelType.value === "soft");
+    } else {
+        decodeOptions["RM_dec"].disabled = true;
+    }
+    if (UI.code.value === "GRS" || UI.code.value === "Alt") {
         decodeOptions["GSA_list_dec"].disabled = (UI.channelType.value === "soft");
         decodeOptions["KVA_list_dec"].disabled = (UI.channelType.value === "hard");   
     } else {
@@ -275,6 +295,9 @@ function updateDecodingOptions() {
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
         decodeOptions["LC_OS_dec"].disabled = true;
+        decodeOptions["VI_list_dec"].disabled = true;
+        decodeOptions["GSA_list_dec"].disabled = true;
+        decodeOptions["KVA_list_dec"].disabled = true;        
         UI.channelType.value = "";
         UI.channelType.disabled = true;
     } else {
@@ -284,12 +307,14 @@ function updateDecodingOptions() {
             decodeOptions["ss_MAP_dec"].disabled = true; 
             decodeOptions["RM_dec"].disabled = true; 
             decodeOptions["BP_dec"].disabled = true; 
-            decodeOptions["LC_OS_dec"].disabled = true;                     
+            decodeOptions["LC_OS_dec"].disabled = true; 
+            decodeOptions["VI_list_dec"].disabled = true;
+            decodeOptions["GSA_list_dec"].disabled = true;
+            decodeOptions["KVA_list_dec"].disabled = true;                                    
         } else {
             decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.channelType.value === "soft");
             decodeOptions["ss_MAP_dec"].disabled = (UI.channelType.value === "hard");
-            decodeOptions["RM_dec"].disabled = (UI.channelType.value === "soft");
             decodeOptions["BP_dec"].disabled = (UI.channelType.value === "hard");
             decodeOptions["LC_OS_dec"].disabled = (UI.channelType.value === "hard");
 

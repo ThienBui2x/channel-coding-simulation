@@ -75,7 +75,7 @@ export const UI = {
         SPC         : document.getElementById("SPCC-length"),
         Ham         : document.getElementById("HamC-param"),
         Sim         : document.getElementById("SimC-param"),
-        RM          : document.getElementById("RM-length"),
+        RM          : document.getElementById("RM-exponent"),
         CC          : document.getElementById("CC-size"),
         RS          : document.getElementById("RS-dim"),
         BCH         : document.getElementById("BCH-delta"),
