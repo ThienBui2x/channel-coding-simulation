@@ -69,7 +69,7 @@ for stem in "${STEMS[@]}"; do
     #   BASH_REMATCH[4] = the inner (_[0-9]+) group, not needed
     # Groups are numbered by their opening parenthesis. The regex is written
     # WITHOUT quotes on purpose (quoting it would make bash match it literally).
-    if [[ ! "$stem" =~ ^F_([0-9]+)_([0-9]+)_P_([0-9]+(_[0-9]+)*)$ ]]; then
+    if [[ ! "$stem" =~ ^F_([0-9]+)_([0-9]+)_P_([0-9]+(_[0-9]+)*)(__[A-Za-z0-9_]+)?$ ]]; then
         echo "${ORG}[SKIP]${RST} bad file name (expected F_<id>_<extval>_P_<c0>_<c1>_...)"
         failed+=("$stem (bad name)")
         continue
