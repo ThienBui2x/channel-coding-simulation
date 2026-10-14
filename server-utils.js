@@ -29,7 +29,7 @@ function getUniqueSimKey (body, isInfoOnly) {
     /* Running simulation or calculation */
     if (runType === "sim") {
         key_posfix = `(${decType}) (${simType}) ${isSys}` +
-                     `( Goal ${body.simCfg.errorBitsGoal}-Bit-errors Max:${body.simCfg.maxTotalBits} ` +
+                     `( Goal ${body.simCfg.errorWordsGoal}-Bit-errors Max:${body.simCfg.maxTotalWords} ` +
                      `(${body.simCfg.startEbNO}dB->${body.simCfg.stopEbNO}dB-Step:${body.simCfg.stepEbNO}) )`;
     } else {
         key_posfix = `(${decType}) (${runType})`;

@@ -25,8 +25,8 @@ int main() {
     string key = req["simKey"];
 
     // cout << "----BUILD DEBUG MSG----" << endl;
-    // cout << req["simCfg"]["errorBitsGoal"] << endl;
-    // cout << req["simCfg"]["maxTotalBits"] << endl;
+    // cout << req["simCfg"]["errorWordsGoal"] << endl;
+    // cout << req["simCfg"]["maxTotalWords"] << endl;
     // cout << req["simCfg"]["startEbNO"] << endl;
     // cout << req["simCfg"]["stopEbNO"] << endl;
     // cout << req["simCfg"]["stepEbNO"] << endl;
@@ -41,8 +41,8 @@ int main() {
     // cout << "----END BUILD DEBUG MSG----" << endl;
 
     SimConfig sim;
-    sim.errorBitsGoal = req["simCfg"]["errorBitsGoal"];
-    sim.maxTotalBits  = req["simCfg"]["maxTotalBits"];
+    sim.errorWordsGoal = req["simCfg"]["errorWordsGoal"];
+    sim.maxTotalWords  = req["simCfg"]["maxTotalWords"];
     sim.startEbNO     = req["simCfg"]["startEbNO"];
     sim.stopEbNO      = req["simCfg"]["stopEbNO"];
     sim.stepEbNO      = req["simCfg"]["stepEbNO"];

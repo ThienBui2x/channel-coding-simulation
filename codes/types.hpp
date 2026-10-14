@@ -5,12 +5,12 @@
 #include "commons.hpp"
 
 struct SimConfig {
-    int         errorBitsGoal;
-    int         maxTotalBits;
+    uint64_t    errorWordsGoal;
+    uint64_t    maxTotalWords;
     uint32_t    seed;
     bool        isInfoOnly;
-    int         startEbNO;
-    int         stopEbNO;
+    double      startEbNO;
+    double      stopEbNO;
     double      stepEbNO;
     double      stopPx; 
     double      stepPx;
@@ -100,11 +100,11 @@ struct BERConfigs {
 };
 
 struct SimCounter {
-    int errorBits = 0;
-    int totalBits = 0;
-    int errorWords = 0;
-    int failureWords = 0;
-    int totalWords = 0;  
+    uint64_t  errorBits = 0;
+    uint64_t  totalBits = 0;
+    uint64_t  errorWords = 0;
+    uint64_t  failureWords = 0;
+    uint64_t  totalWords = 0;  
 };
 
 template<typename T>

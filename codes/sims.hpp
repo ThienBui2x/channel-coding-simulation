@@ -107,11 +107,11 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
                            double EbNOdB_sup, double EbNOdB_const) {
     SimCounter simCnt;
     auto k = code.get_k();                         
-    while (simCnt.errorBits < cfg.sim.errorBitsGoal) {
+    while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
         try {
-            if (simCnt.totalBits >= cfg.sim.maxTotalBits) {
+            if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
                 cout << "WARNINGs: Max bits simulation is reached ";
-                cout << cfg.sim.maxTotalBits;
+                cout << cfg.sim.maxTotalWords;
                 cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                 break;
             }
@@ -131,16 +131,16 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
                 auto L = channelSoft(c, EbNOdB_sup);
                 u_hat = decodeSoft(code, cfg, L);               
             }
+
             /* Evaluation bit-error */
             auto u_diff = u - u_hat; 
             simCnt.errorBits += u_diff.wH(); 
             
             /* Evaluation word-error */
-            if (u != u_hat) simCnt.errorWords++;            
+            if (u != u_hat) simCnt.errorWords++;       
         } catch (decoding_failure) {
             /* Evaluation word-failure */
             simCnt.failureWords++;
-            continue;
         } 
     }
     /* Evaluation data points */
@@ -244,11 +244,11 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
             }
 
             SimCounter simCnt;
-            while (simCnt.errorBits < cfg.sim.errorBitsGoal) {
+            while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
                 try {
-                    if (simCnt.totalBits >= cfg.sim.maxTotalBits) {
+                    if (simCnt.totalBits >= cfg.sim.maxTotalWords) {
                         cout << "WARNINGs: Max bits simulation is reached ";
-                        cout << cfg.sim.maxTotalBits;
+                        cout << cfg.sim.maxTotalWords;
                         cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                         break;
                     }

@@ -365,7 +365,7 @@ app.post("/native", async (req, res) => {
     try {
         /* Distinct JobKeys to prevent duplicating compile and run */
         const keyPrefix = `${rx.fieldVal}-${rx.polyVec}`;
-        const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}-${rx.simCfg.startEbNO}-${rx.simCfg.stopEbNO}-${rx.simCfg.stepEbNO}`;
+        const keySimCfg = `${rx.simCfg.errorWordsGoal}-${rx.simCfg.maxTotalWords}-${rx.simCfg.startEbNO}-${rx.simCfg.stopEbNO}-${rx.simCfg.stepEbNO}`;
         const keyCodeCfg = `${rx.codeCfg.type}-${rx.codeCfg.param}-${rx.codeCfg.order}-${rx.codeCfg.decType}-${rx.codeCfg.isSim}`;    
         const jobKey = `${keyPrefix}-${keySimCfg}-${keyCodeCfg}`;
         const timeInfo = new Date(Date.now()).toISOString();
@@ -451,8 +451,8 @@ function getNativeRequestData(body) {
     console.log(" + ExtFieldVal is: ", rx.extFieldVal);
     console.log(" + PolyVec is: ", rx.polyVec);
     console.log(" + SimgCfg is:");
-    console.log("   * ErrorBitsGoal is: ", rx.simCfg.errorBitsGoal);
-    console.log("   * MaxTotalBits is: ", rx.simCfg.maxTotalBits);
+    console.log("   * errorWordsGoal is: ", rx.simCfg.errorWordsGoal);
+    console.log("   * maxTotalWords is: ", rx.simCfg.maxTotalWords);
     console.log("   * StartEbNO is: ", rx.simCfg.startEbNO);
     console.log("   * StopEbNO is: ", rx.simCfg.stopEbNO);
     console.log("   * StepEbNO is: ", rx.simCfg.stepEbNO);

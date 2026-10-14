@@ -18,8 +18,8 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
     emscripten::register_vector<CodeConfig>("VectorCodeConfig");
     /* Self-defined structures need to be explicitly registered */   
     emscripten::value_object<SimConfig>("SimConfig")
-        .field("errorBitsGoal", &SimConfig::errorBitsGoal)
-        .field("maxTotalBits",  &SimConfig::maxTotalBits)
+        .field("errorWordsGoal", &SimConfig::errorWordsGoal)
+        .field("maxTotalWords",  &SimConfig::maxTotalWords)
         .field("seed",          &SimConfig::seed)
         .field("isInfoOnly",    &SimConfig::isInfoOnly)
         .field("startEbNO",     &SimConfig::startEbNO)
