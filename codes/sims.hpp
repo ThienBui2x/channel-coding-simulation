@@ -7,6 +7,13 @@
 #include "construct.hpp"
 #include <string>
 
+// Deduces T from the LinearCode<T> base, even through several levels of inheritance
+template <class T>
+T codeword_field_helper(const LinearCode<T>&);
+
+template <class C>
+using codeword_field_t = decltype(codeword_field_helper(std::declval<const C&>()));
+
 inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
     double EbNOdB_sup_min = (double)cfg.sim.startEbNO - 10*log10(res.n) + 10*log10(res.k);
     AWGN awgn0 (EbNOdB_sup_min, 0.0, 2.0);
@@ -18,10 +25,10 @@ inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
     return static_cast<int>(floor(pxMin/cfg.sim.stepPx + 1));   
 }
 
-template<typename CodeType>
+template<typename CodeType, typename T = codeword_field_t<CodeType>>
 inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg, 
                             Perr<double>& perr, double pe) {
-    SDMEC<F> channel(pe, 0.0); 
+    SDMEC<T> channel(pe, 0.0); 
     switch (cfg.dec.type) {
         /* Calculate Bhattacharyya Bound (stored in word-error)*/
         case ML_DEC: {
@@ -41,30 +48,31 @@ inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg,
     perr.wordFail.push_back(0);
 }
 
-inline Vector<F> channelHard (Vector<F>& c, Perr<double>& perr, double pe) {
-    SDMEC<F> channel(pe, perr.px); 
+template <typename T>
+inline Vector<T> channelHard (Vector<T>& c, Perr<double>& perr, double pe) {
+    SDMEC<T> channel(pe, perr.px); 
     return channel(c);  
 }
 
-inline auto channelSoft (Vector<F>& c, double EbNOdB_sup) {
+template <typename T>
+inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
 #if FIELD_ID==2  
     BI_AWGN bi_awgn(EbNOdB_sup);
-    LLRCalculator<F> LLRs(bi_awgn);
-    #if EXTEND_FIELD
-        /* Expanded to FiniteField of [2^m] */
-        Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();  
-        return LLRs(bi_awgn(M));                        
-    #else
+    LLRCalculator<T> LLRs(bi_awgn);
+    if constexpr (std::is_same_v<T, Fp<2>>) {
         return LLRs(bi_awgn(c));
-    #endif /* EXTEND_FIELD */    
+    } else {
+        Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();   // expand F_2^m symbols to bits
+        return LLRs(bi_awgn(M));
+    } 
 #else
     return Matrix<double>{};   // dummy, unreachable: blocked by frontend
 #endif /* FIELD_ID == 2 */   
 }
 
-template<typename CodeType>
-inline Vector<F> decodeHard (const CodeType& code, const BERConfigs& cfg, const Vector<F>& r) {
-    Vector<F> c_hat;
+template<typename CodeType, typename T = codeword_field_t<CodeType>>
+inline Vector<T> decodeHard (const CodeType& code, const BERConfigs& cfg, const Vector<T>& r) {
+    Vector<T> c_hat;
     ListProcessor lp;
     switch (cfg.dec.type) {
         case ML_DEC: c_hat = code.dec_ML(r); break;
@@ -77,9 +85,9 @@ inline Vector<F> decodeHard (const CodeType& code, const BERConfigs& cfg, const 
     return code.encinv(c_hat); 
 }
 
-template<typename CodeType>
-inline Vector<F> decodeSoft (const CodeType& code, const BERConfigs& cfg, const auto& L) {                        
-    Vector<F> c_hat; 
+template<typename CodeType, typename T = codeword_field_t<CodeType>>
+inline Vector<T> decodeSoft (const CodeType& code, const BERConfigs& cfg, const auto& L) {                        
+    Vector<T> c_hat; 
     ListProcessor lp;
     switch (cfg.dec.type) {
         case ML_DEC: c_hat = code.dec_ML_soft(L); break;
@@ -93,7 +101,7 @@ inline Vector<F> decodeSoft (const CodeType& code, const BERConfigs& cfg, const 
     return code.encinv(c_hat);
 }
 
-template<typename CodeType>
+template<typename CodeType, typename T = codeword_field_t<CodeType>>
 inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
                            Perr<double>& perr, double pe,
                            double EbNOdB_sup, double EbNOdB_const) {
@@ -111,11 +119,11 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
             simCnt.totalWords++;
             
             /* ------------- Encoding ------------- */
-            auto u = Vector<F>(k).randomize();
+            auto u = Vector<T>(k).randomize();
             auto c = code.enc(u);
 
             /* ------------- Decoding ------------- */
-            Vector<F> u_hat;
+            Vector<T> u_hat;
             if (cfg.dec.channel == HARD) {
                 auto r = channelHard(c, perr, pe);
                 u_hat = decodeHard(code, cfg, r);                 
@@ -310,11 +318,19 @@ inline SimRes<double> getBERData (BERConfigs cfg) {
             -> require 2 linear codes, but got " + to_string(cfg.comps.size())); 
         SupportedCodes codeA = getStandard(getType(cfg.comps[0]));
         SupportedCodes codeB = getStandard(getType(cfg.comps[1]));
-        return std::visit(
-            [&](const auto& cA, const auto& cB) {
-                return getSimDataForProductCode(cA, cB, cfg);      
+        return visit(
+            [&](const auto& cA, const auto& cB) -> SimRes<double> {   // your actual return type
+                using A = std::decay_t<decltype(cA)>;
+                using B = std::decay_t<decltype(cB)>;
+                if constexpr (std::is_same_v<codeword_field_t<A>, F> &&
+                            std::is_same_v<codeword_field_t<B>, F>) {
+                    return getSimDataForProductCode(cA, cB, cfg);
+                } else {
+                    throw std::invalid_argument(
+                        "ERROR: Product code requires both codes over the main field");
+                }
             },
-            codeA, codeB);      
+            codeA, codeB);    
     }
 
     SupportedCodes code = getCode(cfg);

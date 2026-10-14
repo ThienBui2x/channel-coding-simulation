@@ -26,6 +26,9 @@ output/
 test_func.cpp
 codes/sims.cpp
 
+# All report files
+codes/test/report/
+
 # All test image (.png, .jpg, .ppm) files
 *.ppm
 *.png

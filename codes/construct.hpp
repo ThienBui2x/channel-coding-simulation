@@ -5,6 +5,11 @@
 #include <variant>
 #include "commons.hpp"
 
+#if EXTEND_FIELD
+/* Force LinearCode<SUB> to be complete before the variant inspects it */
+    static_assert(std::is_destructible_v<LinearCode<SUB>>);
+#endif
+
 /* Declare SupportedCodes as variant */
 using SupportedCodes = variant<
     RepetitionCode<F>, SingleParityCheckCode<F>,
@@ -15,15 +20,42 @@ using SupportedCodes = variant<
 #if (!EXTEND_FIELD && FIELD_ID==2)
     RMCode, ConvolutionalCode<F>,
 #endif
+#if EXTEND_FIELD
+    AlternantCode<GRSCode<F>>,
+    BCHCode<RSCode<F>>,
+    GoppaCode<F>,
+    LinearCode<SUB>,
+#endif
     RSCode<F>, GRSCode<F>,
     LinearCode<F>
 >;
 
-inline LinearCode<F> buildLinearCode (const CodeConfig& codeCfg) {
+inline Vector<F> getVector(const std::string& s) {
+    std::vector<int> values;
+    std::string num;
+    for (char c : s) {
+        if (std::isdigit(c) || (c == '-' && num.empty())) {
+            num += c;
+        } else {
+            // End of a number
+            if (!num.empty()) {
+                values.push_back(std::stoi(num));
+                num.clear();
+            }
+        }
+    }
+    Vector<F> v(values.size());
+    for (size_t i = 0; i < values.size(); ++i) {
+        v.set_component(i, F(values[i]));
+    }
+    return v;    
+}
+
+inline LinearCode<F> buildLinearCode (const CodeConfig& cCfg) {
     std::vector<std::vector<int>> rows;
     std::vector<int> row;
     std::string num;
-    for (char c : codeCfg.matrix) {
+    for (char c : cCfg.matrix) {
         if (std::isdigit(c)) num += c;
         else {
             /* End of a number */
@@ -50,7 +82,7 @@ inline LinearCode<F> buildLinearCode (const CodeConfig& codeCfg) {
         }
     }
 
-    if (codeCfg.matType == "G") {
+    if (cCfg.matType == "G") {
         LinearCode<F> C(n, k, X);
         return C; 
     } 
@@ -58,56 +90,13 @@ inline LinearCode<F> buildLinearCode (const CodeConfig& codeCfg) {
     return H;         
 }
 
-inline GRSCode<F> buildGRSCode (const CodeConfig& codeCfg) {
-    std::vector<int> values;
-    std::string num;
-
-    /* Construct locator vector (a) */
-    for (char c : codeCfg.locator) {
-        if (std::isdigit(c) || (c == '-' && num.empty())) {
-            num += c;
-        } else {
-            // End of a number
-            if (!num.empty()) {
-                values.push_back(std::stoi(num));
-                num.clear();
-            }
-        }
-    }   
-    Vector<F> a(values.size());
-    for (size_t i = 0; i < values.size(); ++i) {
-        a.set_component(i, F(values[i]));
-    }
-
-    /* Construct multiplier vector (d) */
-    values.clear();
-    num.clear();
-    for (char c : codeCfg.multiplier) {
-        if (std::isdigit(c) || (c == '-' && num.empty())) {
-            num += c;
-        } else {
-            // End of a number
-            if (!num.empty()) {
-                values.push_back(std::stoi(num));
-                num.clear();
-            }
-        }
-    }   
-    Vector<F> d(values.size());
-    for (size_t i = 0; i < values.size(); ++i) {
-        d.set_component(i, F(values[i]));
-    }    
-    GRSCode<F> code(a,d,codeCfg.param);
-    return code;    
-}
-
 #if (!EXTEND_FIELD && FIELD_ID==2)
-inline ConvolutionalCode<F> buildConvolutionalCode(const CodeConfig& codeCfg) {
+inline ConvolutionalCode<F> buildConvolutionalCode(const CodeConfig& cCfg) {
     std::vector<std::vector<unsigned>> rows;
     std::vector<unsigned> row;
     std::string num;
 
-    for (char c : codeCfg.octal) {
+    for (char c : cCfg.octal) {
         if (std::isdigit(c)) {
             num += c;
         } else {
@@ -127,72 +116,82 @@ inline ConvolutionalCode<F> buildConvolutionalCode(const CodeConfig& codeCfg) {
     }
     const size_t k_cc = rows.size();
     if (k_cc == 1) {
-        return ConvolutionalCode<F> (rows[0], codeCfg.param, termination_t::zero_terminated);
+        return ConvolutionalCode<F> (rows[0], cCfg.param, termination_t::zero_terminated);
     }  
-    return ConvolutionalCode<F> (rows, codeCfg.param, termination_t::zero_terminated); 
+    return ConvolutionalCode<F> (rows, cCfg.param, termination_t::zero_terminated); 
 }
 #endif
 
-inline SupportedCodes getType(const CodeConfig& codeCfg) {
-    if (codeCfg.type == "Rep") return RepetitionCode<F>(codeCfg.param);
-    if (codeCfg.type == "SPC") return SingleParityCheckCode<F>(codeCfg.param);
-    if (codeCfg.type == "Ham") return HammingCode<F>(codeCfg.param);
-    if (codeCfg.type == "Sim") return SimplexCode<F>(codeCfg.param);
-    if (codeCfg.type == "Gol") {
+inline SupportedCodes getType(const CodeConfig& cCfg) {
+    if (cCfg.type == "Rep") return RepetitionCode<F>(cCfg.param);
+    if (cCfg.type == "SPC") return SingleParityCheckCode<F>(cCfg.param);
+    if (cCfg.type == "Ham") return HammingCode<F>(cCfg.param);
+    if (cCfg.type == "Sim") return SimplexCode<F>(cCfg.param);
+    if (cCfg.type == "Gol") {
 #if (!EXTEND_FIELD && (FIELD_ID==2 || FIELD_ID==3))
         return GolayCode<F>();  
 #else 
         throw invalid_argument("ERROR: Golay code is supported for binary or tenary fields.");
 #endif
     }
-    if (codeCfg.type == "RM") {
+    if (cCfg.type == "RM") {
 #if (!EXTEND_FIELD && FIELD_ID==2) 
-        return RMCode(codeCfg.order, codeCfg.param);
+        return RMCode(cCfg.order, cCfg.param);
 #else
         throw invalid_argument("ERROR: Reed-Muller code is only supported for binary field.");     
 #endif   
     }
-    if (codeCfg.type == "Lin") return buildLinearCode(codeCfg);
-    if (codeCfg.type == "RS") return RSCode<F>(codeCfg.alpha, codeCfg.beta, codeCfg.param);
-    if (codeCfg.type == "GRS") return buildGRSCode(codeCfg);
-    if (codeCfg.type == "CC") {
+    if (cCfg.type == "Lin") return buildLinearCode(cCfg);
+    if (cCfg.type == "RS") return RSCode<F>(cCfg.alpha, cCfg.beta, cCfg.param);
+    if (cCfg.type == "GRS") return GRSCode<F>(getVector(cCfg.locator), 
+                                              getVector(cCfg.multiplier),
+                                              cCfg.param);
+#if EXTEND_FIELD                                                
+    if (cCfg.type == "Alt") return AlternantCode<GRSCode<F>>(getVector(cCfg.locator), 
+                                                             getVector(cCfg.multiplier), 
+                                                             cCfg.param); 
+    if (cCfg.type == "BCH") return BCHCode<RSCode<F>>(cCfg.alpha, cCfg.beta, cCfg.param);  
+    if (cCfg.type == "Gop") return GoppaCode<F>(getVector(cCfg.locator), cCfg.param);      
+#else 
+    if (cCfg.type == "Alt" || cCfg.type == "BCH" || cCfg.type == "Gop")
+        throw invalid_argument("ERROR: " + cCfg.type + " is Subfield-SubCode -> required Extend field.");
+#endif                                            
+
+    if (cCfg.type == "CC") {
 #if (!EXTEND_FIELD && FIELD_ID==2)
-        return buildConvolutionalCode(codeCfg);
+        return buildConvolutionalCode(cCfg);
 #else
         throw invalid_argument("ERROR: Convolutional code is only supported for binary field.");     
 #endif          
     }
-    throw invalid_argument("ERROR: Not support code type: " + codeCfg.type);
+    throw invalid_argument("ERROR: Not support code type: " + cCfg.type);
 }
 
 inline SupportedCodes getDual(const SupportedCodes& code) {
     return visit(
-        [](const auto& c) { return SupportedCodes(c.get_dual()); },
+        [](const auto& c) -> SupportedCodes {
+            using R = decltype(c.get_dual());
+            if constexpr (std::is_constructible_v<SupportedCodes, R>) {
+                return SupportedCodes(c.get_dual());
+            } else {
+                throw std::invalid_argument("Dual not supported for this code");
+            }
+        },
         code);
 }
 
 inline SupportedCodes getStandard(const SupportedCodes& code) {
     return visit(
-        [](const auto& c) { return SupportedCodes(c.get_equivalent_code_in_standard_form()); },
+        [](const auto& c) -> SupportedCodes {
+            using R = decltype(c.get_equivalent_code_in_standard_form());
+            if constexpr (std::is_constructible_v<SupportedCodes, R>) {
+                return SupportedCodes(c.get_equivalent_code_in_standard_form());
+            } else {
+                throw std::invalid_argument("Standard form not supported for this code");
+            }
+        },
         code);
 }
-
-// inline Matrix<F> getGenMatrix(const SupportedCodes& code) {
-//     return visit(
-//         [](const auto& c) { return Matrix<F>(c.get_G()); },
-//         code);
-// }
-
-// inline Vector<F> getDec_ML(const SupportedCodes& code, const Vector<F>& r) {
-//     return std::visit(
-//         [&r](const auto& c) -> Vector<F> {
-//             if constexpr (requires { c.dec_ML(r); })
-//                 return Vector<F>(c.dec_ML(r));
-//             else
-//                 throw std::logic_error("This code has no ML decoder");
-//         },
-//         code);
-// }
 
 inline SupportedCodes getCode (const BERConfigs& cfg) {
     SupportedCodes code = getType(cfg.code);

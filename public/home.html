@@ -112,9 +112,12 @@
                         <option value="Gol">Golay Code</option>
                         <option value="RM">Reed-Muller Code</option>
                         <option value="Lin">Linear Code</option>
-                        <option value="RS">Reed-Solomon Code</option>
-                        <option value="GRS">General RS Code</option>
                         <option value="CC">Convolutional Code</option>
+                        <option value="RS">Reed-Solomon Code</option>
+                        <option value="BCH">Bose–Chaudhuri–Hocquenghem Code</option>
+                        <option value="GRS">General RS Code</option>
+                        <option value="Alt">Alternant Code</option>
+                        <option value="Gop">Goppa Code</option>
                     </select>
 
                     <!-- Repetition -->
@@ -143,9 +146,16 @@
                     <div id="rmuller-fields" style="display:none;">
                         <label class="form-label">Order:</label>
                         <input type="number" id="RM-order" class="form-input" value="2">
-                        <label class="form-label">Length:</label>
-                        <input type="number" id="RM-length" class="form-input" value="4">                        
-                    </div>   
+                        <label class="form-label">Exponent:</label>
+                        <input type="number" id="RM-exponent" class="form-input" value="4">                        
+                    </div> 
+                    <!-- Convolutional Code -->     
+                    <div id="convolution-fields" style="display:none;">
+                        <label class="form-label">Octal list:</label>
+                        <input type="text" id="CC-octals" class="form-input" value="{05, 07}"> 
+                        <label class="form-label">Size:</label>
+                        <input type="number" id="CC-size" class="form-input" value="6">
+                    </div>                       
                     <!-- Reed Solomon Code -->
                     <div id="rsolomon-fields" style="display:none;">
                         <label class="form-label"
@@ -158,9 +168,24 @@
                             beta:
                         </label>
                         <input type="number" id="RS-beta" class="form-input" value="0"> 
-                        <label class="form-label">Dim:</label>
+                        <label class="form-label">dim:</label>
                         <input type="number" id="RS-dim" class="form-input" value="2">                        
                     </div>
+                    <!-- Bose–Chaudhuri–Hocquenghem Code -->
+                    <div id="bch-fields" style="display:none;">
+                        <label class="form-label"
+                            line1="Base value for Locator vector a">
+                            alpha:
+                        </label>
+                        <input type="number" id="BCH-alpha" class="form-input" value="2"> 
+                        <label class="form-label"
+                            line1="Factor value for Multiplier vector d">
+                            beta:
+                        </label>
+                        <input type="number" id="BCH-beta" class="form-input" value="0"> 
+                        <label class="form-label">delta:</label>
+                        <input type="number" id="BCH-delta" class="form-input" value="2">                        
+                    </div>                    
                     <!-- (General) Reed Solomon Code -->
                     <div id="grsolomon-fields" style="display:none;">
                         <label class="form-label"
@@ -173,16 +198,34 @@
                             d:
                         </label>
                         <input type="text" id="GRS-multiplier" class="form-input" value="{1,2,3}"> 
-                        <label class="form-label">Dim:</label>
+                        <label class="form-label">dim:</label>
                         <input type="number" id="GRS-dim" class="form-input" value="2">
                     </div>
-                    <!-- Convolutional Code -->     
-                    <div id="convolution-fields" style="display:none;">
-                        <label class="form-label">Octal list:</label>
-                        <input type="text" id="CC-octals" class="form-input" value="{05, 07}"> 
-                        <label class="form-label">Size:</label>
-                        <input type="number" id="CC-size" class="form-input" value="6">
-                    </div>         
+                    <!-- Alternant Code -->
+                    <div id="alternant-fields" style="display:none;">
+                        <label class="form-label"
+                            line1="Locator vector a">
+                            a:
+                        </label>
+                        <input type="text" id="Alt-locator" class="form-input" value="{1,2,3}">
+                        <label class="form-label"
+                            line1="Multiplier vector d">
+                            d:
+                        </label>
+                        <input type="text" id="Alt-multiplier" class="form-input" value="{1,2,3}"> 
+                        <label class="form-label">delta:</label>
+                        <input type="number" id="Alt-delta" class="form-input" value="2">
+                    </div>
+                    <!-- Goppa Code -->
+                    <div id="goppa-fields" style="display:none;">
+                        <label class="form-label"
+                            line1="Locator vector a">
+                            a:
+                        </label>
+                        <input type="text" id="Gop-locator" class="form-input" value="{1,2,3}">
+                        <label class="form-label">delta:</label>
+                        <input type="number" id="Gop-delta" class="form-input" value="2">
+                    </div>                            
                 </div>
                 <!-- General Linear Code -->
                 <div id="linear-fields" style="display:none;">
@@ -198,7 +241,7 @@
                 </div>
                 <div id="code-fields" style="display:none;">
                     <div class="form-group">
-                        <label class="form-label"><input type="checkbox" id="dualBox"> 
+                        <label id="dual-label" class="form-label"><input type="checkbox" id="dualBox"> 
                             Get dual code? 
                         </label>                        
                         <label id="systematic-label" class="form-label"><input type="checkbox" id="systematicBox"> 
@@ -322,7 +365,9 @@
                 <div class="form-group" style="justify-content: center;">
                     <label class="form-label-h1">----- WebData Simulation -----</label>
                 </div>
-                <select id="data-select" class="form-box" multiple size="10"></select>
+                <div class="select-scroll">
+                    <select id="data-select" class="form-box" multiple size="10"></select>
+                </div>
                 <br><br> 
                 <div class="form-group">
                     <label class="form-label">Cached Data:</label>
@@ -414,11 +459,10 @@
                     <label class="form-label-h1">----- Code Infos Area -----</label>
                 </div>
                 <div class="form-group">  
-                    <label class="form-label"></label>                      
-                    <button id="gen-btn" class="form-button"
-                            line1="Only accept parameters from webpage"> 
-                        Generate Code Info
-                    </button>
+                    <label class="form-label"></label>    
+                    <label id="gen-label" class="form-label" line1="Only accept parameters from webpage">                
+                        <button id="gen-btn" class="form-button">Generate Code Info</button>
+                    </label> 
                     <label class="form-label">Matrix Hash</label> 
                     <input type="text" id="hash-output" class="form-input" style="width: 90px;" value="Gxxxxxxxx" readonly> 
                     <p id="gen-output">Ready</p> 

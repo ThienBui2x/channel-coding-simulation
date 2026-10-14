@@ -58,9 +58,16 @@ onmessage = async (e) => {
                 /* Always run with non-extend mode */
                 Module = await loadWasm(msg.Config); 
                 console.log("GET_INFO_EVENT"); 
-                
+
+                /* Create the C++ vector and fill it from the JS array 
+                 * Even in this case, they are empty */
+                const convertComps = new Module.VectorCodeConfig();
+                for (const c of berCfgs.comps) convertComps.push_back(c);
+                /* Copy the config and swap in the C++ vector */
+                const convertBerCfgs = { ...berCfgs, comps: convertComps };                
                 /* Get Simulation */
-                wasmRaw = Module.getBERData(berCfgs);
+                try { wasmRaw = Module.getBERData(convertBerCfgs); }
+                finally { convertComps.delete(); }
 
                 postMessage ({
                     type: "GEN_INFO_EVENT",

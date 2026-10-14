@@ -7,6 +7,11 @@ SRC_JS ?= $(CECCO_WEB_ROOT)/app_bind.cpp
 SRC_BIN ?= $(CECCO_WEB_ROOT)/codes/build.cpp
 OUT_DIR ?= $(CECCO_WEB_ROOT)/output
 
+OUT_TEST_DIR ?= $(CECCO_WEB_ROOT)/codes/test
+TEST_LOG_DIR := $(OUT_TEST_DIR)/log
+TEST_BIN_DIR := $(OUT_TEST_DIR)/out
+TEST_REPORT_DIR ?= $(OUT_TEST_DIR)/report
+
 # Output
 OUT_JS = $(OUT_DIR)/module.js
 OUT_BIN = $(OUT_DIR)/build.out
@@ -23,11 +28,16 @@ INCLUDES =                        \
   -I$(CECCO_LIB)/cecco            \
   -I$(CECCO_WEB_ROOT)             \
   -I$(CECCO_WEB_ROOT)/codes       \
+  -I$(CECCO_WEB_ROOT)/codes/test  \
+
+EXTEND_FIELD ?= 1
+FIELD_ID ?= 2
+POLY_VEC ?= std::array{1,1,1,1,1}
 
 DEFINES =                         \
-  -DEXTEND_FIELD=0					      \
-  -DFIELD_ID=7						        \
-  -DPOLY_VEC="std::array{1,1,1}"	\
+  -DEXTEND_FIELD=$(EXTEND_FIELD)	\
+  -DFIELD_ID=$(FIELD_ID)				  \
+  -DPOLY_VEC="$(POLY_VEC)"        \
 
 # Flags
 EM_FLAGS =                        \
@@ -62,13 +72,31 @@ $(OUT_BIN): $(SRC_BIN)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) -DRESULT_PATH=\"${RES_BIN}\" $< -o $@ 2> $(LOG_BIN)
 ###################################################################
 
-###################### TEST .CPP BUILD RULE #######################
+################## MANUAL TEST .CPP BUILD RULE ####################
 # $<       	: first prerequisite (the .cpp file in this case)
 # $@       	: (output) target name (what you type after 'make')
 # 2>		: redirect descripter for stderr (2) to .log file 
-%.out: %.cpp
-	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@ 2> $*.log
+%.out: SHELL := /bin/bash
+V ?= 0
+ifeq ($(V),1)
+  Q :=
+else
+  Q := @
+endif
 
+%.out: %.cpp
+	@echo "[local] compiling $<"
+	$(Q)time $(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@ 2> $*.log ;
+
+###################################################################
+
+################ AUTOMATIC TEST .CPP BUILD RULE ###################
+$(TEST_BIN_DIR)/%.out: $(OUT_TEST_DIR)/%.cpp | $(TEST_BIN_DIR) $(TEST_LOG_DIR)
+	@echo "[local] compiling $<"
+	$(Q)time $(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@ 2> $(TEST_LOG_DIR)/$*.log || { cat $(TEST_LOG_DIR)/$*.log; exit 1; }
+
+$(TEST_BIN_DIR) $(TEST_LOG_DIR):
+	mkdir -p $@
 ###################################################################
 
 ########################## CLEANING RULE ##########################
@@ -76,6 +104,10 @@ clean-wasm:
 	rm -rf $(OUT_DIR)/wasm
 clean-native:
 	rm -rf $(OUT_DIR)/native
+clean-tests:
+	rm -rf $(TEST_BIN_DIR) $(TEST_LOG_DIR)  
+clean-reports:
+	rm -rf $(TEST_REPORT_DIR)
 clean-all:
 	rm -rf $(OUT_DIR)
 ###################################################################

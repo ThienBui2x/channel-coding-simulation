@@ -106,7 +106,7 @@ export function parseToConfig (type) {
             ExpConfig.code.isSys = Config.code.isSys;
         }
 
-        /* Parsing code parameters for different code types */
+        /* Parsing additional code parameters for different code types */
         if (UI.code.value === "Lin") {
             if (UI.GMatBox.checked === true) Config.code.matrix.type = "G";
             else {
@@ -139,30 +139,6 @@ export function parseToConfig (type) {
                 ExpConfig.code.paramVal = Config.code.paramVal;
             }
         }
-        else if (UI.code.value === "RS") {
-            Config.code.alpha = parseInt(UI.alpha.value);
-            Config.code.beta = parseInt(UI.beta.value);
-            Config.code.paramVal = parseInt(UI.param["RS"].value);
-
-            /* Parsing to Export Setting Config */
-            {
-                ExpConfig.code.alpha = Config.code.alpha;
-                ExpConfig.code.beta = Config.code.beta;
-                ExpConfig.code.paramVal = Config.code.paramVal;
-            }
-        }
-        else if (UI.code.value === "GRS") {
-            Config.code.locator = getVector(UI.locator.value);
-            Config.code.multiplier = getVector(UI.multiplier.value);
-            Config.code.paramVal = parseInt(UI.param["GRS"].value);
-
-            /* Parsing to Export Setting Config */
-            {
-                ExpConfig.code.locator = Config.code.locator;
-                ExpConfig.code.multiplier = Config.code.multiplier;
-                ExpConfig.code.paramVal = Config.code.paramVal;
-            }
-        }
         else if (UI.code.value === "CC") {
             Config.code.octalList = formatOctalList(UI.octals.value);
             Config.code.paramVal = parseInt(UI.param["CC"].value);
@@ -172,7 +148,79 @@ export function parseToConfig (type) {
                 ExpConfig.code.octalList = Config.code.octalList;
                 ExpConfig.code.paramVal = Config.code.paramVal;
             }
-        } 
+        }         
+        else if (UI.code.value === "RS") {
+            Config.code.alpha = parseInt(UI.alpha[UI.code.value].value);
+            Config.code.beta = parseInt(UI.beta[UI.code.value].value);
+            Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.alpha = Config.code.alpha;
+                ExpConfig.code.beta = Config.code.beta;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
+        }
+        else if (UI.code.value === "GRS") {
+            Config.code.locator = getVector(UI.locator[UI.code.value].value);
+            Config.code.multiplier = getVector(UI.multiplier[UI.code.value].value);
+            Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.locator = Config.code.locator;
+                ExpConfig.code.multiplier = Config.code.multiplier;
+                ExpConfig.code.paramVal = Config.code.paramVal;
+            }
+        }
+        else if (UI.code.value === "BCH" || UI.code.value === "Alt" || UI.code.value === "Gop") {
+            /* Additional assertion is required for Subfield SubCode codes */
+            if (UI.extFieldBox.checked === false) {
+                UI.runOut.textContent = "Please enable extension field for Subfield Subccode code";
+                return 0;
+            }
+            if (UI.polyDegBox.checked === false && UI.polyVecBox.checked === false) {
+                UI.runOut.textContent = "Please calculate Irreducible polynomial for the extension field";
+                return 0;
+            } 
+            /* Parsing parameters for these codes */
+            if (UI.code.value === "BCH") {
+                Config.code.alpha = parseInt(UI.alpha[UI.code.value].value);
+                Config.code.beta = parseInt(UI.beta[UI.code.value].value);
+                Config.code.paramVal = parseInt(UI.param[UI.code.value].value);   
+
+                /* Parsing to Export Setting Config */
+                {
+                    ExpConfig.code.alpha = Config.code.alpha;
+                    ExpConfig.code.beta = Config.code.beta;
+                    ExpConfig.code.paramVal = Config.code.paramVal;
+                }                           
+            }   
+            else if (UI.code.value === "Alt") {
+                Config.code.locator = getVector(UI.locator[UI.code.value].value);
+                Config.code.multiplier = getVector(UI.multiplier[UI.code.value].value);
+                Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+
+                /* Parsing to Export Setting Config */
+                {
+                    ExpConfig.code.locator = Config.code.locator;
+                    ExpConfig.code.multiplier = Config.code.multiplier;
+                    ExpConfig.code.paramVal = Config.code.paramVal;
+                }
+            }
+            else if (UI.code.value === "Gop") {
+                Config.code.locator = getVector(UI.locator[UI.code.value].value);
+                Config.code.paramVal = parseInt(UI.param[UI.code.value].value);
+
+                /* Parsing to Export Setting Config */
+                {
+                    ExpConfig.code.locator = Config.code.locator;
+                    ExpConfig.code.paramVal = Config.code.paramVal;
+                }                
+            }       
+
+        }
+        /* The remaining code requires only paramVal */
         else {
             Config.code.paramVal = parseInt(UI.param[UI.code.value].value);  
 

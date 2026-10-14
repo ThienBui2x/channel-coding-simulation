@@ -37,14 +37,18 @@ struct CodeConfig {
 
     /* 
      * Shared parameter for some codes 
-     * |-RepC: code length n
-     * |-SPCC: code size n
-     * |-HamC: code parameter s
-     * |-SimC: code parameter s
+     * |-Rep : code length n
+     * |-SPC : code size n
+     * |-Ham : code parameter s
+     * |-Sim : code parameter s
      * |-RM  : exponent m for code length (2^m)
      * |-RS  : code dimension k
      * |-GRS : code dimension k
+     * |-CC  : code size L
      * |-Prod: decode iteration
+     * |-Alt : code delta 
+     * |-BCH : code delta
+     * |-Gop : code delta
     */
     int param;      
 
@@ -57,12 +61,12 @@ struct CodeConfig {
 
     /*
      * Parameters to construct locator vector a &  
-     * multiplier vector d of Reed-Solomon codes
+     * multiplier vector d of RS & BCH codes
      */
     int alpha;
     int beta;  
     
-    /* Locator & multiplier vectors of General-RS codes */    
+    /* Locator & multiplier vectors of GRS & Alternant codes */    
     string locator;
     string multiplier;
 

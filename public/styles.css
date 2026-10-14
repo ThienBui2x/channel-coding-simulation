@@ -191,7 +191,6 @@ textarea[readonly] {
 
 /* browser doesn't start text selection while dragging */
 #comps-select, .drag-ghost { user-select: none; -webkit-user-select: none; }
-
 #comp-dropzone {
     min-height: 75px; width: 65%; padding: 8px;
     border: 2px dashed #aaa; border-radius: 6px;
@@ -210,6 +209,15 @@ textarea[readonly] {
     position: fixed; pointer-events: none; z-index: 9999;
     padding: 4px 8px; background: #fff; border: 1px solid #2d7ff9;
     border-radius: 4px; opacity: .85;
+}
+
+.select-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.select-scroll select {
+    width: 600px;
+    min-width: 100%;
 }
 
 #graph {
