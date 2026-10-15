@@ -211,6 +211,24 @@ textarea[readonly] {
     border-radius: 4px; opacity: .85;
 }
 
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    vertical-align: middle;
+}
+.icon-btn:hover { background: rgba(128, 128, 128, 0.2); }
+.icon-btn:active svg { transform: rotate(180deg); transition: transform 0.2s; }
+
+/* TODO - Currently this setup not expand the display box horizontally */
 .select-scroll {
     max-width: 100%;
     overflow-x: auto;

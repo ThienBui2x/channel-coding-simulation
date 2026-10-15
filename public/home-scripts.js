@@ -348,39 +348,98 @@ UI.typeRunning.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
 
 /* ------------------------ Calculate t_max for GSA Decoding --------------------------- */
-function N_delta (d, s) {
-    return (d+1 - s/2*Math.floor(d/s))*(Math.floor(d/s) + 1);
-}
-function updateNewDecodingRadius() {
-    /* This action occurs before the parseToConfig function */
-    UI.tmaxOut.textContent = "";
+function getCodeInfos(text) {    
     UI.GSA.tmax.value = "";
-    UI.GSA.tmax.style.backgroundColor = "#e0e0e0";
+    UI.tmaxOut.textContent = "";
+    UI.GSA.tmax.style.backgroundColor = "#e0e0e0"; 
+
+    /* Assertion for relation between m and l */
+    const m = parseInt(UI.GSA.mul.value);
+    const l = parseInt(UI.GSA.size.value); 
+
+    /* This action occurs before the parseToConfig function 
+     * -> Manually acqure q, n and k values from webpage */
     let q = parseInt(UI.field.value);
     if (UI.extFieldBox.checked) { /* Extended-field */
         q = q ** parseInt(UI.polyDeg.value);
     }
     const n = q - 1;
     const k = parseInt(UI.param["GRS"].value);
-    const m = parseInt(UI.GSA.mul.value);
-    const numEqs = n*m*(m+1)/2;
-    console.log("q,n,k,m,numEqs: ", q,n,k,m,numEqs);
-    const deltaMax = Math.ceil(Math.sqrt(2*(k-1)*numEqs)) + 10;
-    let delta = 1;
-    for(; delta <= deltaMax;) {
-        delta = delta + 1;
-        if (numEqs > N_delta(delta-1,k-1) && numEqs < N_delta(delta,k-1)) break;
-    }
-    if (delta > deltaMax) {
+    console.log("GSA -", text, " n =", n, " k =", k, " m =", m, " l =", l);
+    return {n, k, m, l};
+}
+
+function N_delta(delta, w) {
+    const l = Math.floor(delta / w);
+    return ((l + 1) * (2 * (delta + 1) - w * l)) / 2;   // (l+1)(delta+1 - w*l/2)
+}
+function findDeltaMax(n, k, m) {
+    const E = n * m * (m + 1) / 2;
+    // candidate from Exercise 313(a), usable only if its own square >= k
+    const cand2 = Math.ceil(Math.sqrt(2 * (k - 1) * E + 1));
+    if (k > 1 && cand2 * cand2 >= k) return cand2;
+    // otherwise Exercise 313(b), always valid
+    return Math.ceil(Math.sqrt(2 * k * E));
+}
+function HuffmannDerivation(text) {
+    const {n, k, m, l} = getCodeInfos(text);
+    const w = k - 1;                         // N_delta uses weight k-1
+    const E = n * m * (m + 1) / 2;
+    const deltaMax = findDeltaMax(n, k, m);
+    let delta = 0;
+    while (delta <= deltaMax && N_delta(delta, w) <= E) delta++;
+    if (delta > deltaMax) { 
         UI.tmaxOut.textContent = "Cannot calculate new t-max";
         UI.GSA.tmax.style.backgroundColor = "#ffe6e6";
+        return; 
     }
-    else {
-        UI.GSA.tmax.value = n - (Math.floor(delta/m)+1); 
-        UI.GSA.tmax.style.backgroundColor = "#e6ffe6"; 
-    }  
+    const t = Math.floor(delta / m) + 1;
+
+    /* Display new decoding radius */
+    UI.GSA.tmax.value = n - t; 
+    UI.GSA.tmax.style.backgroundColor = "#e6ffe6";
+    
+    /* Calculate bounds for list-size */
+    const l_sat = Math.floor(delta/w);
+    const l_min = (m == 1) ? 1 : Math.ceil(delta/t) + 1;
+    
+    /* Update new suitable list-size (if needed) */
+    if (l >= l_min && l <= l_sat) return;
+    else UI.GSA.size.value = l_min;
+    return;
 }
-UI.GSA.mul.addEventListener("input", updateNewDecodingRadius);
+UI.GSA.mul.addEventListener("input", () => HuffmannDerivation("Huffmann"));
+
+function newDecRadius(n, k, r, l) {
+    /* Calculation nummerator & denominator avoids JS number format issue! */
+    const numerator = 2*r*n*(l + 1) - r*n*(r + 1) - l*(l + 1)*(k - 1);
+    const denominator = 2* r*n*(l + 1);
+    const theta = numerator / denominator;  
+    return Math.ceil(n*theta) - 1;
+}
+function RonRothDerivation(text) {
+    const {n, k, m, l} = getCodeInfos(text);
+    let t_max = -1000000;
+    let m_list = [];
+    for (let r = 1; r <= l; r++) {
+        const t_temp = newDecRadius(n, k, r, l);
+        if (t_temp > t_max) {
+            t_max = t_temp;
+            m_list = [];
+        }
+        if (t_temp == t_max) m_list.push(r);;
+    }
+    /* Take the smallest (1st) value if not in the list */
+    if (!m_list.includes(m)) UI.GSA.mul.value = m_list[0];
+
+    /* Display new decoding radius */
+    UI.GSA.tmax.value = t_max; 
+    UI.GSA.tmax.style.backgroundColor = "#e6ffe6";
+}
+UI.GSA.size.addEventListener("input", () => RonRothDerivation("Ron Roth"));
+
+/* In case field (n) and dimension (k) are changed, use RonRoth method */
+UI.GSA.reload.addEventListener("click", () => RonRothDerivation("Reload"));
 /* -------------------- End of Calculate t_max for GSA Decoding ------------------------ */
 
 /* ----------------------- Further Description for Running Type  ----------------------- */

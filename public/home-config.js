@@ -122,6 +122,7 @@ export const UI = {
 
     GSA_params      : document.getElementById("GSA-params"),
     GSA: {
+        reload      : document.getElementById("GSA-reload"),
         mul         : document.getElementById("GSA-mul"),
         size        : document.getElementById("GSA-size"),
         tmax        : document.getElementById("GSA-tmax"),
