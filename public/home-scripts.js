@@ -1,5 +1,5 @@
 import { UI, Type, currTraceKey, currTrace, dataCache } from './home-config.js'
-import { plotSingleData, updateCurrPlot } from './home-plot.js'
+import { plotSingleData, updateCurrPlot, getPlottingCheckBoxStates } from './home-plot.js'
 import { isInfoAvailable } from './home-data.js'
 
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
@@ -415,13 +415,6 @@ UI.cacheData.addEventListener("change", updateCodeInfo);
 /* ----------------- End of Show Code Information for Cached Data  --------------------- */
 
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
-function getPlottingCheckBoxStates () {
-    const state = {};
-    for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
-        state[key] = box.checked;
-    }
-    return state;
-}
 UI.showButton.addEventListener("click", () => {
     if (UI.showSections.style.display === "none") 
         UI.showSections.style.display = "block";
@@ -431,15 +424,6 @@ UI.showButton.addEventListener("click", () => {
 for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
     box.addEventListener("change", () => {
         updateCurrPlot(getPlottingCheckBoxStates());
-
-        /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
-        if (key === "bitErr") UI.plotCheckBoxes.uncoded.disabled = !box.checked;
-        /* Shannon Limit is only applicable  when Word-Total-Error is selected */
-        if (key === "wordTot") {
-            UI.plotCheckBoxes.wordErr.disabled = !box.checked;
-            UI.plotCheckBoxes.wordFail.disabled = !box.checked;
-            UI.plotCheckBoxes.Shannon.disabled = !box.checked;
-        }
     })
 }
 

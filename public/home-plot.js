@@ -1,25 +1,35 @@
 import { UI, Type, dataCache, currTrace, currTraceKey } from './home-config.js'
 
+export function getPlottingCheckBoxStates () {
+    const state = {};
+    for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
+        state[key] = box.checked;
+    }
+    return state;
+}
+function enableAllPlottingCheckBoxStates () {
+    const state = {};
+    for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
+        state[key] = true;
+        box.checked = true;
+    }
+    return state;
+}
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
     const decoders = Object.keys(Type.decoding);
     for (const dec of decoders) {
         for (const err of Type.errors) {
             currTrace[dec][err].traces.forEach(t => {
-                if (err === "wordErr" || err === "wordFail") 
-                    t.visible = status.wordTot && status[dec] && status[err];
-                else 
                     t.visible = status[dec] && status[err];
             });
         }
     }
-    /* Uncoded Bit-Error is only applicable when Bit-Error is selected */
     currTrace.uncodedBitErr.traces.forEach(t => {
-        t.visible = (status.bitErr === true) ? status.uncoded : false;
-    });  
-    /* Shannon Limit is only applicable when Word-Total-Error is selected */       
+        t.visible = status.uncoded;
+    });   
     currTrace.ShannonLimit.traces.forEach(t => {
-        t.visible = (status.wordTot === true) ? status.Shannon : false;
+        t.visible = status.Shannon;
     });    
 
     /* The '...' indicate a flat array [trace, trace, trace, trace]
@@ -45,8 +55,11 @@ export function plotSingleData(dataBase, pxIdx) {
     /* Add Error Curves of specified "pxIdx" as traces */
     for (const errKey of Type.errors) {
         const trace = dataBase.perrArr[pxIdx][errKey].trace;
+        trace.visible = true;   /* All traces are visible from start */
         traces.push(...[trace]);
-        currTrace[dataBase.decType][errKey].traces.push(trace);      
+        currTrace[dataBase.decType][errKey].traces.push(trace);     
+        
+        
     } 
     /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()"" */   
     getShannonLimit(dataBase);
@@ -54,7 +67,9 @@ export function plotSingleData(dataBase, pxIdx) {
     /* Identify plot type */
     currTraceKey.type = "single";
 
-    Plotly.newPlot(UI.graph, traces, getPlotLayout());
+    enableAllPlottingCheckBoxStates();
+
+    Plotly.newPlot(UI.graph, traces, getPlotLayout());  
 }
 
 export function plotMultipleData(keys) {
@@ -64,6 +79,7 @@ export function plotMultipleData(keys) {
         /* Add Error Curves of specified "pxIdx" as traces */
         for (const errKey of Type.errors) {
             const trace = dataCache[key].perrArr[0][errKey].trace;
+            trace.visible = true;   /* All traces are visible from start */
             traces.push(...[trace]);
             currTrace[dataCache[key].decType][errKey].traces.push(trace);               
         }
@@ -72,9 +88,11 @@ export function plotMultipleData(keys) {
     }
 
     /* Identify plot type */
-    currTraceKey.type = "multiple";    
+    currTraceKey.type = "multiple"; 
 
-    Plotly.newPlot("graph", traces, getPlotLayout());
+    enableAllPlottingCheckBoxStates();
+
+    Plotly.newPlot("graph", traces, getPlotLayout()); 
 }
 
 function clearCurrTraces() {
