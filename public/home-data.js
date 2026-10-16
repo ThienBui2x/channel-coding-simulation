@@ -219,7 +219,6 @@ export function parseToConfig (type) {
                     ExpConfig.code.paramVal = Config.code.paramVal;
                 }                
             }       
-
         }
         /* The remaining code requires only paramVal */
         else {
@@ -365,15 +364,28 @@ export function isInfoAvailable (reqKey) {
 }
 
 export function getDataNew (res) {
-    let newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] `;
-    if (UI.typeRunning.value === "sim") newName += `${UI.decode.value} (${UI.channelType.value})`;
+    let newName = `${Config.code.type} [F${Config.code.fieldVal};${res.codeLen},${res.codeDim}] `;
+    if (UI.typeRunning.value === "sim") {
+        newName += `${UI.decode.value} (${UI.channelType.value})`;
+        /* Include 'iteration' for Product code */
+        if (Config.code.type === "Prod") newName += ` (it:${Config.code.paramVal})`;  
+        /* Include 'delta' & 'ellMax' for LC-OS decoding */
+        if (UI.decode.value === "LC_OS_dec") 
+            newName += ` (d:${Config.dec.LC_OS.delta},e:${Config.dec.LC_OS.ellMax})`;        
+        /* Include 'mul' & 'size' for GSA decoding */
+        if (UI.decode.value === "GSA_list_dec") 
+            newName += ` (m:${Config.dec.GSA.mul},l:${Config.dec.GSA.size})`;
+        /* Include 'str' & 'size' for KVA decoding */
+        if (UI.decode.value === "KVA_list_dec") 
+            newName += ` (s:${Config.dec.KVA.strength},l:${Config.dec.KVA.size})`;        
+    }
     else newName += `${UI.decode.value} (${UI.typeRunning.value})`;
 
-    let wordErrName = `Word-Error ${newName}`;
+    let wordErrName = `P<sub>w,err</sub> ${newName}`;
     /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
     if (Config.dec.type === Type.decoding.ML_dec && Boolean(Config.dec.isSim) === false) 
         wordErrName = `Bhattacharyya Bound of ${Config.code.type} ` +
-                      `[F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+                      `[F${Config.code.fieldVal};${res.codeLen},${res.codeDim}]`;
 
     let dataNew = {
         codeLen     : res.codeLen,
@@ -397,14 +409,14 @@ export function getDataNew (res) {
         let perr = {
             px: res.perr[i].px,
             bitErr: {
-                name: `Bit-Error ${newName}`,
+                name: `P<sub>b,err</sub> ${newName}`,
                 value: res.perr[i].bitErr,
                 color: getCodeColor(colors["bitErr"]),
                 lineType: "solid",
                 trace: {},
             },
             wordTot: {
-                name: `Word-Total ${newName}`,
+                name: `P<sub>w,tot</sub> ${newName}`,
                 value: res.perr[i].wordErr.map((word, idx) => word + res.perr[i].wordFail[idx]),
                 color: getCodeColor(colors["wordTot"]),
                 lineType: "dashdot",
@@ -418,7 +430,7 @@ export function getDataNew (res) {
                 trace: {},
             },
             wordFail: {
-                name: `Word-Failure ${newName}`,
+                name: `P<sub>w,fail</sub> ${newName}`,
                 value: res.perr[i].wordFail,
                 color: getCodeColor(colors["wordFail"]),
                 lineType: "dot",
