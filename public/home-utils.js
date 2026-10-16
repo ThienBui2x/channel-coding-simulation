@@ -59,7 +59,6 @@ export function toCodeCfg(code) {
         isSys           : Boolean(code.isSys),
         param           : Number(code.paramVal),
         matType         : String(code.matrix.type),
-        // matHash         : String(code.matrix.hash),      // For native-build
         matrix          : String(code.matrix.value),    
         order           : Number(code.orderVal),
         alpha           : Number(code.alpha),

@@ -126,15 +126,6 @@ onmessage = async (e) => {
                 });  
                 break;  
             }  
-            case "SCHEDULE_EVENT": {
-                const jobId = await scheduleNative (msg.Config, berCfgs);
-                postMessage ({
-                    type: "SCHEDULE_EVENT",
-                    success: true,
-                    jobId
-                });  
-                break;
-            }
         }
     } catch (e) {
         console.log("ERRORS: ", e);
@@ -246,34 +237,6 @@ async function loadWasm(Config) {
         }
     });
     return Module;
-}
-
-async function scheduleNative (Config, berCfgs) {
-    const urlReqStr = `${Config.SERVER}/native?`;
-    const baseFieldVal = Config.code.fieldVal ** (1/Config.poly.deg);
-    const req = {
-        fieldVal: baseFieldVal,
-        polyVec: Config.poly.vec,
-        extFieldVal : Config.code.fieldVal,
-        matrixHash : Config.code.matrix.hash,
-        berCfgs: berCfgs,
-        email: Config.email
-    }
-    /* 1st Fetch -> Create Job */
-    /* Header indicates JSON fortmat is requested */
-    const reqJob = await fetch (
-        urlReqStr, 
-        {
-            method: "POST",
-            headers: {"content-type": "application/json"},
-            body: JSON.stringify(req)
-        }
-    );
-    if (!reqJob.ok) {
-        throw new Error(`Native job creation failed: HTTP ${reqJob.status}`);
-    }
-    const resJob = await reqJob.json();
-    return resJob.jobId;
 }
 
 function wasmErrorToString(e) {

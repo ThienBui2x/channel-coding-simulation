@@ -66,11 +66,6 @@ mySimRequest.onmessage = (e) => {
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
                 break;
-            case "SCHEDULE_EVENT":
-                console.log("Scheduled with JobId: ", msg.jobId);
-                UI.runOut.textContent = "Scheduled ✔";
-                UI.runButton.disabled = false;             
-                break;
             case "LOG_EVENT":
                 UI.errOut.textContent += msg.text + "\n";
                 break;

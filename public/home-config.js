@@ -154,25 +154,23 @@ export const UI = {
     runOut          : document.getElementById("run-output"),
     msgOut          : document.getElementById("msg-output"),    
 
-    /* ------------------ Simulation Scheduler -------------------- */
-    email           : document.getElementById("email-input"),
-
+    /* ------------------ Simulation Timeout --------------------- */
     timeWindow      : document.getElementById("open-timeout"),
     timeoutBox      : document.getElementById("timeoutBox"),
     continueButton  : document.getElementById("continue-btn"),
     cancelButton    : document.getElementById("cancel-btn"),
 
-    /* ------------------ Live-Log Information -------------------- */
+    /* ------------------ Live-Log Information ------------------- */
     errOut          : document.getElementById("error-output"),
     
-    /* ------------------- CodeGen Information -------------------- */
+    /* ------------------- CodeGen Information ------------------- */
     genLabel        : document.getElementById("gen-label"),
     genButton       : document.getElementById("gen-btn"),
     matHash         : document.getElementById("hash-output"),
     genOut          : document.getElementById("gen-output"),
     codeOut         : document.getElementById("code-output"),    
 
-    /* ------------------ Plotting Information -------------------- */
+    /* ------------------ Plotting Information ------------------- */
     showButton      : document.getElementById("show-btn"),
     showSections    : document.getElementById("show-fields"),
     plotCheckBoxes: {
@@ -284,8 +282,7 @@ export const Config = {
         deg: 1,
         vec: "0"
     },
-    isExtended: false,
-    email: ""
+    isExtended: false
 }
 
 export const ExpConfig = {
