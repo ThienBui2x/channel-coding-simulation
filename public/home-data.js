@@ -5,6 +5,12 @@ import { isPrime, toUnderscore, formatOctalList, toCodeCfg } from './home-utils.
 let colorIndex = 1;     /* Global Color Index Counter */
 let lastIndex = null;   /* Global Index for Cached Data */
 
+/* Global line style for each error type */
+const LINE_TYPES = {    bitErr: "solid", 
+                        wordTot: "dashdot", 
+                        wordErr: "dash", 
+                        wordFail: "dot" };
+
 /* Global configuration for default PGF layout */
 const PGF_LAYOUT = String.raw`
 \begin{axis}[
@@ -29,6 +35,12 @@ const LATEX_ESCAPES = {
     "~": "\\textasciitilde ",
     "^": "\\textasciicircum ",
 };
+const UNESCAPES = {
+    "\\textbackslash ":    "\\",
+    "\\textasciitilde ":   "~",
+    "\\textasciicircum ":  "^",
+};
+
 
 export function parseToConfig (type) {
     /* Reset Export Simulation Settings */
@@ -372,7 +384,7 @@ export function isDataAvailable () {
         console.log("Using webpage cached data with key: ", key);
         /* Update currTraceKey to use Erasure slider */
         currTraceKey.value = key;
-        return dataCache[key];
+        return key;
     }
     return null;
 }
@@ -436,28 +448,28 @@ export function getDataNew (res) {
                 name: `P<sub>b,err</sub> ${newName}`,
                 value: res.perr[i].bitErr,
                 color: getCodeColor(colors["bitErr"]),
-                lineType: "solid",
+                lineType: LINE_TYPES["bitErr"],
                 trace: {},
             },
             wordTot: {
                 name: `P<sub>w,tot</sub> ${newName}`,
                 value: res.perr[i].wordErr.map((word, idx) => word + res.perr[i].wordFail[idx]),
                 color: getCodeColor(colors["wordTot"]),
-                lineType: "dashdot",
+                lineType: LINE_TYPES["wordTot"],
                 trace: {},
             },        
             wordErr: {
                 name: wordErrName,
                 value: res.perr[i].wordErr,
                 color: getCodeColor(colors["wordErr"]),
-                lineType: "dash",
+                lineType: LINE_TYPES["wordErr"],
                 trace: {},
             },
             wordFail: {
                 name: `P<sub>w,fail</sub> ${newName}`,
                 value: res.perr[i].wordFail,
                 color: getCodeColor(colors["wordFail"]),
-                lineType: "dot",
+                lineType: LINE_TYPES["wordFail"],
                 trace: {},          
             }
         };
@@ -510,68 +522,63 @@ function getUniqueKey(type) {
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
 
     let key_infix = ``;
-    if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
-    else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
+    if (Config.code.type === "Lin") key_infix = ` (Hash: ${Config.code.matrix.hash})`;
+    else if (Config.code.type === "RM") key_infix = ` (Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
     else if (Config.code.type === "RS") 
-        key_infix = `(alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
+        key_infix = ` (alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "GRS") 
-        key_infix = `(a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
+        key_infix = ` (a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "CC")
-        key_infix = `(G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
+        key_infix = ` (G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
     else if (Config.code.type === "Prod") {
-        key_infix += `(iteration: ${Config.code.paramVal}) `;
+        key_infix += ` (iteration: ${Config.code.paramVal}) `;
         const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
-        key_infix += `(${keys.join(' ')})`;
+        key_infix += ` (${keys.join(' ')})`;
     }
-    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    else if (Config.code.type != "Gol") key_infix = ` (Param: ${Config.code.paramVal})`;
 
     /* Building component code information only */
     if (type === "comp") {
-        return `${key_prefix} ${key_infix}`;
+        return `${key_prefix}${key_infix}`;
     }
 
-    let isDual = "";
-    if (Config.code.isDual === true) isDual = "(dual)";
-    let isSys = "";
-    if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
-
+    if (Config.code.isDual === true) key_posfix += ` (dual)`;
+    if (Config.code.isSys === true) key_posfix += ` (sys)`;
+    
     /* Running code information only */
-    if (type === "info") {
-        key_posfix = `${isDual} ${isSys}`;
-        return `${key_prefix} ${key_infix} ${key_posfix}`;
-    }
+    if (type === "info") return `${key_prefix}${key_infix}${key_posfix}`;
 
     /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
+        key_posfix += ` (${UI.channelType.value})`;
         if (UI.decode.value === "LC_OS_dec") {
-            key_posfix = `(${UI.decode.value} ` +
-                         `Delta: ${Config.dec.LC_OS.delta} ` +
-                         `EllMax: ${Config.dec.LC_OS.ellMax})`;
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Delta: ${Config.dec.LC_OS.delta}` +
+                          ` EllMax: ${Config.dec.LC_OS.ellMax})`;
         }
         else if (UI.decode.value === "GSA_list_dec") {
-            key_posfix = `(${UI.decode.value} ` +
-                         `Multi: ${Config.dec.GSA.mul} ` +
-                         `Size: ${Config.dec.GSA.size})`;
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Multi: ${Config.dec.GSA.mul}` +
+                          ` Size: ${Config.dec.GSA.size})`;
         }
         else if (UI.decode.value === "KVA_list_dec") {
-            key_posfix = `(${UI.decode.value} ` +
-                         `Strength: ${Config.dec.KVA.strength}) ` +
-                         `Size: ${Config.dec.KVA.size})`;
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Strength: ${Config.dec.KVA.strength})` +
+                          ` Size: ${Config.dec.KVA.size})`;
         }
-        else key_posfix = `(${UI.decode.value})`;
-        key_posfix += ` (${UI.channelType.value}) ${isDual} ${isSys}` +
-                      `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
-                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-` +
-                      `Step:${Config.sim.stepVal}) )`;
+        else key_posfix += ` (${UI.decode.value})`;
+        key_posfix += ` ( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal}` +
+                      ` (${Config.sim.startVal}dB->${Config.sim.stopVal}dB` +
+                      ` Step: ${Config.sim.stepVal}) )`;               
     }
     else {
-        key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;
+        key_posfix = `(${UI.typeRunning.value}) (${UI.decode.value})`;
     }
     if (UI.erasureBox.checked) key_posfix += ` (px: 0.0->${Config.sim.stopPxVal}-` +
                                              `Step:${Config.sim.stepPxVal})`;
 
-    return `${key_prefix} ${key_infix} ${key_posfix}`;
+    return `${key_prefix}${key_infix}${key_posfix}`;
 }
 
 export function parseMatrixFile(text) {
@@ -689,61 +696,146 @@ function getVector(input) {
     return `{${elements.join(",")}}`;
 }
 
-export function parseTexFile(text, key) {
-    const minEbNO = Number(text.match(/% minEbNO:\s*([^\n\r]+)/)?.[1].trim());
-    const stepEbNO = Number(text.match(/% stepEbNO:\s*([^\n\r]+)/)?.[1].trim());
-    const decType = text.match(/% decType:\s*([^\n\r]+)/)?.[1].trim();
-    const codeLen = Number(text.match(/% codeLen:\s*([^\n\r]+)/)?.[1].trim());
-    const codeDim = Number(text.match(/% codeDim:\s*([^\n\r]+)/)?.[1].trim());
-    const infoKey = text.match(/% infoKey:\s*([^\n\r]+)/)?.[1].trim();
+// reverse of the LaTeX escaping used in the export: "P\_x" -> "P_x"
+function latexUnescape(str) {
+    return str.replace(
+        /\\textbackslash |\\textasciitilde |\\textasciicircum |\\([&%$#_{}])/g,
+        (match, char) => char ?? UNESCAPES[match]
+    );
+}
+export function parseTexDataFile(text) {
+    const chunks = text.split("% === dataset ===").slice(1);
+    if (chunks.length === 0) throw new Error("No '% === dataset ===' block found");
 
-    const plots = [];
-    const regex = /coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{([^}]*)\}/g;
-    
-    let match;
-    while ((match = regex.exec(text)) !== null) {
-        const coordBlock = match[1];
-        const legend = match[2].replace(/\\_/g, "_").trim();
-        /* Extract only the y-values */
-        const errData = [...coordBlock.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)]
-            .map(m => Number(m[1]));
-        plots.push({
-            legend,
-            errData
+    const traceRe = /% pxVal:[ \t]*([^\n\r]*)\r?\n% errKey:[ \t]*(\w+)[\s\S]*?coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{(.*)\}/g;
+    const imported = [];
+
+    for (const chunk of chunks) {
+        const get  = name => chunk.match(new RegExp(`^% ${name}:[ \\t]*(.*)$`, "m"))?.[1];
+        const list = s => (s ? s.split(",").map(Number) : []);
+
+        const key = get("simKey");             // shown in the data-list
+        if (dataCache[key]) {
+            console.log("Skipping already cached key:", key);
+            continue;
+        }
+
+        const EbNO_const = list(get("EbNO_const"));
+        const colors = {};
+        for (const errKey of Type.errors) colors[errKey] = colorIndex++;
+
+        const perrByPx = new Map();            // one perr entry per px value, in file order
+
+        for (const [, pxStr, errKey, coords, legend] of chunk.matchAll(traceRe)) {
+            if (!perrByPx.has(pxStr)) {
+                const perr = { px: Number(pxStr) };
+                for (const k of Type.errors) {
+                    perr[k] = { name: "", value: null, color: getCodeColor(colors[k]),
+                                lineType: LINE_TYPES[k], trace: {} };
+                }
+                perrByPx.set(pxStr, perr);
+            }
+
+            const entry = perrByPx.get(pxStr)[errKey];
+
+            // "P$_{\mathrm{b,err}}$ name" -> "P<sub>b,err</sub> name"
+            entry.name = legend.trim()
+                .split(/(\$_\{\\mathrm\{.*?\}\}\$)/)
+                .map(part => {
+                    const m = part.match(/^\$_\{\\mathrm\{(.*)\}\}\$$/);
+                    return m ? `<sub>${latexUnescape(m[1])}</sub>` : latexUnescape(part);
+                })
+                .join("");
+
+            entry.value = [...coords.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)].map(m => Number(m[1]));
+
+            const { x, y } = getPlotData(EbNO_const, entry.value);
+            entry.trace = addPlotData(x, y, entry.name, entry.color, entry.lineType);
+        }
+
+        const perrArr = [...perrByPx.values()];
+        imported.push({
+            key,
+            data: {
+                codeLen: Number(get("codeLen")),
+                codeDim: Number(get("codeDim")),
+                lenPerr: perrArr.length,
+                EbNO_const,
+                peVals:  list(get("peVals")),
+                decType: get("decType"),
+                infoKey: get("infoKey"),       // identifies the code info
+                simKey:  key,                  // identifies this simulation
+                perrArr,
+                trace:   [],
+            },
         });
     }
-    const dataNew = {
-        bitErr: {
-            name: plots[0].legend,
-            value: plots[0].errData,
-            color: getCodeColor(colorIndex++),
-            lineType: "solid"
-        },
-        wordErr: {
-            name: plots[1].legend,
-            value: plots[1].errData,
-            color: getCodeColor(colorIndex++),
-            lineType: "dash"
-        },
-        EbNO: {
-            start: minEbNO,
-            steps: stepEbNO
-        },
-        codeLen: codeLen,
-        codeDim: codeDim,
-        decType: decType,
-        infoKey: infoKey
-    };
-    /* Store in dataCache */ 
-    dataCache[key] = structuredClone(dataNew);
 
-    /* Modify Config-EbNO for "uncodedDataPlot" */
-    Config.sim.startVal = minEbNO;
-    Config.sim.stepVal = stepEbNO;
-    Config.sim.stopVal = minEbNO + (plots[0].errData.length-1) * stepEbNO;
-
-    return dataNew;
+    if (imported.length > 0) {
+        const eb = imported[0].data.EbNO_const;
+        if (eb.length > 1) {
+            Config.sim.startVal = eb[0];
+            Config.sim.stepVal  = eb[1] - eb[0];
+            Config.sim.stopVal  = eb[eb.length - 1];
+        }
+    }
+    return imported;
 }
+// export function parseTexDataFile(text, key) {
+//     const minEbNO = Number(text.match(/% minEbNO:\s*([^\n\r]+)/)?.[1].trim());
+//     const stepEbNO = Number(text.match(/% stepEbNO:\s*([^\n\r]+)/)?.[1].trim());
+//     const decType = text.match(/% decType:\s*([^\n\r]+)/)?.[1].trim();
+//     const codeLen = Number(text.match(/% codeLen:\s*([^\n\r]+)/)?.[1].trim());
+//     const codeDim = Number(text.match(/% codeDim:\s*([^\n\r]+)/)?.[1].trim());
+//     const infoKey = text.match(/% infoKey:\s*([^\n\r]+)/)?.[1].trim();
+
+//     const plots = [];
+//     const regex = /coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{([^}]*)\}/g;
+    
+//     let match;
+//     while ((match = regex.exec(text)) !== null) {
+//         const coordBlock = match[1];
+//         const legend = match[2].replace(/\\_/g, "_").trim();
+//         /* Extract only the y-values */
+//         const errData = [...coordBlock.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)]
+//             .map(m => Number(m[1]));
+//         plots.push({
+//             legend,
+//             errData
+//         });
+//     }
+//     const dataNew = {
+//         bitErr: {
+//             name: plots[0].legend,
+//             value: plots[0].errData,
+//             color: getCodeColor(colorIndex++),
+//             lineType: "solid"
+//         },
+//         wordErr: {
+//             name: plots[1].legend,
+//             value: plots[1].errData,
+//             color: getCodeColor(colorIndex++),
+//             lineType: "dash"
+//         },
+//         EbNO: {
+//             start: minEbNO,
+//             steps: stepEbNO
+//         },
+//         codeLen: codeLen,
+//         codeDim: codeDim,
+//         decType: decType,
+//         infoKey: infoKey
+//     };
+//     /* Store in dataCache */ 
+//     dataCache[key] = structuredClone(dataNew);
+
+//     /* Modify Config-EbNO for "uncodedDataPlot" */
+//     Config.sim.startVal = minEbNO;
+//     Config.sim.stepVal = stepEbNO;
+//     Config.sim.stopVal = minEbNO + (plots[0].errData.length-1) * stepEbNO;
+
+//     return dataNew;
+// }
 
 export function parseJSONSettingFile (text) {
     const cfg = JSON.parse(text);
@@ -867,6 +959,27 @@ export function handleCacheClick(e) {
         lastIndex = idx;
     }
 }
+export function updateCodeInfo(key) {
+    if (key === undefined) {
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "";
+        return;        
+    } 
+    const infoKey = dataCache[key].infoKey;
+    if (!infoKey) {
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "";
+        return;        
+    } 
+    const info = isInfoAvailable(infoKey);
+    if (info) {
+        UI.matHash.value = info.hash;
+        UI.codeOut.textContent = info.data;
+    } else {
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "Information of this code is not available -- Please generate!";
+    }
+}
 
 export function addComponentData () {
     const key = getUniqueKey("comp");
@@ -937,46 +1050,44 @@ export function combineComponentData () {
     return 1;
 }
 
-function getSelectedCacheData (dataCacheKeys) {
-    const datasets = [];
-    /* Add selected cached Data to traces (if available) */
-    if(dataCacheKeys.length != 0) {dataCacheKeys.forEach(key => {
-        const cached = dataCache[key];
-        for (let pxIdx = 0; pxIdx < cached.lenPerr; pxIdx++) {
-            for (const errKey of Type.errors) {
-                const perr = cached.perrArr[pxIdx][errKey];
-                if (perr.value == null) return 0;
-                const {x,y} = getPlotData(cached.EbNO_const, perr.value);
-                datasets.push({ name: perr.name, 
-                                style: perr.lineType, 
-                                color: perr.color,
-                                EbNO_const : cached.EbNO_const,
-                                decType : cached.decType,
-                                codeLen : cached.codeLen,
-                                codeDim : cached.codeDim,
-                                infoKey : cached.infoKey, 
-                                x, y });
-            }
-        }
-    })};        
-    return datasets;    
-}
-
-export function exportCacheDataToPGF() {
-    const keys = getSelectedCacheKeys();            // click order, same as the on-screen plot
+export function exportCacheDataToPGF(includeLayout = true) {
+    const keys = getSelectedCacheKeys();  
     let graph = ``;
     let layout = ``;
     if (keys.length === 0) {
         UI.fileOut.textContent = "Please select data to export";
         return {graph, layout};
     }
-    const datasets = getSelectedCacheData(keys);
+
+    const datasets = keys.map(key => {
+        const c = dataCache[key];
+        return {
+            // meta, once per cache key
+            EbNO_const: c.EbNO_const,
+            decType:    c.decType,
+            codeLen:    c.codeLen,
+            codeDim:    c.codeDim,
+            infoKey:    c.infoKey,
+            simKey:     key,
+            peVals:     c.peVals,
+            pxPts:      c.lenPerr,
+            // one trace per (px value, error type), skipping traces without data
+            traces: c.perrArr.flatMap(perr =>
+                Type.errors
+                    .filter(errKey => perr[errKey].value != null)
+                    .map(errKey => {
+                        const { name, lineType, color, value } = perr[errKey];
+                        const { x, y } = getPlotData(c.EbNO_const, value);
+                        return { errKey, name, style: lineType, color, pxVal: perr.px, x, y };
+                    })
+            ),
+        };
+    });
 
     // "hsl(h, s%, l%)" -> pgfplots rgb colour
     const toPgfColor = hsl => {
         const m = hsl.match(/hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/);
         if (!m) return "{rgb,255:red,0;green,0;blue,0}";
-
         const h = ((Number(m[1]) % 360) + 360) % 360;
         const s = Number(m[2]) / 100;
         const l = Number(m[3]) / 100;
@@ -988,28 +1099,41 @@ export function exportCacheDataToPGF() {
         return `{rgb,255:red,${f(0)};green,${f(8)};blue,${f(4)}}`;
     };
 
-    // "P_word" -> $P_{\mathrm{word}}$ ; anything else is escaped as plain text
-    const toLegend = name => {
-        const sub = name.match(/^P_(.+)$/);
-        return sub
-            ? `$P_{\\mathrm{${sub[1]}}}$`
-            : name.replace(/[\\&%$#_{}~^]/g, c => LATEX_ESCAPES[c]);
-    };
+    const escape = str => str.replace(/[\\&%$#_{}~^]/g, c => LATEX_ESCAPES[c]);
 
-    const plots = datasets.map(ds => {
-        const coordinates = ds.x.map((xv, i) => `(${xv}, ${ds.y[i]})`).join("\n");
-        const options = [
-            `color=${toPgfColor(ds.color)}`,
-            Type.lineStyle[ds.style],
-            "thick",
-        ].filter(Boolean).join(",\n");     // drops the empty string for the default 'solid'
+    // "P<sub>b,err</sub> name" -> "P$_{\mathrm{b,err}}$ name"
+    const toLegend = name => name
+        .split(/(<sub>.*?<\/sub>)/)
+        .map(part => {
+            const m = part.match(/^<sub>(.*)<\/sub>$/);
+            return m ? `$_{\\mathrm{${escape(m[1])}}}$` : escape(part);
+        })
+        .join("");
 
-        return `
-% EbNO_const: ${ds.EbNO_const}
-% decType: ${ds.decType}
-% codeLen: ${ds.codeLen}
-% codeDim: ${ds.codeDim}
-% infoKey: ${ds.infoKey}
+    const plots = datasets.map(m => {
+        const header = `
+% === dataset ===
+% EbNO_const: ${m.EbNO_const}
+% decType: ${m.decType}
+% codeLen: ${m.codeLen}
+% codeDim: ${m.codeDim}
+% infoKey: ${m.infoKey}
+% simKey: ${m.simKey}
+% peVals: ${m.peVals}
+% pxPts: ${m.pxPts}
+`;
+
+        const traces = m.traces.map(ds => {
+            const coordinates = ds.x.map((xv, i) => `(${xv}, ${ds.y[i]})`).join("\n");
+            const options = [
+                `color=${toPgfColor(ds.color)}`,
+                Type.lineStyle[ds.style],
+                "thick",
+            ].filter(Boolean).join(",\n");
+
+            return `
+% pxVal: ${ds.pxVal}
+% errKey: ${ds.errKey}
 \\addplot[
 ${options}
 ]
@@ -1019,9 +1143,13 @@ ${coordinates}
 
 \\addlegendentry{${toLegend(ds.name)}}
 `;
+        }).join("");
+
+        return header + traces;
     }).join("\n");
 
-    graph = `
+    graph = includeLayout
+        ? `
 \\pgfplotsset{compat=1.18}
 
 \\begin{tikzpicture}
@@ -1033,8 +1161,8 @@ ${plots}
 \\end{axis}
 
 \\end{tikzpicture}
-`;
+`
+        : plots;
 
     return { graph, layout: PGF_LAYOUT };
 }
-

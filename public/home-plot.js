@@ -57,9 +57,7 @@ export function plotSingleData(dataBase, pxIdx) {
         const trace = dataBase.perrArr[pxIdx][errKey].trace;
         trace.visible = true;   /* All traces are visible from start */
         traces.push(...[trace]);
-        currTrace[dataBase.decType][errKey].traces.push(trace);     
-        
-        
+        currTrace[dataBase.decType][errKey].traces.push(trace);       
     } 
     /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()"" */   
     getShannonLimit(dataBase);

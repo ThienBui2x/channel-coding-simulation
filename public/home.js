@@ -1,8 +1,8 @@
 import { UI, Config, ExpConfig, dataCache, currTraceKey } from './home-config.js'
 import { plotSingleData, plotMultipleData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
-import { isDataAvailable, getDataNew, parseTexFile } from './home-data.js'
-import { updateCacheData, getSelectedCacheKeys, handleCacheClick } from './home-data.js'
+import { isDataAvailable, getDataNew, parseTexDataFile } from './home-data.js'
+import { updateCacheData, getSelectedCacheKeys, handleCacheClick, updateCodeInfo } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { addComponentData, removeComponentData, combineComponentData } from './home-data.js'
 import { exportCacheDataToPGF } from './home-data.js'
@@ -187,7 +187,14 @@ window.addEventListener("load", () => {
         else UI.compoundOut.textContent = "Combined successfully -> Please hit 'Plot' button to generate data";
         return;
     }); 
-    UI.cacheData.addEventListener("click", handleCacheClick);   
+    UI.cacheData.addEventListener("click", e => {
+        handleCacheClick(e);                       // update selection first
+
+        /* Could return multiple keys from cached table */
+        const simKeys = getSelectedCacheKeys();    // click order
+        /* Display the last picked row */
+        updateCodeInfo(simKeys.at(-1));
+    }); 
     UI.expDataButton.addEventListener("click", async () => {
         const fileName = UI.fileName.value;
         UI.fileOut.textContent = "";
@@ -196,7 +203,7 @@ window.addEventListener("load", () => {
             UI.fileOut.textContent = "Please rename with format .tex";
             return;
         }
-        const { graph, layout } = exportCacheDataToPGF();
+        const { graph, layout } = exportCacheDataToPGF(UI.expDataLayoutBox.checked);
         if (graph === ``) return;
         if (UI.expDataLayoutBox.checked) {
             const zip = new JSZip();
@@ -212,17 +219,32 @@ window.addEventListener("load", () => {
         const file = e.target.files[0];
         if (!file) return;
 
-        const key = file.name.replace(/\.tex$/i, "");
-        if (dataCache[key]) {
-            console.log("Using webpage cached data with key: ", key);
-            return;
+        const imported = parseTexDataFile(await file.text());
+        e.target.value = "";                       // so the same file can be chosen again later
+        if (imported.length === 0) {
+            console.log("All datasets in this file are already cached.");
+            return;                                // nothing new: exit before plotting
         }
-        const text = await file.text();        
-        const dataNew = parseTexFile(text, key); 
-        /* Enable (if not) Erasure selection (slider) */
-        UI.erasureSlider.disabled = !(UI.erasureBox.checked);    
-        plotSingleData(dataNew, 0);
-        updateCacheData();   
+
+        for (const { key, data } of imported) dataCache[key] = structuredClone(data);
+
+        const { key, data } = imported[0];         // plot the first NEW dataset
+        currTraceKey.value = key;
+
+        if (data.lenPerr > 1) {
+            /* Initialize Erasure rate in "Plotting area" */
+            UI.erasureOut.value       = 0.0;
+            UI.erasureSlider.value    = 0;
+            UI.erasureSlider.max      = data.lenPerr - 1;
+            UI.erasureSlider.disabled = !UI.erasureBox.checked;
+        } else {
+            UI.erasureSlider.disabled = true;
+        }
+
+        console.log(JSON.stringify(data, null, 2));
+
+        plotSingleData(data, 0);
+        updateCacheData();
     });
     UI.plotButton.addEventListener("click", async () => {
         // const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
@@ -245,14 +267,8 @@ window.addEventListener("load", () => {
         } 
     }); 
     UI.delCacheButton.addEventListener("click", () => {
-        // const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
         const keys = getSelectedCacheKeys()
         if(keys.length === 0) return;
-        // keys.forEach(key => {
-        //     /* Remove from dataCache and Web table */
-        //     delete dataCache[key];                     
-        //     UI.cacheData.querySelector(`option[value="${key}"]`).remove();
-        // });
         keys.forEach(key => delete dataCache[key]);
         updateCacheData();   // rebuild the list from dataCache        
     });
@@ -313,23 +329,15 @@ window.addEventListener("load", () => {
 
         /* Avoid multiple Runs */
         UI.runButton.disabled = true;        
-      
-        const dataCache = isDataAvailable();  
-        if (dataCache) {
+
+        const simKey = isDataAvailable();  
+        if (simKey) {
             /* Print out Code Info if available */
-            const infoCache = isInfoAvailable(dataCache.infoKey);
-            if (infoCache) {
-                UI.matHash.value = infoCache.hash;
-                UI.codeOut.textContent = infoCache.data;
-            }
-            else {
-                UI.matHash.value = "xxxxxxxxx";
-                UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
-            } 
+            updateCodeInfo(simKey.at(-1));
             /* Enable (if not) Erasure selection (slider) */
             UI.erasureSlider.disabled = !(UI.erasureBox.checked);              
             /* Plot the selected cached Data */      
-            plotSingleData(dataCache, 0);
+            plotSingleData(dataCache[simKey], 0);
             updateCacheData();   
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";

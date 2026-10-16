@@ -456,23 +456,6 @@ function updateRunTypeDescription () {
 UI.typeRunning.addEventListener("change", updateRunTypeDescription);
 /* -------------------End of Further Description for Running Type  --------------------- */
 
-/* ---------------------- Show Code Information for Cached Data  ----------------------- */
-function updateCodeInfo() {
-    /* Print out Code Info if available */
-    const infoKey = dataCache[UI.cacheData.value].infoKey;
-    const infoCache = isInfoAvailable(infoKey);
-    if (infoCache) {
-        UI.matHash.value = infoCache.hash;
-        UI.codeOut.textContent = infoCache.data;
-    }
-    else {
-        UI.matHash.value = "xxxxxxxxx";
-        UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
-    }     
-}
-UI.cacheData.addEventListener("change", updateCodeInfo);
-/* ----------------- End of Show Code Information for Cached Data  --------------------- */
-
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
 UI.showButton.addEventListener("click", () => {
     if (UI.showSections.style.display === "none") 
@@ -480,11 +463,9 @@ UI.showButton.addEventListener("click", () => {
     else    
         UI.showSections.style.display = "none";
 });
-for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
-    box.addEventListener("change", () => {
-        updateCurrPlot(getPlottingCheckBoxStates());
-    })
-}
+Object.values(UI.plotCheckBoxes).forEach(box =>
+    box.addEventListener("change", () => updateCurrPlot(getPlottingCheckBoxStates()))
+);
 
 function updateErasureIndex (pxIdx) {
     console.log("Plot px idx = ", pxIdx);
