@@ -1,25 +1,4 @@
 export const UI = {
-    /* ---------------------- Authentication ---------------------- */
-    // beforeLog       : document.getElementById("before-log"), 
-    // logButton       : document.getElementById("log-btn"), 
-    // regButton       : document.getElementById("reg-btn"), 
-
-    // afterLog        : document.getElementById("after-log"), 
-    // userOut         : document.getElementById("user-output"), 
-    // outButton       : document.getElementById("out-btn"), 
-
-    // logWindow       : document.getElementById("open-log"),
-    // logUser         : document.getElementById("log-user"),
-    // logPass         : document.getElementById("log-pass"), 
-    // okLogButton     : document.getElementById("ok-log-btn"), 
-    // exitlLogButton  : document.getElementById("exit-log-btn"),  
-   
-    // regWindow       : document.getElementById("open-reg"),
-    // regUser         : document.getElementById("reg-user"),
-    // regPass         : document.getElementById("reg-pass"),    
-    // okRegButton     : document.getElementById("ok-reg-btn"), 
-    // exitRegButton   : document.getElementById("exit-reg-btn"),  
-
     /* -------------------- Field Information --------------------- */
     field           : document.getElementById("field-select"),
     extFieldBox     : document.getElementById("enExtField"),
