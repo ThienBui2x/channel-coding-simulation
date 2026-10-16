@@ -10,80 +10,17 @@ import { exportCppCode } from './home-codegen.js'
 import { generateLUTFile } from './home-lut.js'
 import { downloadBlob } from './home-utils.js'
 
+
+// let mySimRequest = new Worker("home-services.js", { type: "module" });  
+let mySimRequest = createWorker();
+
+/* Global variables for QR Code feature */
+let qrVisible = false;   /* is the QR box currently shown? */
+let qrExists  = false;   /* has a QR been generated yet? *()
+
+/* Global variables for Timeout pop-up feature */
 let timerID = null;
-let mySimRequest = new Worker("home-services.js", { type: "module" });  
-
-let qrVisible = false;   // is the QR box currently shown?
-let qrExists  = false;   // has a QR been generated yet?
-
-mySimRequest.onmessage = (e) => {
-    const msg = e.data;
-    stopTimer();
-    if(!msg.success) {
-        UI.errOut.textContent = msg.errorMsg;
-        UI.userOut.textContent = "";
-        UI.polyOut.textContent = "";
-        UI.genOut.textContent = "";
-        UI.codeOut.textContent = "";
-        UI.msgOut.textContent = "";
-        UI.runOut.textContent = "";
-        UI.fileOut.textContent = "";
-
-        UI.polyButton.disabled = false;
-        UI.genButton.disabled = false;
-        UI.runButton.disabled = false;
-        UI.expLutButton.disabled = false;        
-        return;
-    } else {
-        switch (msg.type) {
-            case "POLY_VEC_CALC":
-                UI.polyVec.value = msg.polyVec;
-                UI.polyOut.textContent = "Done ✔";
-                UI.polyButton.disabled = false;
-                break;
-            case "POLY_DEG_CALC":
-                UI.polyDeg.value = msg.polyDec;
-                UI.polyOut.textContent = "Done ✔";
-                UI.polyButton.disabled = false;                
-                break;
-            case "LUT_TABLE_EXP_EVENT":
-                UI.expLutButton.disabled = false;
-                const q = Config.code.fieldVal;
-                const lutFile = generateLUTFile(q, msg.lutTable);
-                const blob = new Blob([lutFile], { type: "text/plain" }); 
-                downloadBlob(blob, `GF${q}_${Config.poly.vec}_LUT_Table.vh`);             
-                break;
-            case "GEN_INFO_EVENT":
-                UI.genOut.textContent = "Done ✔";
-                UI.genButton.disabled = false;
-                const codeInfo = getInfoNew(msg.wasmRaw);
-                UI.matHash.value = codeInfo.hash;
-                UI.codeOut.textContent = codeInfo.data;                
-                break;
-            case "RUN_EVENT":
-                const dataNew = getDataNew (msg.wasmData);
-                /* Enable (if not) Erasure selection (slider) */
-                UI.erasureSlider.disabled = !(UI.erasureBox.checked);                   
-                plotSingleData(dataNew, 0);
-                updateCacheData();   
-                UI.runOut.textContent = "Done ✔";
-                UI.runButton.disabled = false;
-                break;
-            case "LOG_EVENT":
-                UI.errOut.textContent += msg.text + "\n";
-                break;
-        }
-    } 
-};
-mySimRequest.onerror = (e) => {
-    stopTimer();
-    console.error("Worker error event:");
-    console.error("message:", e.message);
-    console.error("filename:", e.filename);
-    console.error("lineno:", e.lineno);
-    console.error("colno:", e.colno);
-    console.error("error object:", e.error);
-};    
+let simRunning = false;
 
 /* "DOMContentLoaded" - takes place just right after the HTML is parsed */
 window.addEventListener("DOMContentLoaded", () => {
@@ -354,6 +291,7 @@ window.addEventListener("load", () => {
         
         UI.runOut.textContent = "Plotting ...";
         startTimer();
+        simRunning = true;
         if (Config.isGrantAccess) {
             openSim();
         } else {
@@ -374,30 +312,121 @@ window.addEventListener("load", () => {
     });
 });
 
+/* ---------------------------------- Miscellaneous --------------------------------- */
+function setQrVisible(visible) {
+    qrVisible = visible;
+    UI.qrBox.style.display = visible ? "" : "none";
+    UI.qrToggle.textContent = visible ? "\u25B2" : "\u25BC";
+    UI.qrToggle.title = visible ? "Hide QR code" : "Show QR code";
+}
+async function loadStaticConfig() {
+  const res = await fetch('./static-configs.json');
+  const cfg = await res.json();
+  Config.SERVER= cfg.SERVER;
+}
+
+/* ----------------------------------- JS Workers ----------------------------------- */
+function createWorker() {
+    const w = new Worker("home-services.js", { type: "module" });
+    w.onmessage = handleMessage;
+    w.onerror = handleError;
+    return w;
+}
+function handleMessage(e) {
+    const msg = e.data;
+    stopTimer();
+    if(!msg.success) {
+        UI.errOut.textContent = msg.errorMsg;
+        UI.userOut.textContent = "";
+        UI.polyOut.textContent = "";
+        UI.genOut.textContent = "";
+        UI.codeOut.textContent = "";
+        UI.msgOut.textContent = "";
+        UI.runOut.textContent = "";
+        UI.fileOut.textContent = "";
+
+        UI.polyButton.disabled = false;
+        UI.genButton.disabled = false;
+        UI.runButton.disabled = false;
+        UI.expLutButton.disabled = false;        
+        return;
+    } else {
+        switch (msg.type) {
+            case "POLY_VEC_CALC":
+                UI.polyVec.value = msg.polyVec;
+                UI.polyOut.textContent = "Done ✔";
+                UI.polyButton.disabled = false;
+                break;
+            case "POLY_DEG_CALC":
+                UI.polyDeg.value = msg.polyDec;
+                UI.polyOut.textContent = "Done ✔";
+                UI.polyButton.disabled = false;                
+                break;
+            case "LUT_TABLE_EXP_EVENT":
+                UI.expLutButton.disabled = false;
+                const q = Config.code.fieldVal;
+                const lutFile = generateLUTFile(q, msg.lutTable);
+                const blob = new Blob([lutFile], { type: "text/plain" }); 
+                downloadBlob(blob, `GF${q}_${Config.poly.vec}_LUT_Table.vh`);             
+                break;
+            case "GEN_INFO_EVENT":
+                UI.genOut.textContent = "Done ✔";
+                UI.genButton.disabled = false;
+                const codeInfo = getInfoNew(msg.wasmRaw);
+                UI.matHash.value = codeInfo.hash;
+                UI.codeOut.textContent = codeInfo.data;                
+                break;
+            case "RUN_EVENT":
+                const dataNew = getDataNew (msg.wasmData);
+                /* Enable (if not) Erasure selection (slider) */
+                UI.erasureSlider.disabled = !(UI.erasureBox.checked);                   
+                plotSingleData(dataNew, 0);
+                updateCacheData();   
+                UI.runOut.textContent = "Done ✔";
+                UI.runButton.disabled = false;
+                break;
+            case "LOG_EVENT":
+                UI.errOut.textContent += msg.text + "\n";
+                break;
+        }
+    } 
+};
+function handleError(e) {
+    console.error("Worker error:", e.message, `${e.filename}:${e.lineno}:${e.colno}`);
+    stopTimer();
+    UI.runOut.textContent = "Simulation failed";
+    UI.polyButton.disabled = false;
+    UI.runButton.disabled = false;    
+}; 
+
+/* ------------------------------- Simulation Timeout ------------------------------- */
 function startTimer() {
     if (timerID != null) return;    /* Avoid multiple run */
     /* timeouts in ms */
     timerID = setTimeout(() => {
+        timerID = null;     /* Timer has fired, no longer pending! */
         openTimeout();
     }, 5 * 60 * 1000);
 }
-
 function stopTimer() {
     clearTimeout(timerID);
-    timerID = null;    
+    timerID = null;
+    simRunning = false;
+    UI.timeWindow.classList.add("hidden");
 }
-
 function openTimeout() {
     UI.timeWindow.classList.remove("hidden");
 
     UI.continueButton.onclick = () => {
-        if(UI.timeoutBox.checked === false && timerID != null) startTimer();
-    
         UI.timeWindow.classList.add("hidden");
+        /* "Don't remind me again" checked => no more popups */
+        if (!UI.timeoutBox.checked && simRunning) startTimer();
     };
     UI.cancelButton.onclick = () => {
         mySimRequest.terminate();
-        mySimRequest = new Worker("home-services.js", { type: "module" }); 
+        // mySimRequest = new Worker("home-services.js", { type: "module" }); 
+
+        mySimRequest = createWorker();
 
         stopTimer();
 
@@ -407,17 +436,4 @@ function openTimeout() {
                 
         UI.timeWindow.classList.add("hidden");  
     };
-}
-
-function setQrVisible(visible) {
-    qrVisible = visible;
-    UI.qrBox.style.display = visible ? "" : "none";
-    UI.qrToggle.textContent = visible ? "\u25B2" : "\u25BC";
-    UI.qrToggle.title = visible ? "Hide QR code" : "Show QR code";
-}
-
-async function loadStaticConfig() {
-  const res = await fetch('./static-configs.json');
-  const cfg = await res.json();
-  Config.SERVER= cfg.SERVER;
 }
