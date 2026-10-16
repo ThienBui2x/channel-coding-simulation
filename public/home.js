@@ -1,5 +1,4 @@
 import { UI, Config, ExpConfig, dataCache, currTraceKey } from './home-config.js'
-import { login, register } from './home-auth.js'
 import { plotSingleData, plotMultipleData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexFile } from './home-data.js'
@@ -106,33 +105,33 @@ window.addEventListener("load", () => {
     /* Load SERVER web-link - depending on different physical machine */
     loadStaticConfig();
 
-    UI.logButton.addEventListener("click", async () => {
-        UI.logPass.value = "";
-        UI.logWindow.classList.remove("hidden");
-        UI.okLogButton.onclick = () => {
-            UI.logWindow.classList.add("hidden");
-            login();
-        };
-        UI.exitlLogButton.onclick = () => {
-            UI.logWindow.classList.add("hidden");
-        };
-    });
-    UI.regButton.addEventListener("click", async () => {
-        UI.regPass.value = "";
-        UI.regWindow.classList.remove("hidden");
-        UI.okRegButton.onclick = () => {
-            UI.regWindow.classList.add("hidden");
-            register();
-        };
-        UI.exitRegButton.onclick = () => {
-            UI.regWindow.classList.add("hidden");
-        };
-    });  
-    UI.outButton.addEventListener("click", async () => {  
-        Config.isGrantAccess = false;
-        UI.beforeLog.style.display = "flex";
-        UI.afterLog.style.display = "none"; 
-    });     
+    // UI.logButton.addEventListener("click", async () => {
+    //     UI.logPass.value = "";
+    //     UI.logWindow.classList.remove("hidden");
+    //     UI.okLogButton.onclick = () => {
+    //         UI.logWindow.classList.add("hidden");
+    //         login();
+    //     };
+    //     UI.exitlLogButton.onclick = () => {
+    //         UI.logWindow.classList.add("hidden");
+    //     };
+    // });
+    // UI.regButton.addEventListener("click", async () => {
+    //     UI.regPass.value = "";
+    //     UI.regWindow.classList.remove("hidden");
+    //     UI.okRegButton.onclick = () => {
+    //         UI.regWindow.classList.add("hidden");
+    //         register();
+    //     };
+    //     UI.exitRegButton.onclick = () => {
+    //         UI.regWindow.classList.add("hidden");
+    //     };
+    // });  
+    // UI.outButton.addEventListener("click", async () => {  
+    //     Config.isGrantAccess = false;
+    //     UI.beforeLog.style.display = "flex";
+    //     UI.afterLog.style.display = "none"; 
+    // });     
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
         if(parseToConfig("POLY_CALC_EVENT") === 0) return;
