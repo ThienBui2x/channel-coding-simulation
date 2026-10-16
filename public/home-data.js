@@ -482,6 +482,7 @@ function getUniqueKey(type) {
     else if (Config.code.type === "CC")
         key_infix = `(G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
     else if (Config.code.type === "Prod") {
+        key_infix += `(iteration: ${Config.code.paramVal}) `;
         const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
         key_infix += `(${keys.join(' ')})`;
     }
