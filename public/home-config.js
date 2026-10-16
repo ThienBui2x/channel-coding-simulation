@@ -146,6 +146,7 @@ export const UI = {
     /* ------------------- System Simulation --------------------- */
     expCfgButton    : document.getElementById("expcfg-btn"),
     qrButton        : document.getElementById("qr-btn"),
+    qrToggle        : document.getElementById("qr-toggle"),
     qrBox           : document.getElementById("qrBox"),
     impCfgFile      : document.getElementById("json-file"),
     

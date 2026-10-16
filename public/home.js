@@ -13,6 +13,9 @@ import { downloadBlob } from './home-utils.js'
 let timerID = null;
 let mySimRequest = new Worker("home-services.js", { type: "module" });  
 
+let qrVisible = false;   // is the QR box currently shown?
+let qrExists  = false;   // has a QR been generated yet?
+
 mySimRequest.onmessage = (e) => {
     const msg = e.data;
     stopTimer();
@@ -85,6 +88,9 @@ mySimRequest.onerror = (e) => {
 /* "DOMContentLoaded" - takes place just right after the HTML is parsed */
 window.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
+
+    /* Initial state: nothing to show, down arrow, box hidden */
+    setQrVisible(false);
 
     /* Parsing Base64-encoded using 'cfg' keyword */
     const cfgParam = params.get("cfg");
@@ -276,34 +282,41 @@ window.addEventListener("load", () => {
 
         /* Convert to JSON with default dump format (null) & 4-spaces indentation */
         const encoded = btoa(JSON.stringify(ExpConfig));
-        const shareURL = `${window.location.href}?cfg=${encoded}`;
+        const baseURL  = window.location.href.split("?")[0]; // avoid stacking ?cfg=...?cfg=...
+        const shareURL = `${baseURL}?cfg=${encoded}`;
         ExpConfig.shareURL = shareURL;
         const jsonText = JSON.stringify(ExpConfig, null, 4);
         const blob = new Blob([jsonText], { type: "text/plain" }); 
         downloadBlob(blob, "Settings.json");  
     });
-    UI.qrButton.addEventListener("click", async () => { 
+    UI.qrButton.addEventListener("click", async () => {
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
         UI.errOut.textContent = "";
 
-        if(parseToConfig("RUN_EVENT") === 0) return;
+        if (parseToConfig("RUN_EVENT") === 0) return;
 
-        /* Convert to JSON with default dump format (null) & 4-spaces indentation */
-        const encoded = btoa(JSON.stringify(ExpConfig));
-        const shareURL = `${window.location.href}?cfg=${encoded}`;
-        /* --- QR code generation --- */
-        const qr = new QRious({
-            value: shareURL,
-            size: 200
-        });
-        /* Insert QR image into your UI box */
+        const encoded  = btoa(JSON.stringify(ExpConfig));
+        const baseURL  = window.location.href.split("?")[0]; // avoid stacking ?cfg=...?cfg=...
+        const shareURL = `${baseURL}?cfg=${encoded}`;
+
+        const qr = new QRious({ value: shareURL, size: 200 });
+
         const img = document.createElement("img");
         img.src = qr.toDataURL();
         img.alt = "QR code for shared configuration";
 
-        UI.qrBox.appendChild(img);    
-    });    
+        /* Overwrite instead of append */
+        UI.qrBox.replaceChildren(img);
+
+        qrExists = true;
+        setQrVisible(true);
+    });
+
+    UI.qrToggle.addEventListener("click", () => {
+        if (!qrExists) return;          // nothing to show yet, do nothing
+        setQrVisible(!qrVisible);
+    });   
     UI.impCfgFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -394,6 +407,13 @@ function openTimeout() {
                 
         UI.timeWindow.classList.add("hidden");  
     };
+}
+
+function setQrVisible(visible) {
+    qrVisible = visible;
+    UI.qrBox.style.display = visible ? "" : "none";
+    UI.qrToggle.textContent = visible ? "\u25B2" : "\u25BC";
+    UI.qrToggle.title = visible ? "Hide QR code" : "Show QR code";
 }
 
 async function loadStaticConfig() {

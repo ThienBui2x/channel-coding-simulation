@@ -46,6 +46,7 @@ export function parseToConfig (type) {
     /* Reset Export Simulation Settings */
     ExpConfig.sim = {};
     ExpConfig.code = {};
+    ExpConfig.dec = {};
     ExpConfig.poly = {};
 
     const fieldVal = parseInt(UI.field.value);
@@ -781,61 +782,6 @@ export function parseTexDataFile(text) {
     }
     return imported;
 }
-// export function parseTexDataFile(text, key) {
-//     const minEbNO = Number(text.match(/% minEbNO:\s*([^\n\r]+)/)?.[1].trim());
-//     const stepEbNO = Number(text.match(/% stepEbNO:\s*([^\n\r]+)/)?.[1].trim());
-//     const decType = text.match(/% decType:\s*([^\n\r]+)/)?.[1].trim();
-//     const codeLen = Number(text.match(/% codeLen:\s*([^\n\r]+)/)?.[1].trim());
-//     const codeDim = Number(text.match(/% codeDim:\s*([^\n\r]+)/)?.[1].trim());
-//     const infoKey = text.match(/% infoKey:\s*([^\n\r]+)/)?.[1].trim();
-
-//     const plots = [];
-//     const regex = /coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{([^}]*)\}/g;
-    
-//     let match;
-//     while ((match = regex.exec(text)) !== null) {
-//         const coordBlock = match[1];
-//         const legend = match[2].replace(/\\_/g, "_").trim();
-//         /* Extract only the y-values */
-//         const errData = [...coordBlock.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)]
-//             .map(m => Number(m[1]));
-//         plots.push({
-//             legend,
-//             errData
-//         });
-//     }
-//     const dataNew = {
-//         bitErr: {
-//             name: plots[0].legend,
-//             value: plots[0].errData,
-//             color: getCodeColor(colorIndex++),
-//             lineType: "solid"
-//         },
-//         wordErr: {
-//             name: plots[1].legend,
-//             value: plots[1].errData,
-//             color: getCodeColor(colorIndex++),
-//             lineType: "dash"
-//         },
-//         EbNO: {
-//             start: minEbNO,
-//             steps: stepEbNO
-//         },
-//         codeLen: codeLen,
-//         codeDim: codeDim,
-//         decType: decType,
-//         infoKey: infoKey
-//     };
-//     /* Store in dataCache */ 
-//     dataCache[key] = structuredClone(dataNew);
-
-//     /* Modify Config-EbNO for "uncodedDataPlot" */
-//     Config.sim.startVal = minEbNO;
-//     Config.sim.stepVal = stepEbNO;
-//     Config.sim.stopVal = minEbNO + (plots[0].errData.length-1) * stepEbNO;
-
-//     return dataNew;
-// }
 
 export function parseJSONSettingFile (text) {
     const cfg = JSON.parse(text);
@@ -897,26 +843,26 @@ export function parseJSONSettingFile (text) {
 
     /* Parsing Decoders Information */
     {
-        UI.channelType.value = cfg.code.simType;
+        UI.channelType.value = cfg.dec.channel;
         UI.channelType.dispatchEvent(new Event("change"));  /* Event triggered required */
-        UI.decode.value = cfg.code.decType;
+        UI.decode.value = cfg.dec.type;
         UI.decode.dispatchEvent(new Event("change"));  /* Event triggered required */
-        UI.typeRunning.value = cfg.code.isSim;
+        UI.typeRunning.value = cfg.dec.isSim;
         UI.typeRunning.dispatchEvent(new Event("change"));  /* Event triggered required */
 
         /* Parsing unique decoder parameters */
-        switch (cfg.code.decType) {
+        switch (cfg.dec.type) {
             case "LC_OS_dec":
-                UI.lc_osd.delta.value = cfg.code.lc_os_dec.delta;
-                UI.lc_osd.ellMax.value = cfg.code.lc_os_dec.ellMax;
+                UI.lc_osd.delta.value = cfg.dec.lc_os_dec.delta;
+                UI.lc_osd.ellMax.value = cfg.dec.lc_os_dec.ellMax;
                 break;
             case "GSA_list_dec":
-                UI.GSA.mul.value = cfg.code.GSA_list_dec.mul;
-                UI.GSA.size.value = cfg.code.GSA_list_dec.size;
+                UI.GSA.mul.value = cfg.dec.GSA_list_dec.mul;
+                UI.GSA.size.value = cfg.dec.GSA_list_dec.size;
                 break;
             case "KVA_list_dec":
-                UI.KVA.strength.value = cfg.code.KVA_list_dec.strength;
-                UI.KVA.size.value = cfg.code.KVA_list_dec.size;
+                UI.KVA.strength.value = cfg.dec.KVA_list_dec.strength;
+                UI.KVA.size.value = cfg.dec.KVA_list_dec.size;
                 break;
             default:
                 break;

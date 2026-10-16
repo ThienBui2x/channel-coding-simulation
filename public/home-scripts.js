@@ -55,6 +55,10 @@ UI.code.addEventListener("change", function () {
     UI.codeSections.style.display = "none";
     UI.decSections.style.display = "none";
 
+    /* Reset check statuses */
+    UI.systematicBox.checked = false;
+    UI.dualBox.checked = false;
+
     /* Show selected section */
     if (UI.singleCodeSection[value]) {
         UI.singleCodeSection[value].style.display = "block";
