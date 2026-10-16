@@ -5,7 +5,7 @@ import { isDataAvailable, getDataNew, parseTexFile } from './home-data.js'
 import { updateCacheData, getSelectedCacheKeys, handleCacheClick } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { addComponentData, removeComponentData, combineComponentData } from './home-data.js'
-import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
+import { exportCacheDataToPGF } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
 import { generateLUTFile } from './home-lut.js'
 import { downloadBlob } from './home-utils.js'
@@ -187,8 +187,28 @@ window.addEventListener("load", () => {
         else UI.compoundOut.textContent = "Combined successfully -> Please hit 'Plot' button to generate data";
         return;
     }); 
-    UI.cacheData.addEventListener("click", handleCacheClick);     
-    UI.texFile.addEventListener("change", async (e) => {
+    UI.cacheData.addEventListener("click", handleCacheClick);   
+    UI.expDataButton.addEventListener("click", async () => {
+        const fileName = UI.fileName.value;
+        UI.fileOut.textContent = "";
+        /* Assertion for name file */
+        if (!fileName.endsWith(".tex")) {
+            UI.fileOut.textContent = "Please rename with format .tex";
+            return;
+        }
+        const { graph, layout } = exportCacheDataToPGF();
+        if (graph === ``) return;
+        if (UI.expDataLayoutBox.checked) {
+            const zip = new JSZip();
+            zip.file("graph.tex", graph);
+            zip.file("pgf_layout.tex", layout);
+            const zipBlob = await zip.generateAsync({ type: "blob" });
+            downloadBlob(zipBlob, fileName.replace(".tex", ".zip"));
+        } else {
+            downloadBlob(new Blob([graph], { type: "text/plain" }), fileName);
+        }        
+    });      
+    UI.impDataFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
 
@@ -336,61 +356,7 @@ window.addEventListener("load", () => {
         UI.polyButton.disabled = false;
         UI.runButton.disabled = false;
     });
-    UI.exportButton.addEventListener("click", async () => {
-        const fileName = UI.fileName.value;
-
-        UI.fileOut.textContent = "";
-        /* Assertion for name file */
-        if (!fileName.endsWith(".csv") && !fileName.endsWith(".tex")) {
-            UI.fileOut.textContent = "Please rename with format .csv or .tex";
-        }
-
-        if (fileName.endsWith(".csv")) {
-            const csvPlot = exportCacheDataToCSV();
-
-            const blob = new Blob([csvPlot], { type: "text/csv" }); 
-
-            downloadBlob(blob, fileName);
-        }  
-        if (fileName.endsWith(".tex")) {
-            const { graph, layout } = exportCacheDataToPGF();
-
-            const zip = new JSZip();
-            zip.file("graph.tex", graph);
-            zip.file("pgf_layout.tex", layout);
-            const zipBlob = await zip.generateAsync({ type: "blob" });
-
-            downloadBlob(zipBlob, fileName.replace(".tex", ".zip"));
-        }
-    });
 });
-
-function openSim() {
-    UI.simWindow.classList.remove("hidden");
-
-    UI.waitButton.onclick = () => {
-        UI.simWindow.classList.add("hidden");
-
-        mySimRequest.postMessage({
-            type: "RUN_EVENT",
-            Config: Config
-        });
-    };
-    UI.scheduleButton.onclick = () => {
-        Config.email = UI.email.value;
-        UI.simWindow.classList.add("hidden");
-
-        mySimRequest.postMessage({
-            type: "SCHEDULE_EVENT",
-            Config: Config,
-        });
-    };
-    UI.closeButton.onclick = () => {
-        UI.runButton.disabled = false;
-        UI.runOut.textContent = "Ready";        
-        UI.simWindow.classList.add("hidden");
-    };
-}
 
 function startTimer() {
     if (timerID != null) return;    /* Avoid multiple run */

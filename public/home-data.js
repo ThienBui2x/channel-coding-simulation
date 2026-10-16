@@ -5,6 +5,31 @@ import { isPrime, toUnderscore, formatOctalList, toCodeCfg } from './home-utils.
 let colorIndex = 1;     /* Global Color Index Counter */
 let lastIndex = null;   /* Global Index for Cached Data */
 
+/* Global configuration for default PGF layout */
+const PGF_LAYOUT = String.raw`
+\begin{axis}[
+    xlabel={$E_b/N_0$ (dB)},
+    ylabel={BER},
+    ymode=log,
+    grid=major,
+    legend pos=north west,
+    width=12cm,
+    height=8cm
+]
+`;
+const LATEX_ESCAPES = {
+    "\\": "\\textbackslash ",
+    "&": "\\&",
+    "%": "\\%",
+    "$": "\\$",
+    "#": "\\#",
+    "_": "\\_",
+    "{": "\\{",
+    "}": "\\}",
+    "~": "\\textasciitilde ",
+    "^": "\\textasciicircum ",
+};
+
 export function parseToConfig (type) {
     /* Reset Export Simulation Settings */
     ExpConfig.sim = {};
@@ -404,7 +429,6 @@ export function getDataNew (res) {
     for (const errKey of Type.errors) {     
         colors[errKey] = colorIndex++;
     } 
-    let perrs = [];
     for (let i = 0; i < res.lenPerr; i++) {
         let perr = {
             px: res.perr[i].px,
@@ -913,111 +937,78 @@ export function combineComponentData () {
     return 1;
 }
 
-export function exportCacheDataToCSV() {
-    const dataCacheSelect = UI.cacheData;
-    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
-    const datasets = getSelectedCacheData(dataCacheKeys);
-    const csvHandle = buildCSV(datasets);
-
-    return csvHandle;
-}
-
 function getSelectedCacheData (dataCacheKeys) {
     const datasets = [];
     /* Add selected cached Data to traces (if available) */
-    if(dataCacheKeys.length != 0) {
-        dataCacheKeys.forEach(key => {
+    if(dataCacheKeys.length != 0) {dataCacheKeys.forEach(key => {
+        const cached = dataCache[key];
+        for (let pxIdx = 0; pxIdx < cached.lenPerr; pxIdx++) {
             for (const errKey of Type.errors) {
-                const p_err = dataCache[key][errKey];
-
-                if (p_err.value == null) return 0;
-
-                const {x, y} = getPlotData(dataCache[key], p_err.value);
-                datasets.push({ name: p_err.name, 
-                                style: p_err.lineType, 
-                                color: p_err.color,
-                                start : dataCache[key].EbNO.start,
-                                steps : dataCache[key].EbNO.steps,
-                                decType : dataCache[key].decType,
-                                codeLen : dataCache[key].codeLen,
-                                codeDim : dataCache[key].codeDim,
-                                infoKey : dataCache[key].infoKey, 
+                const perr = cached.perrArr[pxIdx][errKey];
+                if (perr.value == null) return 0;
+                const {x,y} = getPlotData(cached.EbNO_const, perr.value);
+                datasets.push({ name: perr.name, 
+                                style: perr.lineType, 
+                                color: perr.color,
+                                EbNO_const : cached.EbNO_const,
+                                decType : cached.decType,
+                                codeLen : cached.codeLen,
+                                codeDim : cached.codeDim,
+                                infoKey : cached.infoKey, 
                                 x, y });
             }
-        });        
-    }
+        }
+    })};        
     return datasets;    
 }
 
-function buildCSV(datasets) {
-    const maxLen = Math.max(...datasets.map(d => d.x.length));
-
-    // header
-    const header = datasets
-        .map(d => [`x_${d.name}`, `y_${d.name}`])
-        .flat()
-        .join(",");
-
-    const rows = [header];
-
-    for (let i = 0; i < maxLen; i++) {
-        const row = datasets.map(d => {
-            return [
-                d.x[i] ?? "",
-                d.y[i] ?? ""
-            ];
-        }).flat();
-
-        rows.push(row.join(","));
-    }
-
-    return rows.join("\n");
-}
-
 export function exportCacheDataToPGF() {
-    const dataCacheSelect = UI.cacheData;
-    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
-    const datasets = getSelectedCacheData(dataCacheKeys);
-    return {
-        graph: buildPgfPlot(datasets),
-        layout: buildPgfLayout()
+    const keys = getSelectedCacheKeys();            // click order, same as the on-screen plot
+    let graph = ``;
+    let layout = ``;
+    if (keys.length === 0) {
+        UI.fileOut.textContent = "Please select data to export";
+        return {graph, layout};
+    }
+    const datasets = getSelectedCacheData(keys);
+
+    // "hsl(h, s%, l%)" -> pgfplots rgb colour
+    const toPgfColor = hsl => {
+        const m = hsl.match(/hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/);
+        if (!m) return "{rgb,255:red,0;green,0;blue,0}";
+
+        const h = ((Number(m[1]) % 360) + 360) % 360;
+        const s = Number(m[2]) / 100;
+        const l = Number(m[3]) / 100;
+        const a = s * Math.min(l, 1 - l);
+        const f = n => {
+            const k = (n + h / 30) % 12;
+            return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255);
+        };
+        return `{rgb,255:red,${f(0)};green,${f(8)};blue,${f(4)}}`;
     };
-}
 
-function buildPgfLayout() {
-    return `
-\\begin{axis}[
-    xlabel={$E_b/N_0$ (dB)},
-    ylabel={BER},
-    ymode=log,
-    grid=major,
-    legend pos=north west,
-    width=12cm,
-    height=8cm
-]
-`;
-}
+    // "P_word" -> $P_{\mathrm{word}}$ ; anything else is escaped as plain text
+    const toLegend = name => {
+        const sub = name.match(/^P_(.+)$/);
+        return sub
+            ? `$P_{\\mathrm{${sub[1]}}}$`
+            : name.replace(/[\\&%$#_{}~^]/g, c => LATEX_ESCAPES[c]);
+    };
 
-function buildPgfPlot(datasets) {
-
-    const plots = datasets.map((ds) => {
-        const coordinates = ds.x
-            .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
-            .join('\n');
-        const lineStyle = Type.lineStyle[ds.style];
+    const plots = datasets.map(ds => {
+        const coordinates = ds.x.map((xv, i) => `(${xv}, ${ds.y[i]})`).join("\n");
         const options = [
-            `color=${hslToPgfRgb(ds.color)}`,
-            lineStyle,
-            'thick'
-        ].filter(Boolean)   // Remove the empty string in case of default ('solid')
-         .join(',\n');
+            `color=${toPgfColor(ds.color)}`,
+            Type.lineStyle[ds.style],
+            "thick",
+        ].filter(Boolean).join(",\n");     // drops the empty string for the default 'solid'
 
         return `
-% minEbNO: ${ds.start} 
-% stepEbNO: ${ds.steps} 
-% decType: ${ds.decType} 
-% codeLen: ${ds.codeLen}  
-% codeDim: ${ds.codeDim}         
+% EbNO_const: ${ds.EbNO_const}
+% decType: ${ds.decType}
+% codeLen: ${ds.codeLen}
+% codeDim: ${ds.codeDim}
 % infoKey: ${ds.infoKey}
 \\addplot[
 ${options}
@@ -1026,11 +1017,11 @@ coordinates {
 ${coordinates}
 };
 
-\\addlegendentry{${escapeLatex(ds.name)}}
+\\addlegendentry{${toLegend(ds.name)}}
 `;
-    }).join('\n');
+    }).join("\n");
 
-    return `
+    graph = `
 \\pgfplotsset{compat=1.18}
 
 \\begin{tikzpicture}
@@ -1043,67 +1034,7 @@ ${plots}
 
 \\end{tikzpicture}
 `;
-}
 
-function hslToPgfRgb(hsl) {
-    const { r, g, b } = hslToRgbString(hsl);
-
-    return `{rgb,255:red,${r};green,${g};blue,${b}}`;
-}
-
-function hslToRgbString(hsl) {
-    const match = hsl.match(
-        /hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/
-    );
-
-    if (!match) {
-        return { r: 0, g: 0, b: 0 };
-    }
-
-    let h = Number(match[1]);
-    let s = Number(match[2]) / 100;
-    let l = Number(match[3]) / 100;
-
-    h = ((h % 360) + 360) % 360; // normalize
-
-    const c = (1 - Math.abs(2 * l - 1)) * s;
-    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-    const m = l - c / 2;
-
-    let r = 0, g = 0, b = 0;
-
-    if (0 <= h && h < 60) {
-        r = c; g = x; b = 0;
-    } else if (60 <= h && h < 120) {
-        r = x; g = c; b = 0;
-    } else if (120 <= h && h < 180) {
-        r = 0; g = c; b = x;
-    } else if (180 <= h && h < 240) {
-        r = 0; g = x; b = c;
-    } else if (240 <= h && h < 300) {
-        r = x; g = 0; b = c;
-    } else {
-        r = c; g = 0; b = x;
-    }
-
-    return {
-        r: Math.round((r + m) * 255),
-        g: Math.round((g + m) * 255),
-        b: Math.round((b + m) * 255)
-    };
-}
-
-function escapeLatex(str) {
-    return str
-        .replace(/\\/g, '\\textbackslash ')
-        .replace(/&/g, '\\&')
-        .replace(/%/g, '\\%')
-        .replace(/\$/g, '\\$')
-        .replace(/#/g, '\\#')
-        .replace(/_/g, '\\_')
-        .replace(/{/g, '\\{')
-        .replace(/}/g, '\\}')
-        .replace(/~/g, '\\textasciitilde ')
-        .replace(/\^/g, '\\textasciicircum ');
+    return { graph, layout: PGF_LAYOUT };
 }
 

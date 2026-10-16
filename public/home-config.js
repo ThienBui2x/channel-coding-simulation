@@ -133,31 +133,29 @@ export const UI = {
     compoundOut     : document.getElementById("compound-output"),  
  
     /* ------------------- WebData Simulation -------------------- */ 
+    cacheData       : document.getElementById('data-list'),    
+    fileName        : document.getElementById("file-name"),
+    expDataLayoutBox: document.getElementById("expDataLayoutBox"),
+    expDataButton   : document.getElementById("expData-btn"),
+    impDataFile     : document.getElementById('tex-file'),
+    
     plotButton      : document.getElementById("plot-btn"),
     delCacheButton  : document.getElementById("deleteCache-btn"),
-    cacheData       : document.getElementById('data-list'),
-    texFile         : document.getElementById('tex-file'),
-    fileName        : document.getElementById("file-name"),
-
-    exportButton    : document.getElementById("export-btn"),
     fileOut         : document.getElementById("file-output"),
 
+    /* ------------------- System Simulation --------------------- */
     expCfgButton    : document.getElementById("expcfg-btn"),
     qrButton        : document.getElementById("qr-btn"),
     qrBox           : document.getElementById("qrBox"),
     impCfgFile      : document.getElementById("json-file"),
-
+    
     runButton       : document.getElementById("run-btn"),
     abortButton     : document.getElementById("abort-btn"),
     runOut          : document.getElementById("run-output"),
     msgOut          : document.getElementById("msg-output"),    
 
     /* ------------------ Simulation Scheduler -------------------- */
-    simWindow       : document.getElementById("open-sim"),
-    closeButton     : document.getElementById("closeModalBtn"),
     email           : document.getElementById("email-input"),
-    waitButton      : document.getElementById("wait-btn"),
-    scheduleButton  : document.getElementById("schedule-btn"),
 
     timeWindow      : document.getElementById("open-timeout"),
     timeoutBox      : document.getElementById("timeoutBox"),
