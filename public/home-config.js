@@ -156,7 +156,7 @@ export const UI = {
     /* ------------------- WebData Simulation -------------------- */ 
     plotButton      : document.getElementById("plot-btn"),
     delCacheButton  : document.getElementById("deleteCache-btn"),
-    cacheData       : document.getElementById('data-select'),
+    cacheData       : document.getElementById('data-list'),
     texFile         : document.getElementById('tex-file'),
     fileName        : document.getElementById("file-name"),
 

@@ -2,7 +2,8 @@ import { UI, Config, ExpConfig, dataCache, currTraceKey } from './home-config.js
 import { login, register } from './home-auth.js'
 import { plotSingleData, plotMultipleData } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
-import { isDataAvailable, getDataNew, parseTexFile, updateCacheData } from './home-data.js'
+import { isDataAvailable, getDataNew, parseTexFile } from './home-data.js'
+import { updateCacheData, getSelectedCacheKeys, handleCacheClick } from './home-data.js'
 import { isInfoAvailable, getInfoNew } from './home-data.js'
 import { addComponentData, removeComponentData, combineComponentData } from './home-data.js'
 import { exportCacheDataToCSV, exportCacheDataToPGF } from './home-data.js'
@@ -214,7 +215,8 @@ window.addEventListener("load", () => {
         if (combineComponentData() === 0) return;
         else UI.compoundOut.textContent = "Combined successfully -> Please hit 'Plot' button to generate data";
         return;
-    });     
+    }); 
+    UI.cacheData.addEventListener("click", handleCacheClick);     
     UI.texFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -232,7 +234,8 @@ window.addEventListener("load", () => {
         updateCacheData();   
     });
     UI.plotButton.addEventListener("click", async () => {
-        const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
+        // const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
+        const keys = getSelectedCacheKeys();
         if(keys.length === 0) return;
         else {
             /* Single data simulation support erasure */
@@ -251,13 +254,16 @@ window.addEventListener("load", () => {
         } 
     }); 
     UI.delCacheButton.addEventListener("click", () => {
-        const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
+        // const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
+        const keys = getSelectedCacheKeys()
         if(keys.length === 0) return;
-        keys.forEach(key => {
-            /* Remove from dataCache and Web table */
-            delete dataCache[key];                     
-            UI.cacheData.querySelector(`option[value="${key}"]`).remove();
-        });
+        // keys.forEach(key => {
+        //     /* Remove from dataCache and Web table */
+        //     delete dataCache[key];                     
+        //     UI.cacheData.querySelector(`option[value="${key}"]`).remove();
+        // });
+        keys.forEach(key => delete dataCache[key]);
+        updateCacheData();   // rebuild the list from dataCache        
     });
     UI.expCfgButton.addEventListener("click", async () => { 
         UI.msgOut.textContent = "";

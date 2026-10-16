@@ -3,6 +3,7 @@ import { getPlotData, addPlotData, getCodeColor } from './home-plot.js'
 import { isPrime, toUnderscore, formatOctalList, toCodeCfg } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
+let lastIndex = null;   /* Global Index for Cached Data */
 
 export function parseToConfig (type) {
     /* Reset Export Simulation Settings */
@@ -796,17 +797,39 @@ export function parseJSONSettingFile (text) {
 }
 
 export function updateCacheData () {
-    const dataCacheSelect = UI.cacheData;
-    // rebuild dropdown from cache
-    dataCacheSelect.innerHTML = "";
+    lastIndex = null;
+    const list = UI.cacheData;
+    /* rebuild dropdown from cache */
+    list.innerHTML = "";
+    /* Update the available data list if needed */
+    Object.keys(dataCache).forEach((key, i) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.setAttribute("role", "option");
+        el.dataset.value = key;     // same as opt.value
+        el.textContent = key;       // same as opt.textContent
+        list.appendChild(el);
+    });    
+}
+export function getSelectedCacheKeys() {
+    return [...UI.cacheData.querySelectorAll(".item.selected")]
+        .map(el => el.dataset.value);
+}
+export function handleCacheClick(e) {
+    const list = UI.cacheData;
+    const item = e.target.closest(".item");
+    if (!item) return;
 
-    // Update the available data list if needed
-    Object.keys(dataCache).forEach(key => {
-        const opt = document.createElement("option");
-        opt.value = key;
-        opt.textContent = key;
-        dataCacheSelect.appendChild(opt);
-    });
+    const items = [...list.children];
+    const idx = items.indexOf(item);
+
+    if (e.shiftKey && lastIndex !== null) {
+        const [a, b] = [Math.min(lastIndex, idx), Math.max(lastIndex, idx)];
+        items.forEach((el, i) => el.classList.toggle("selected", i >= a && i <= b));
+    } else {
+        item.classList.toggle("selected");
+        lastIndex = idx;
+    }
 }
 
 export function addComponentData () {

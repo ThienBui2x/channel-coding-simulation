@@ -110,6 +110,29 @@ body {
     border-radius: 6px;
     background: #f9fef9;    
 }
+/* listbox-specific overrides; must come AFTER .form-box */
+.form-box.listbox {
+    box-sizing: border-box;   /* padding + border stay inside width: 100% */
+    height: 240px;            /* fixed height, overrides height: auto */
+    overflow-x: hidden;       /* never grow or scroll sideways */
+    overflow-y: auto;         /* vertical scroll for many rows */
+    padding: 0;               /* rows carry their own padding (see below) */
+}
+.form-box.listbox .item {
+    padding: 6px 8px;
+    border-bottom: 1px solid #c9d3f0;   /* separator line, matches the blue border */
+    cursor: pointer;
+    user-select: none;
+    white-space: normal;
+    overflow-wrap: anywhere;            /* break long keys with no spaces */
+}
+.form-box.listbox .item:last-child {
+    border-bottom: none;
+}
+.form-box.listbox .item.selected {
+    background: #1b3baf;                /* same blue as the border */
+    color: #fff;
+}
 
 .form-button {
     width: auto;
@@ -227,16 +250,6 @@ textarea[readonly] {
 }
 .icon-btn:hover { background: rgba(128, 128, 128, 0.2); }
 .icon-btn:active svg { transform: rotate(180deg); transition: transform 0.2s; }
-
-/* TODO - Currently this setup not expand the display box horizontally */
-.select-scroll {
-    max-width: 100%;
-    overflow-x: auto;
-}
-.select-scroll select {
-    width: 600px;
-    min-width: 100%;
-}
 
 #graph {
     display: flex;
