@@ -8,8 +8,8 @@ inline SimConfig simCfg(void) {
     cfg.errorWordsGoal = 100;
     cfg.maxTotalWords = 1000000;
     cfg.startEbNO = -2;
-    cfg.stopEbNO = 5;
-    cfg.stepEbNO = 1;
+    cfg.stopEbNO = 8;
+    cfg.stepEbNO = 2;
     cfg.seed = 1234;
     cfg.stopPx = 0.0;                       // Set '0.0' for no Erasure
     cfg.stepPx = 0.1;    
@@ -71,6 +71,14 @@ inline CodeConfig ConvoCodeCfg(string octal, int L) {
     cfg.param = L;
     return cfg;
 }
+inline CodeConfig RSCodeCfg(int alpha, int b, int k) {
+    CodeConfig cfg = codeCfg();
+    cfg.type = "RS";
+    cfg.alpha = alpha;
+    cfg.beta = b;
+    cfg.param = k;
+    return cfg;    
+}
 inline CodeConfig GRSCodeCfg(string locator, string multiplier, int k) {
     CodeConfig cfg = codeCfg();
     cfg.type = "GRS";
@@ -100,6 +108,12 @@ inline CodeConfig GoppaCodeCfg(string locator, int delta) {
     cfg.type = "Gop";
     cfg.locator = locator;
     cfg.param = delta;
+    return cfg;
+}
+inline CodeConfig ProdCodeCfg(int iteration) {
+    CodeConfig cfg = codeCfg();
+    cfg.type = "Prod";
+    cfg.param = iteration;
     return cfg;
 }
 inline DecConfig decCfg(SimType channel, DecType type) {
