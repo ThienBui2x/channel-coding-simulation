@@ -44,6 +44,8 @@ window.addEventListener("load", () => {
     loadStaticConfig();  
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
+        UI.errOut.textContent = "";
+
         if(parseToConfig("POLY_CALC_EVENT") === 0) return;
         /* Avoid multiple Runs */
         UI.polyButton.disabled = true;
@@ -56,6 +58,8 @@ window.addEventListener("load", () => {
         });
     });
     UI.expLutButton.addEventListener("click", async () => {
+        UI.errOut.textContent = "";
+
         if(parseToConfig("LUT_TABLE_EXP_EVENT") === 0) return;
         /* Avoid multiple Runs */
         UI.expLutButton.disabled = true;
@@ -66,6 +70,7 @@ window.addEventListener("load", () => {
     });    
     UI.genButton.addEventListener("click", async () => {  
         UI.genOut.textContent = "";
+        UI.errOut.textContent = "";
 
         if(parseToConfig("GEN_INFO_EVENT") === 0) return;
 
@@ -106,6 +111,8 @@ window.addEventListener("load", () => {
         UI.matrix.value = Config.code.matrix.value;
     });
     UI.constructButton.addEventListener("click", async () => { 
+        UI.errOut.textContent = "";
+
         if(parseToConfig("RUN_EVENT") === 0) return;
 
         const fileName = `${UI.code.value}Code.cpp`;
@@ -114,18 +121,22 @@ window.addEventListener("load", () => {
         downloadBlob(blob, fileName);        
     });
     UI.addCompButton.addEventListener("click", async () => {
+        UI.errOut.textContent = "";
         if(parseToConfig("GEN_INFO_EVENT") === 0) return;
         addComponentData();
     });  
     UI.rmvCompButton.addEventListener("click", async () => {
+        UI.errOut.textContent = "";
         removeComponentData();
     });  
     UI.combineButton.addEventListener("click", async () => {
+        UI.errOut.textContent = "";
         if (combineComponentData() === 0) return;
         else UI.compoundOut.textContent = "Combined successfully -> Please hit 'Plot' button to generate data";
         return;
     }); 
     UI.cacheData.addEventListener("click", e => {
+        UI.errOut.textContent = "";
         handleCacheClick(e);                       // update selection first
 
         /* Could return multiple keys from cached table */
@@ -134,8 +145,10 @@ window.addEventListener("load", () => {
         updateCodeInfo(simKeys.at(-1));
     }); 
     UI.expDataButton.addEventListener("click", async () => {
-        const fileName = UI.fileName.value;
         UI.fileOut.textContent = "";
+        UI.errOut.textContent = "";
+
+        const fileName = UI.fileName.value;
         /* Assertion for name file */
         if (!fileName.endsWith(".tex")) {
             UI.fileOut.textContent = "Please rename with format .tex";
@@ -154,6 +167,7 @@ window.addEventListener("load", () => {
         }        
     });      
     UI.impDataFile.addEventListener("change", async (e) => {
+        UI.errOut.textContent = "";
         const file = e.target.files[0];
         if (!file) return;
 
@@ -185,6 +199,7 @@ window.addEventListener("load", () => {
         updateCacheData();
     });
     UI.plotButton.addEventListener("click", async () => {
+        UI.errOut.textContent = "";
         // const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
         const keys = getSelectedCacheKeys();
         if(keys.length === 0) return;
@@ -205,6 +220,7 @@ window.addEventListener("load", () => {
         } 
     }); 
     UI.delCacheButton.addEventListener("click", () => {
+        UI.errOut.textContent = "";
         const keys = getSelectedCacheKeys()
         if(keys.length === 0) return;
         keys.forEach(key => delete dataCache[key]);
@@ -304,7 +320,8 @@ window.addEventListener("load", () => {
     UI.abortButton.addEventListener("click", async () => {
 
         mySimRequest.terminate();
-        mySimRequest = new Worker("home-services.js", { type: "module" }); 
+        // mySimRequest = new Worker("home-services.js", { type: "module" }); 
+        mySimRequest = createWorker();
 
         UI.runOut.textContent = "Aborted";
         UI.polyButton.disabled = false;
@@ -337,7 +354,6 @@ function handleMessage(e) {
     stopTimer();
     if(!msg.success) {
         UI.errOut.textContent = msg.errorMsg;
-        UI.userOut.textContent = "";
         UI.polyOut.textContent = "";
         UI.genOut.textContent = "";
         UI.codeOut.textContent = "";
@@ -425,7 +441,6 @@ function openTimeout() {
     UI.cancelButton.onclick = () => {
         mySimRequest.terminate();
         // mySimRequest = new Worker("home-services.js", { type: "module" }); 
-
         mySimRequest = createWorker();
 
         stopTimer();
