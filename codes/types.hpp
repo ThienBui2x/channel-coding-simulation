@@ -28,12 +28,24 @@ struct KVA_LDec {
     int strength;
     int size;
 };
-
+enum OpType {
+    IDLE = 0,
+    EXTEND,
+    UNEXTEND,
+    AUGMENT,
+    UNAUGMENT,
+    LENGTHEN,
+    UNLENGTHEN,    
+    PUNCTURE,
+    EXPURGATE,
+    SHORTEN
+};
 struct CodeConfig {
     /* Common configurations */
     string type;
     bool isDual;
     bool isSys;
+    unsigned op;
 
     /* 
      * Shared parameter for some codes 
@@ -72,6 +84,10 @@ struct CodeConfig {
 
     /* Octal lists of Convolutional codes */
     string octal;  
+
+    /* Vectors expansion for Extend codes */
+    std::vector<size_t> pos;
+    string vec;
 };
 
 struct DecConfig {

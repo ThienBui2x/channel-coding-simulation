@@ -29,7 +29,7 @@ INCLUDES =                        \
   -I$(CECCO_WEB_ROOT)/codes/test  \
 
 EXTEND_FIELD ?= 0
-FIELD_ID ?= 2
+FIELD_ID ?= 3
 POLY_VEC ?= std::array{1,1,1,1,1}
 
 DEFINES =                         \

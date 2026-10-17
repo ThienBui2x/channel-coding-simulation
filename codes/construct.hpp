@@ -27,7 +27,10 @@ using SupportedCodes = variant<
     LinearCode<SUB>,
 #endif
     RSCode<F>, GRSCode<F>,
-    LinearCode<F>
+    LinearCode<F>,
+    ExtendedCode<F, LinearCode<F>>,
+    AugmentedCode<F, LinearCode<F>>,
+    ExtendedCode<F, AugmentedCode<F, LinearCode<F>>>    // for "lengthen" code
 >;
 
 inline Vector<F> getVector(const std::string& s) {
@@ -193,10 +196,62 @@ inline SupportedCodes getStandard(const SupportedCodes& code) {
         code);
 }
 
+inline SupportedCodes getMod(const SupportedCodes& code, const CodeConfig& cfg) {
+    if (cfg.op == OpType::IDLE) return code;
+
+    return visit(
+        [&cfg](const auto& c) -> SupportedCodes {
+            using C = std::decay_t<decltype(c)>;
+
+            // 1) un-operations: need the exact type, no upcast
+            switch (cfg.op) {
+                case OpType::UNEXTEND:
+                    if constexpr (requires { unextend(c); }) return unextend(c);
+                    break;
+                case OpType::UNAUGMENT:
+                    if constexpr (requires { unaugment(c); }) return unaugment(c);
+                    break;
+                case OpType::UNLENGTHEN:
+                    if constexpr (requires { unlengthen(c); }) return unlengthen(c);
+                    break;
+                default:
+                    break;
+            }
+
+            // 2) everything else works on the LinearCode<F> view
+            if constexpr (std::is_base_of_v<LinearCode<F>, C>) {
+                const LinearCode<F>& base = c;
+                switch (cfg.op) {
+                    case OpType::EXTEND:
+                        if (cfg.vec.empty()) return extend(base);
+                        return extend(base, cfg.pos[0], getVector(cfg.vec));
+                    case OpType::AUGMENT:
+                        return augment(base, cfg.pos[0], getVector(cfg.vec));
+                    case OpType::LENGTHEN:
+                        return lengthen(base, cfg.pos[0], getVector(cfg.vec));
+                    case OpType::PUNCTURE:
+                        return puncture(base, cfg.pos[0]);
+                    case OpType::EXPURGATE:
+                        return expurgate(base, cfg.pos[0]);
+                    case OpType::SHORTEN:
+                        if (cfg.pos.size() != 2) 
+                            throw std::invalid_argument("Require 2 positions to shorterning code");
+                        return shorten(base, cfg.pos[0], cfg.pos[1]);   // j = row, i = column
+                    default:
+                        break;
+                }
+            }
+            throw std::invalid_argument("This operation is not supported for this code type");
+        },
+        code);
+}
+
 inline SupportedCodes getCode (const BERConfigs& cfg) {
     SupportedCodes code = getType(cfg.code);
     if (cfg.code.isDual) code = getDual(code);
     if (cfg.code.isSys)  code = getStandard(code);
+    if (cfg.code.op != OpType::IDLE) 
+        code = getMod(code, cfg.code);
     return code;
 }
 

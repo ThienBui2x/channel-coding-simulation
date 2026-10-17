@@ -19,6 +19,7 @@ inline CodeConfig codeCfg(void) {
     CodeConfig cfg{};
     cfg.isDual = false;
     cfg.isSys = false;  
+    cfg.op = OpType::IDLE;
     return cfg;
 }
 inline CodeConfig RepCodeCfg(int length) {
@@ -108,6 +109,13 @@ inline CodeConfig GoppaCodeCfg(string locator, int delta) {
     cfg.type = "Gop";
     cfg.locator = locator;
     cfg.param = delta;
+    return cfg;
+}
+inline CodeConfig ModCodeCfg(CodeConfig baseCfg, unsigned op, std::vector<size_t> pos, string vec) {
+    CodeConfig cfg = baseCfg;
+    cfg.op = op;
+    cfg.pos = pos;
+    cfg.vec = vec;
     return cfg;
 }
 inline CodeConfig ProdCodeCfg(int iteration) {
