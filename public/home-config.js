@@ -84,6 +84,18 @@ export const UI = {
     },   
     octals          : document.getElementById("CC-octals"),
 
+    mod             : document.getElementById("mod-select"),
+    modSections : {
+        extend      : document.getElementById("extend-mod-field"),
+        pos0        : document.getElementById("pos0-mod-field"),
+        pos1        : document.getElementById("pos1-mod-field"),
+        vec         : document.getElementById("vec-mod-field"),
+    },
+    extendModBox    : document.getElementById("extendModBox"),
+    pos0Mod         : document.getElementById("pos0-mod"),
+    pos1Mod         : document.getElementById("pos1-mod"),
+    vecMod          : document.getElementById("vec-mod"),
+
     systematicLabel : document.getElementById("systematic-label"),
     systematicBox   : document.getElementById("systematicBox"),
     dualLabel       : document.getElementById("dual-label"),  
@@ -198,6 +210,18 @@ export const UI = {
 }
 
 export const Type = {
+    op: {
+        "Idle"      : 0,
+        "Extend"    : 1,
+        "Unextend"  : 2,
+        "Augment"   : 3,
+        "Unaugment" : 4,
+        "Lengthen"  : 5,
+        "Unlengthen": 6,
+        "Puncture"  : 7,
+        "Expurgate" : 8,
+        "Shorten"   : 9
+    },
     channels: {
         ""    : -1,     // Dummy value
         "hard": 0,
@@ -256,6 +280,11 @@ export const Config = {
             type: "G",
             hash: "Gxxxxxxxx",
             value: "[1 0 1 1; 0 1 1 0]"
+        },
+        mod: {
+            op: Type.op.Idle,
+            pos: [],
+            vec: ""
         },
         isDual: false,
         isSys: false,      

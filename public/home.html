@@ -229,6 +229,34 @@
                 </div>
                 <div id="code-fields" style="display:none;">
                     <div class="form-group">
+                        <label class="form-label">-- Mod type:</label>
+                        <select id="mod-select" class="form-input" style="width: auto;">
+                            <option value="Idle">--Select Mod--</option>
+                            <option value="Extend">Extending</option>
+                            <option value="Augment">Augmenting</option>
+                            <option value="Lengthen">Lengthening</option>
+                            <option value="Puncture">Puncturing</option>
+                            <option value="Expurgate">Expurgating</option>
+                            <option value="Shorten">Shortening</option>
+                        </select>
+                        <div id="extend-mod-field" style="display:none;">
+                            <input type="checkbox" id="extendModBox" checked>
+                            <label class="form-label">Auto?</label>  
+                        </div>
+                        <div id="pos0-mod-field" style="display:none;">
+                            <label class="form-label">pos0:</label>
+                            <input type="number" id="pos0-mod" class="form-input" value="" min="0">                              
+                        </div>
+                        <div id="pos1-mod-field" style="display:none;">
+                            <label class="form-label">pos1:</label>
+                            <input type="number" id="pos1-mod" class="form-input" value="" min="0">                              
+                        </div>                        
+                        <div id="vec-mod-field" style="display:none;">
+                            <label class="form-label">vec:</label>
+                            <input type="text" id="vec-mod" class="form-input" value=""> 
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label id="dual-label" class="form-label"><input type="checkbox" id="dualBox"> 
                             Get dual code? 
                         </label>                        

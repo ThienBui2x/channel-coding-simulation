@@ -62,10 +62,10 @@ UI.code.addEventListener("change", function () {
     /* Show selected section */
     if (UI.singleCodeSection[value]) {
         UI.singleCodeSection[value].style.display = "block";
+        /* Show shared code-fields */
+        UI.codeSections.style.display = "block";
+        UI.decSections.style.display = "block";        
     }
-    /* Show shared code-fields */
-    UI.codeSections.style.display = "block";
-    UI.decSections.style.display = "block";
 
     /* Other checkboxes availability */
     if (UI.code.value === "RM" || UI.code.value === "CC" || 
@@ -136,6 +136,34 @@ function updateConstraintsForReedMullerCode() {
 UI.field.addEventListener("change", updateConstraintsForReedMullerCode);
 UI.extFieldBox.addEventListener("change", updateConstraintsForReedMullerCode);
 /* -------------------- End of Showing Option for Reed-Muller Code --------------------- */
+
+/* -------------------- Showing Option for Stretch/Shrink Code ------------------------- */
+function updateModOptions() {
+    /* Hide all code sections */
+    Object.values(UI.modSections).forEach(sec => sec.style.display = "none");
+    if (UI.mod.value === "Idle") return;
+    if (UI.mod.value === "Extend") {
+        UI.modSections.extend.style.display = "block";
+        if(UI.extendModBox.checked === false) {
+            UI.modSections.pos0.style.display = "block";
+            UI.modSections.vec.style.display = "block";
+        }
+    }
+    if (UI.mod.value === "Augment" || UI.mod.value === "Lengthen")  {
+        UI.modSections.pos0.style.display = "block";
+        UI.modSections.vec.style.display = "block";        
+    }
+    if (UI.mod.value === "Puncture" || UI.mod.value === "Expurgate")  {
+        UI.modSections.pos0.style.display = "block";      
+    } 
+    if (UI.mod.value === "Shorten") {
+        UI.modSections.pos0.style.display = "block";
+        UI.modSections.pos1.style.display = "block";
+    }   
+}
+UI.mod.addEventListener("change", updateModOptions);  
+UI.extendModBox.addEventListener("change", updateModOptions);  
+/* ---------------- End of Showing Option for Stretch/Shrink Code ---------------------- */
 
 /* ----------------------- Showing Option for Compound Code ---------------------------- */
 UI.compoundBox.addEventListener("change", (e) => {

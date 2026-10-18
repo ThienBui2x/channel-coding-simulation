@@ -69,14 +69,14 @@ export function parseToConfig (type) {
             return 0;
         } 
 
-        Config.isExtended = UI.extFieldBox.checked ;  
+        Config.isExtended = UI.extFieldBox.checked;  
         if (Config.isExtended === true) {
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+            UI.msgOut.textContent = `Currently run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
             Config.code.fieldVal = fieldVal ** polyDeg;   
             Config.poly.deg = polyDeg;
             Config.poly.vec = polyVec;                         
         } else {
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+            UI.msgOut.textContent = `Currently Run with Base-Field=${fieldVal}`;
             Config.code.fieldVal = fieldVal;
             Config.poly.deg = 1;
             Config.poly.vec = "0";          
@@ -266,7 +266,38 @@ export function parseToConfig (type) {
             {
                 ExpConfig.code.paramVal = Config.code.paramVal;
             }
-        }       
+        }
+        /* Parsing mod code parameters */
+        {
+            /* Reset to initial state */
+            Config.code.mod.pos = [];   // JS array (containing pos0 & pos1)
+            Config.code.mod.vec = "";
+
+            Config.code.mod.op = Type.op[UI.mod.value];
+            if (UI.mod.value === "Extend" && UI.extendModBox.checked === false) {
+                Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
+                Config.code.mod.vec = getVector(UI.vecMod.value);
+            } 
+            if (UI.mod.value === "Augment" || UI.mod.value === "Lengthen") {
+                Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
+                Config.code.mod.vec = getVector(UI.vecMod.value);                
+            }
+            if (UI.mod.value === "Puncture" || UI.mod.value === "Expurgate") {
+                Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
+            }
+            if (UI.mod.value === "Shorten") {
+                Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
+                Config.code.mod.pos.push(parseInt(UI.pos1Mod.value));
+            }
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.mod = {};
+                ExpConfig.code.mod.op = UI.mod.value;
+                ExpConfig.code.mod.pos = Config.code.mod.pos;
+                ExpConfig.code.mod.vec = Config.code.mod.vec;
+            }
+        }
     }
 
     /* Break condition for GEN_INFO_EVENT */
@@ -402,9 +433,10 @@ export function isInfoAvailable (reqKey) {
 }
 
 export function getDataNew (res) {
-    let newName = `${Config.code.type} [F${Config.code.fieldVal};${res.codeLen},${res.codeDim}] `;
+    let newName = `${Config.code.type} [F${Config.code.fieldVal};${res.codeLen},${res.codeDim}]`;
+    if (UI.mod.value != "Idle") newName += ` (${UI.mod.value})`;
     if (UI.typeRunning.value === "sim") {
-        newName += `${UI.decode.value} (${UI.channelType.value})`;
+        newName += ` ${UI.decode.value} (${UI.channelType.value})`;
         /* Include 'iteration' for Product code */
         if (Config.code.type === "Prod") newName += ` (it:${Config.code.paramVal})`;  
         /* Include 'delta' & 'ellMax' for LC-OS decoding */
@@ -542,6 +574,9 @@ function getUniqueKey(type) {
     if (type === "comp") {
         return `${key_prefix}${key_infix}`;
     }
+
+    /* code mod options */
+    key_infix += ` (Mod:${UI.mod.value}-p:[${Config.code.mod.pos}]-v:${Config.code.mod.vec})`;
 
     let key_posfix = ``;
     if (Config.code.isDual === true) key_posfix += ` (dual)`;
@@ -839,6 +874,17 @@ export function parseJSONSettingFile (text) {
             default:
                 break;  
         }
+
+        UI.mod.value = cfg.code.mod.op;
+        UI.mod.dispatchEvent(new Event("change"));  /* Event triggered required */
+        if (cfg.code.mod.op === "Extend") {
+            if (cfg.code.mod.vec != "") UI.extendModBox.checked = true;
+            UI.extendModBox.dispatchEvent(new Event("change"));  /* Event triggered required */
+        }
+        UI.vecMod.value = cfg.code.mod.vec;
+        UI.pos0Mod.value = cfg.code.mod.pos[0];
+        if (cfg.code.mod.pos.length == 2) 
+            UI.pos1Mod.value = cfg.code.mod.pos[1];
     }
 
     /* Parsing Decoders Information */

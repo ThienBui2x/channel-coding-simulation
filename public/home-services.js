@@ -9,7 +9,7 @@ onmessage = async (e) => {
             sim             : toSimCfg(msg.Config.sim),
             code            : toCodeCfg(msg.Config.code),
             dec             : toDecCfg(msg.Config.dec),
-            comps           : msg.Config.comps
+            comps           : msg.Config.comps  // Still JS array
         };     
         switch (msg.type) {
             case "POLY_CALC_EVENT": {
@@ -63,12 +63,26 @@ onmessage = async (e) => {
                  * Even in this case, they are empty */
                 const convertComps = new Module.VectorCodeConfig();
                 for (const c of berCfgs.comps) convertComps.push_back(c);
+
+                const convertPosMod = new Module.VectorSizet();
+                for (const p of berCfgs.code.pos) convertPosMod.push_back(p);
+                
                 /* Copy the config and swap in the C++ vector */
-                const convertBerCfgs = { ...berCfgs, comps: convertComps };                
+                const convertBerCfgs = {
+                    ...berCfgs,
+                    code  : { ...berCfgs.code, pos: convertPosMod },    // C++ vector for posMod
+                    comps : convertComps                                // C++ vector for comps
+                };   
+                /* DEBUGGING ONLY */
+                // console.log("Configuration:");
+                // console.log(convertBerCfgs);
+
                 /* Get Simulation */
                 try { wasmRaw = Module.getBERData(convertBerCfgs); }
-                finally { convertComps.delete(); }
-
+                finally { 
+                    convertComps.delete(); 
+                    convertPosMod.delete();
+                }
                 postMessage ({
                     type: "GEN_INFO_EVENT",
                     success: true,
@@ -84,19 +98,27 @@ onmessage = async (e) => {
                 console.log("RUN_EVENT");
                 console.log(Object.keys(Module));  
 
-                /* Create the C++ vector and fill it from the JS array */
+                /* Create the C++ vector and fill it from the JS array 
+                 * Even in this case, they are empty */
                 const convertComps = new Module.VectorCodeConfig();
                 for (const c of berCfgs.comps) convertComps.push_back(c);
+
+                const convertPosMod = new Module.VectorSizet();
+                for (const p of berCfgs.code.pos) convertPosMod.push_back(p);
+                
                 /* Copy the config and swap in the C++ vector */
-                const convertBerCfgs = { ...berCfgs, comps: convertComps };
-                console.log("C++ vector size:", convertComps.size());  
-                for (let i = 0; i < convertComps.size(); i++) {
-                    console.log(`comp[${i}]`, convertComps.get(i));               
-                }   
+                const convertBerCfgs = {
+                    ...berCfgs,
+                    code  : { ...berCfgs.code, pos: convertPosMod },    // C++ vector for posMod
+                    comps : convertComps                                // C++ vector for comps
+                };      
 
                 /* Get Simulation */
                 try { wasmRaw = Module.getBERData(convertBerCfgs); }
-                finally { convertComps.delete(); }
+                finally { 
+                    convertComps.delete(); 
+                    convertPosMod.delete();
+                }
 
                 /* Convert to JS Array to be properly copied by Worker */
                 const wasmData = {
@@ -118,7 +140,6 @@ onmessage = async (e) => {
                     "wasmData =",
                     JSON.stringify(wasmData, null, 2)
                 );
-                
                 postMessage ({
                     type: "RUN_EVENT",
                     success: true,

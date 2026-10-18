@@ -57,6 +57,7 @@ export function toCodeCfg(code) {
         type            : String(code.type),
         isDual          : Boolean(code.isDual),
         isSys           : Boolean(code.isSys),
+        op              : Number(code.mod.op),
         param           : Number(code.paramVal),
         matType         : String(code.matrix.type),
         matrix          : String(code.matrix.value),    
@@ -65,7 +66,9 @@ export function toCodeCfg(code) {
         beta            : Number(code.beta),
         locator         : String(code.locator),
         multiplier      : String(code.multiplier),
-        octal           : String(code.octalList)        
+        octal           : String(code.octalList),
+        pos             : code.mod.pos,     // Still JS array
+        vec             : String(code.mod.vec)       
     };
 }
 export function toDecCfg(code) {
