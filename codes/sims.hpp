@@ -25,7 +25,7 @@ inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
     return static_cast<int>(floor(pxMin/cfg.sim.stepPx + 1));   
 }
 
-template<typename CodeType, typename T = codeword_field_t<CodeType>>
+template<class CodeType, class T = codeword_field_t<CodeType>>
 inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg, 
                             Perr<double>& perr, double pe) {
     SDMEC<T> channel(pe, 0.0); 
@@ -48,13 +48,13 @@ inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg,
     perr.wordFail.push_back(0);
 }
 
-template <typename T>
+template <class T>
 inline Vector<T> channelHard (Vector<T>& c, Perr<double>& perr, double pe) {
     SDMEC<T> channel(pe, perr.px); 
     return channel(c);  
 }
 
-template <typename T>
+template <class T>
 inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
 #if FIELD_ID==2  
     BI_AWGN bi_awgn(EbNOdB_sup);
@@ -70,7 +70,7 @@ inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
 #endif /* FIELD_ID == 2 */   
 }
 
-template<typename CodeType, typename T = codeword_field_t<CodeType>>
+template<class CodeType, class T = codeword_field_t<CodeType>>
 inline Vector<T> decodeHard (const CodeType& code, const BERConfigs& cfg, const Vector<T>& r) {
     Vector<T> c_hat;
     ListProcessor lp;
@@ -85,7 +85,7 @@ inline Vector<T> decodeHard (const CodeType& code, const BERConfigs& cfg, const 
     return code.encinv(c_hat); 
 }
 
-template<typename CodeType, typename T = codeword_field_t<CodeType>>
+template<class CodeType, class T = codeword_field_t<CodeType>>
 inline Vector<T> decodeSoft (const CodeType& code, const BERConfigs& cfg, const auto& L) {                        
     Vector<T> c_hat; 
     ListProcessor lp;
@@ -101,7 +101,7 @@ inline Vector<T> decodeSoft (const CodeType& code, const BERConfigs& cfg, const 
     return code.encinv(c_hat);
 }
 
-template<typename CodeType, typename T = codeword_field_t<CodeType>>
+template<class CodeType, class T = codeword_field_t<CodeType>>
 inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
                            Perr<double>& perr, double pe,
                            double EbNOdB_sup, double EbNOdB_const) {
@@ -149,7 +149,7 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
     perr.wordFail.push_back((double)simCnt.failureWords/ simCnt.totalWords);   
 }
 
-template<typename CodeType>
+template<class CodeType>
 inline SimRes<double> getSimData (CodeType& code, BERConfigs cfg) {
     SimRes<double> res;
     
@@ -203,7 +203,7 @@ inline SimRes<double> getSimData (CodeType& code, BERConfigs cfg) {
     return res;  
 }
 
-template<typename CodeTypeA, typename CodeTypeB>
+template<class CodeTypeA, class CodeTypeB>
 inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA, 
                                                 const CodeTypeB& codeB, 
                                                 const BERConfigs& cfg) {
@@ -246,7 +246,7 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
             SimCounter simCnt;
             while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
                 try {
-                    if (simCnt.totalBits >= cfg.sim.maxTotalWords) {
+                    if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
                         cout << "WARNINGs: Max bits simulation is reached ";
                         cout << cfg.sim.maxTotalWords;
                         cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
@@ -307,6 +307,117 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
     return res;                     
 }
 
+#if EXTEND_FIELD
+template <class OuterCode, class InnerCode>
+inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
+                                              const InnerCode& inner,
+                                              const BERConfigs& cfg) {
+    auto G_o = outer.get_G();     // k_o x n_o over F
+    auto G_i = inner.get_G();     // m   x n_i over SUB
+    size_t n_o = G_o.get_n(), k_o = G_o.get_m();
+    size_t n_i = G_i.get_n(), k_i = G_i.get_m();
+
+    /* m = [F : SUB]; inner dimension must match it */
+    const size_t m = F().template as_vector<SUB>().get_n();
+    if (k_i != m)
+        throw std::invalid_argument("ERROR: Concatenated code requires inner dimension k = [F:SUB] = " +
+                                    std::to_string(m) + ", but inner code has k = " + std::to_string(k_i));
+
+    SimRes<double> res;
+
+    if (cfg.sim.isInfoOnly) {
+        SimRes<double> info;
+        std::ostringstream buffer;
+        buffer << "Outer code:\n" << showall << outer << "\nInner code:\n" << inner << "\n";
+        info.infoMsg = buffer.str();
+        return info;
+    }
+    if (!cfg.dec.isSim)
+        throw std::invalid_argument("ERROR: Concatenated code supports only real simulation");    
+
+    /* Set deterministic seed for all threads */
+    RNG::seed(cfg.sim.seed);
+    res.n = n_o * n_i;            // in SUB symbols
+    res.k = k_o * m;              // in SUB symbols
+    res.lenPerr = getNumOfPxPoints(cfg, res);
+    res.perr.reserve(res.lenPerr);
+
+    int points = (cfg.sim.stopEbNO - cfg.sim.startEbNO) / cfg.sim.stepEbNO;
+    for (int j = 0; j < res.lenPerr; j++) {
+        Perr<double> perr;
+        perr.px = j * cfg.sim.stepPx;
+
+        for (int i = 0; i <= points; i++) {
+            double EbNOdB_const = (double)(cfg.sim.startEbNO + i * cfg.sim.stepEbNO);
+            /* Compensate loss by rate (n/k) */
+            double EbNOdB_sup = EbNOdB_const - 10 * log10(res.n) + 10 * log10(res.k);
+            AWGN awgn(EbNOdB_sup, 0.0, 2.0);
+            auto pe = awgn.get_pe();
+
+            if (j == 0) {
+                res.EbNO_const.push_back(EbNOdB_const);
+                res.peVals.push_back(pe);
+            }
+
+            SimCounter simCnt;
+            while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
+                try {
+                    if (simCnt.totalBits >= cfg.sim.maxTotalWords) {
+                        cout << "WARNINGs: Max bits simulation is reached ";
+                        cout << cfg.sim.maxTotalWords;
+                        cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
+                        break;
+                    }
+                    simCnt.totalBits += res.k;
+                    simCnt.totalWords++;
+
+                    /* ------------- Encoding ------------- */
+                    auto u   = Matrix<F>(1, k_o).randomize();
+                    auto c_o = (u * G_o).get_row(0);                    // Vector<F>, length n_o
+                    auto Mo  = c_o.template as_matrix<SUB>();           // m x n_o, column j = symbol j
+                    Mo.transpose();                                     // n_o x m, row j = inner message j
+                    auto C   = Mo * G_i;                                // n_o x n_i over SUB
+
+                    /* ------------- Channel (on SUB symbols) ------------- */
+                    SDMEC<SUB> channel(pe, perr.px);
+                    auto R = channel(C);
+
+                    /* ------------- Decoding ------------- */
+                    // Inner: decode each block, keep message part (standard form: first m symbols)
+                    Matrix<SUB> D(m, n_o);                              // column j = decoded inner message j
+                    for (size_t b = 0; b < n_o; ++b) {
+                        auto cw   = Matrix<SUB>(inner.dec_ML(R.get_row(b)));  // 1 x n_i
+                        auto info = cw.get_submatrix(0, 0, 1, m);             // 1 x m
+                        info.transpose();                                     // m x 1
+                        D.set_submatrix(0, b, info);
+                    }
+                    auto r_o = D.template as_vector<F>();               // Vector<F>, length n_o
+
+                    // Outer: may throw decoding_failure
+                    auto c_hat = outer.dec_ML(r_o);
+                    auto u_hat = Matrix<F>(c_hat).get_submatrix(0, 0, 1, k_o);  // standard form
+
+                    /* Evaluation bit-error (in SUB symbols) */
+                    auto U_diff = u - u_hat;
+                    simCnt.errorBits += U_diff.get_row(0).template as_matrix<SUB>().wH();
+
+                    /* Evaluation word-error */
+                    if (u != u_hat) simCnt.errorWords++;
+                } catch (decoding_failure) {
+                    simCnt.failureWords++;
+                    continue;
+                }
+            }
+            perr.bitErr.push_back((double)simCnt.errorBits / simCnt.totalBits);
+            perr.wordErr.push_back((double)simCnt.errorWords / simCnt.totalWords);
+            perr.wordFail.push_back((double)simCnt.failureWords / simCnt.totalWords);
+        }
+        res.perr.push_back(perr);
+    }
+    return res;
+}
+#endif
+
 /* Compile for all cases (variants) of SupportedCodes; 
     * Return the alternative/ active case
 */
@@ -316,8 +427,9 @@ inline SimRes<double> getBERData (BERConfigs cfg) {
         if (cfg.comps.size() != 2) 
             throw invalid_argument("ERROR: Cannot construct Product code \
             -> require 2 linear codes, but got " + to_string(cfg.comps.size())); 
-        SupportedCodes codeA = getStandard(getType(cfg.comps[0]));
-        SupportedCodes codeB = getStandard(getType(cfg.comps[1]));
+        /* Ensure isSystematic is checked in components */
+        SupportedCodes codeA = getCode(cfg.comps[0]);
+        SupportedCodes codeB = getCode(cfg.comps[1]);
         return visit(
             [&](const auto& cA, const auto& cB) -> SimRes<double> {   // your actual return type
                 using A = std::decay_t<decltype(cA)>;
@@ -332,8 +444,33 @@ inline SimRes<double> getBERData (BERConfigs cfg) {
             },
             codeA, codeB);    
     }
+#if EXTEND_FIELD
+    if (cfg.code.type == "Concat") {
+        if (cfg.comps.size() != 2)
+            throw invalid_argument("ERROR: Cannot construct Concatenated code "
+                                   "-> require 2 linear codes (outer, inner), but got " +
+                                   to_string(cfg.comps.size()));
+        // comps[0] = outer (over F), comps[1] = inner (over SUB)
+        SupportedCodes outerCode = getCode(cfg.comps[0]);
+        SupportedCodes innerCode = getCode(cfg.comps[1], ImplType::SUB);
+        return visit(
+            [&](const auto& cO, const auto& cI) -> SimRes<double> {
+                using O = std::decay_t<decltype(cO)>;
+                using I = std::decay_t<decltype(cI)>;
+                if constexpr (std::is_same_v<codeword_field_t<O>, F> &&
+                              std::is_same_v<codeword_field_t<I>, SUB>) {
+                    return getSimDataForConcatCode(cO, cI, cfg);
+                } else {
+                    throw std::invalid_argument(
+                        "ERROR: Concatenated code requires outer over the main field "
+                        "and inner over its subfield");
+                }
+            },
+            outerCode, innerCode);
+    }
+#endif    
 
-    SupportedCodes code = getCode(cfg);
+    SupportedCodes code = getCode(cfg.code);
     return visit(
         [&](auto& c) { return getSimData(c, cfg); },
         code);

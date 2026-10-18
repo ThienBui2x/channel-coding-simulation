@@ -142,6 +142,11 @@ struct SimRes {
     std::vector<T> peVals;
 };
 
+enum ImplType {
+    FIELD = 0,
+    SUB = 1
+};
+
 enum SimType {
     HARD = 0,
     SOFT = 1
