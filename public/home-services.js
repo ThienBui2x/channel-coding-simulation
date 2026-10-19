@@ -9,7 +9,7 @@ onmessage = async (e) => {
             sim             : toSimCfg(msg.Config.sim),
             code            : toCodeCfg(msg.Config.code),
             dec             : toDecCfg(msg.Config.dec),
-            comps           : msg.Config.comps  // Still JS array
+            comps           : msg.Config.comps.map(c => toCodeCfg(c))  // Still JS array
         };     
         switch (msg.type) {
             case "POLY_CALC_EVENT": {
@@ -91,6 +91,9 @@ onmessage = async (e) => {
                 break;
             }
             case "RUN_EVENT": {
+                /* DEBUGGING ONLY */
+                console.log("JS berCfgs:", JSON.stringify(berCfgs, null, 2));   
+                             
                 /* "calledRun" - Internal Emscripten state flag, 
                  * used to avoid double initialization 
                  */                
@@ -99,19 +102,29 @@ onmessage = async (e) => {
                 console.log(Object.keys(Module));  
 
                 /* Create the C++ vector and fill it from the JS array 
-                 * Even in this case, they are empty */
-                const convertComps = new Module.VectorCodeConfig();
-                for (const c of berCfgs.comps) convertComps.push_back(c);
-
+                /* In this case, this podMod is an empty JS array */
                 const convertPosMod = new Module.VectorSizet();
                 for (const p of berCfgs.code.pos) convertPosMod.push_back(p);
+
+                /* In this case, each comp still hold JS array of posMod */
+                const convertComps = new Module.VectorCodeConfig();
+                for (const c of berCfgs.comps) {
+                    const convertPosModInComp = {
+                        ...c,
+                        pos : convertPosMod
+                    };
+                    convertComps.push_back(convertPosModInComp);
+                }
                 
                 /* Copy the config and swap in the C++ vector */
                 const convertBerCfgs = {
                     ...berCfgs,
                     code  : { ...berCfgs.code, pos: convertPosMod },    // C++ vector for posMod
                     comps : convertComps                                // C++ vector for comps
-                };      
+                };   
+                /* DEBUGGING ONLY */
+                console.log("Configuration:");
+                console.log(convertBerCfgs);                   
 
                 /* Get Simulation */
                 try { wasmRaw = Module.getBERData(convertBerCfgs); }

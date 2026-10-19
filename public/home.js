@@ -281,6 +281,7 @@ window.addEventListener("load", () => {
     UI.runButton.addEventListener("click", async () => {        
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
+        UI.compoundOut.textContent = "";
         UI.genOut.textContent = "";
         UI.matHash.value = "xxxxxxxxx";
         UI.codeOut.textContent = "";

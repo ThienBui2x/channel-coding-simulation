@@ -173,13 +173,10 @@ UI.compoundBox.addEventListener("change", (e) => {
         /* Standard-form & Duality availability */
         UI.systematicBox.checked = false;
         UI.systematicBox.disabled = true;
+        UI.systematicLabel.setAttribute("line1", "Not available for compound code");
         UI.dualBox.checked = false;
         UI.dualBox.disabled = true;
-        UI.dualLabel.setAttribute("line1", "This code doesn't have standard-form");
-
-        /* Code Info availability */
-        UI.genButton.disabled = true;
-        UI.genLabel.setAttribute("line1", "This feature is unavailable for compound code");
+        UI.dualLabel.setAttribute("line1", "Not available for compound code");
     }        
     else {
         UI.compoundSection.style.display = "none";

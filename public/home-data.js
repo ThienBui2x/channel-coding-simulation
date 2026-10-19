@@ -256,7 +256,7 @@ export function parseToConfig (type) {
                     ExpConfig.code.locator = Config.code.locator;
                     ExpConfig.code.paramVal = Config.code.paramVal;
                 }                
-            }       
+            }    
         }
         /* The remaining code requires only paramVal */
         else {
@@ -298,6 +298,8 @@ export function parseToConfig (type) {
                 ExpConfig.code.mod.vec = Config.code.mod.vec;
             }
         }
+        /* Parsing compound codes */
+        /* |--> see "combineComponentData()*/
     }
 
     /* Break condition for GEN_INFO_EVENT */
@@ -310,16 +312,18 @@ export function parseToConfig (type) {
     if (UI.compoundBox.checked === true) {
         /* Assertion for the code is already combined */
         if (Config.comps.length < 2) {
-            console.log("Length of comps: ", Config.comps.length);
             UI.runOut.textContent = "Please combine code components first!";
             return 0;
-        }  
-        /* Must be set at the end to avoid  
-        * conflicting with the combining phase */              
+        } 
+        /* Copy "code" & "poly" from the first comp (Outer code), independent on the webpage */
+        const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
+        Config.code = structuredClone(dataComps[keys[0]].code);
+        Config.poly = structuredClone(dataComps[keys[0]].poly)        
+        /* Overwrite the code type */          
         Config.code.type = UI.compoundCode.value;
+        console.log("INFO: Code type is overwritten to", Config.code.type);
     } else Config.comps = [];   /* Reset comps JS array */
     
-
     /* Parsing Decoder Information */
     {
         /* Assertions for decoder types */
@@ -400,8 +404,9 @@ export function parseToConfig (type) {
                     ExpConfig.dec.Prod.iteration = Config.code.paramVal;
                 }
             }  
+            /* Force overwrite Config.code by the first comps configuration */
             if (Config.code.type === "Concat") {
-                // TODO
+                // Nothing to do right now
             }   
         }
 
@@ -555,18 +560,22 @@ function getUniqueKey(type) {
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
 
     let key_infix = ``;
-    if (Config.code.type === "Lin") key_infix = ` (Hash: ${Config.code.matrix.hash})`;
-    else if (Config.code.type === "RM") key_infix = ` (Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
+    if (Config.code.type === "Lin") key_infix += ` (Hash: ${Config.code.matrix.hash})`;
+    else if (Config.code.type === "RM") key_infix += ` (Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
     else if (Config.code.type === "RS") 
-        key_infix = ` (alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
+        key_infix += ` (alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "GRS") 
-        key_infix = ` (a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
+        key_infix += ` (a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "CC")
-        key_infix = ` (G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
+        key_infix += ` (G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
     else if (Config.code.type === "Prod") {
         key_infix += ` (iteration: ${Config.code.paramVal}) `;
         const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
         key_infix += ` (${keys.join(' ')})`;
+    }
+    else if (Config.code.type === "Concat") {
+        const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
+        key_infix += ` (${keys.join(' X ')})`;     
     }
     else if (Config.code.type != "Gol") key_infix = ` (Param: ${Config.code.paramVal})`;
 
@@ -979,7 +988,10 @@ export function addComponentData () {
         UI.compoundOut.textContent = "Component is available!";
         return;
     } else {
-        dataComps[key] = structuredClone(Config.code);
+        dataComps[key] = {
+        code: structuredClone(Config.code),
+        poly: structuredClone(Config.poly),
+        };
     }
 
     /* Re-build the component-dropdown */
@@ -1018,27 +1030,25 @@ export function combineComponentData () {
         return 0;
     }
 
-    const first = dataComps[keys[0]];
-    const comps = [first];
+    const firstCode = dataComps[keys[0]].code;
+    const comps = [firstCode];
     for (let i = 1; i < keys.length; i++) {
         /* Combining for Product code */
-        const temp = dataComps[keys[i]];
+        const tempCode = dataComps[keys[i]].code;
         if (UI.compoundCode.value === "Prod") {
-            if (first.fieldVal != temp.fieldVal) {
+            if (firstCode.fieldVal != tempCode.fieldVal) {
                 UI.compoundOut.textContent = "Components must have same field";
                 return 0;
             }
-            comps.push(temp);
+            comps.push(tempCode);
         }
         /* Combining for Concatenated code */
         if (UI.compoundCode.value === "Concat") {
-            UI.compoundOut.textContent = "Concatenated code is not available at the moment!";
-            return 0;
+            comps.push(tempCode);
         }
     }
-    /* Parse back to Config */
-    Config.comps = comps.map(c => toCodeCfg(c));
-    console.log("JS comps:", JSON.stringify(Config.comps, null, 2));
+    /* Parse back to Config (still be in JS form) */
+    Config.comps = comps;
     return 1;
 }
 
