@@ -195,7 +195,9 @@ export const UI = {
         LC_OS_dec   : document.getElementById("LCOSDecBox"), 
         GSA_list_dec: document.getElementById("GSALDecBox"), 
         VI_list_dec : document.getElementById("VILDecBox"), 
-        KVA_list_dec: document.getElementById("KVALDecBox"), 
+        KVA_list_dec: document.getElementById("KVALDecBox"),
+        Pat_dec     : document.getElementById("PatDecBox"),
+
         bitErr      : document.getElementById("bitErrBox"), 
         wordTot     : document.getElementById("wordTotBox"),
         wordErr     : document.getElementById("wordErrBox"),
@@ -236,7 +238,8 @@ export const Type = {
         "LC_OS_dec"     : 5,
         "GSA_list_dec"  : 6,
         "VI_list_dec"   : 7,
-        "KVA_list_dec"  : 8
+        "KVA_list_dec"  : 8,
+        "Pat_dec"       : 9
     },
     running: {
         "sim"   : 1,

@@ -314,6 +314,11 @@ function updateDecodingOptions() {
     }  else {
         decodeOptions["VI_list_dec"].disabled = true;
     }
+    if (UI.code.value === "Gop") {
+        decodeOptions["Pat_dec"].disabled = (UI.channelType.value === "soft");
+    } else {
+        decodeOptions["Pat_dec"].disabled = true;
+    }
     if (UI.compoundCode.value === "Prod") {
         UI.Prod_dec_params.style.display = "block";
     } else {
@@ -328,7 +333,8 @@ function updateDecodingOptions() {
         decodeOptions["LC_OS_dec"].disabled = true;
         decodeOptions["VI_list_dec"].disabled = true;
         decodeOptions["GSA_list_dec"].disabled = true;
-        decodeOptions["KVA_list_dec"].disabled = true;        
+        decodeOptions["KVA_list_dec"].disabled = true;  
+        decodeOptions["Pat_dec"].disabled = true;         
         UI.channelType.value = "";
         UI.channelType.disabled = true;
     } else {
@@ -341,7 +347,8 @@ function updateDecodingOptions() {
             decodeOptions["LC_OS_dec"].disabled = true; 
             decodeOptions["VI_list_dec"].disabled = true;
             decodeOptions["GSA_list_dec"].disabled = true;
-            decodeOptions["KVA_list_dec"].disabled = true;                                    
+            decodeOptions["KVA_list_dec"].disabled = true; 
+            decodeOptions["Pat_dec"].disabled = true;                                      
         } else {
             decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.channelType.value === "soft");

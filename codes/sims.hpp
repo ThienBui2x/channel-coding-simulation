@@ -101,7 +101,16 @@ inline Vector<T> decodeHard (const CodeType& code, const BERConfigs& cfg, const 
         case BD_DEC: c_hat = code.dec_BD(r); break;
         case REC_DEC: c_hat = code.dec_recursive(r); break;                       
         case GSA_LDEC: c_hat = lp(code.dec_GSA_list(r, cfg.dec.GSA.mul, cfg.dec.GSA.size)); break;
-        case VI_LDEC: c_hat = lp(code.dec_Viterbi_list(r, cfg.code.param)); break;                          
+        case VI_LDEC: c_hat = lp(code.dec_Viterbi_list(r, cfg.code.param)); break; 
+        case PAT_DEC: {
+            /* C++20: 'requires' check only whether the method exists 
+             * without caring exact class type of the object calling it */
+            if constexpr (requires { code.dec_Patterson(r); })     
+                c_hat = code.dec_Patterson(r);
+            else 
+                throw std::invalid_argument("ERROR: Patterson decoder only support for Goppa code");
+            break;
+        }                         
         default: throw std::invalid_argument("ERROR: Unsupported hard-decision decoder");
     }
     return c_hat; 

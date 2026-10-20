@@ -161,7 +161,8 @@ enum DecType {
     LC_OS_DEC,
     GSA_LDEC,
     VI_LDEC,
-    KVA_LDEC
+    KVA_LDEC,
+    PAT_DEC
 };
 
 #endif /* TYPES_H */
