@@ -48,6 +48,8 @@ export function parseToConfig (type) {
     ExpConfig.code = {};
     ExpConfig.dec = {};
     ExpConfig.poly = {};
+    ExpConfig.comps = {};
+    ExpConfig.comps.length = 0;
 
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
@@ -333,6 +335,24 @@ export function parseToConfig (type) {
                 return 0;
             }
         }
+        /* Parsing to Export Setting Config */
+        {
+            /* Available key comps in the "Component table", avoid storing duplicate key */
+            const compKeys = [...UI.compsData.querySelectorAll('option')].map(o => o.value);
+            /* For compound code, use this value to enable compound code construction
+             * and set back to default value (with event trigger) afterwards
+             * otherwise an error occurs when trying to display this code type */
+            ExpConfig.code.type = Config.code.type; 
+            ExpConfig.comps.length = compKeys.length;
+            ExpConfig.comps.data = [];
+            for (let i = 0; i < ExpConfig.comps.length; i++) {
+                const item = { key: "", code:{}, poly:{}};
+                item.key = compKeys[i];
+                item.code = structuredClone(dataComps[compKeys[i]].code);
+                item.poly = structuredClone(dataComps[compKeys[i]].poly);
+                ExpConfig.comps.data.push(item);
+            }
+        }        
     } else Config.comps = [];   /* Reset comps JS array */
     
     /* Parsing Decoder Information */
@@ -411,8 +431,7 @@ export function parseToConfig (type) {
                 Config.code.paramVal = parseInt(UI.param["Prod"].value);
                 /* Parsing to Export Setting Config */
                 {
-                    ExpConfig.dec.Prod = {};
-                    ExpConfig.dec.Prod.iteration = Config.code.paramVal;
+                    ExpConfig.dec.iteration = Config.code.paramVal;
                 }
             }  
             /* Force overwrite Config.code by the first comps configuration */
@@ -589,13 +608,13 @@ function getUniqueKey(type) {
     }
     else if (Config.code.type != "Gol") key_infix = ` (Param: ${Config.code.paramVal})`;
 
+    /* code mod options */
+    key_infix += ` (Mod:${UI.mod.value}-p:[${Config.code.mod.pos}]-v:${Config.code.mod.vec})`;
+
     /* Building component code information only */
     if (type === "comp") {
         return `${key_prefix}${key_infix}`;
-    }
-
-    /* code mod options */
-    key_infix += ` (Mod:${UI.mod.value}-p:[${Config.code.mod.pos}]-v:${Config.code.mod.vec})`;
+    }    
 
     let key_posfix = ``;
     if (Config.code.isDual === true) key_posfix += ` (dual)`;
@@ -863,7 +882,13 @@ export function parseJSONSettingFile (text) {
     {
         UI.dualBox.checked = cfg.code.isDual;
         UI.systematicBox.checked = cfg.code.isSys;
-        UI.code.value = cfg.code.type;
+        if (cfg.code.type === "Prod" || cfg.code.type === "Concat") {
+            console.log("Compound code detected");
+            UI.code.value = "";     /* Compound code isn't defined in the selected list */
+            UI.compoundBox.checked = true;
+            UI.compoundBox.dispatchEvent(new Event("change"));  /* Event triggered required */
+        } 
+        else UI.code.value = cfg.code.type;
         UI.code.dispatchEvent(new Event("change"));  /* Event triggered required */
         UI.param[cfg.code.type].value = cfg.code.paramVal;
         switch (cfg.code.type) {
@@ -891,16 +916,27 @@ export function parseJSONSettingFile (text) {
                 break;  
         }
 
-        UI.mod.value = cfg.code.mod.op;
-        UI.mod.dispatchEvent(new Event("change"));  /* Event triggered required */
-        if (cfg.code.mod.op === "Extend") {
-            if (cfg.code.mod.vec != "") UI.extendModBox.checked = true;
-            UI.extendModBox.dispatchEvent(new Event("change"));  /* Event triggered required */
+        /* Parsing Code Mod Information */
+        {
+            UI.mod.value = cfg.code.mod.op;
+            UI.mod.dispatchEvent(new Event("change"));  /* Event triggered required */
+            if (cfg.code.mod.op === "Extend") {
+                if (cfg.code.mod.vec != "") UI.extendModBox.checked = true;
+                UI.extendModBox.dispatchEvent(new Event("change"));  /* Event triggered required */
+            }
+            UI.vecMod.value = cfg.code.mod.vec;
+            UI.pos0Mod.value = cfg.code.mod.pos[0];
+            if (cfg.code.mod.pos.length == 2) 
+                UI.pos1Mod.value = cfg.code.mod.pos[1];
         }
-        UI.vecMod.value = cfg.code.mod.vec;
-        UI.pos0Mod.value = cfg.code.mod.pos[0];
-        if (cfg.code.mod.pos.length == 2) 
-            UI.pos1Mod.value = cfg.code.mod.pos[1];
+        /* Parsing Components Code Information */
+        {
+            for (let i = 0; i < cfg.comps.length; i++) {
+                const compKey = cfg.comps.data[i].key;
+                addComponentData(compKey, cfg.comps.data[i]);
+            }
+        }
+
     }
 
     /* Parsing Decoders Information */
@@ -929,6 +965,9 @@ export function parseJSONSettingFile (text) {
             default:
                 break;
         }
+        /* Parsing unique decoder parameters for compound codes */
+        if (cfg.code.type === "Prod")
+            UI.param["Prod"].value = cfg.dec.iteration;
     }
 }
 
@@ -989,15 +1028,15 @@ export function updateCodeInfo(key) {
     }
 }
 
-export function addComponentData () {
-    const key = getUniqueKey("comp");
+export function addComponentData (inputKey= null, cfg) {
+    const key = inputKey || getUniqueKey("comp");
     if (dataComps[key]) {
         UI.compoundOut.textContent = "Component is available!";
         return;
     } else {
         dataComps[key] = {
-            code: structuredClone(Config.code),
-            poly: structuredClone(Config.poly),
+            code: structuredClone(cfg.code),
+            poly: structuredClone(cfg.poly),
         };
     }
 

@@ -319,7 +319,8 @@ export const ExpConfig = {
     poly: {},
     code: {},  
     dec:  {}, 
-    sim:  {}
+    sim:  {},
+    comps: {}
 }
 
 export const dataComps = {};

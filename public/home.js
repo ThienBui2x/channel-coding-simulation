@@ -123,7 +123,7 @@ window.addEventListener("load", () => {
     UI.addCompButton.addEventListener("click", async () => {
         UI.errOut.textContent = "";
         if(parseToConfig("GEN_INFO_EVENT") === 0) return;
-        addComponentData();
+        addComponentData(null, Config); /* Key is get inside */
     });  
     UI.rmvCompButton.addEventListener("click", async () => {
         UI.errOut.textContent = "";

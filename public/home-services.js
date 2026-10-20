@@ -55,6 +55,9 @@ onmessage = async (e) => {
                 break;
             }    
             case "GEN_INFO_EVENT": {
+                /* DEBUGGING ONLY */
+                // console.log("JS berCfgs:", JSON.stringify(berCfgs, null, 2));  
+
                 /* Always run with non-extend mode */
                 Module = await loadWasm(msg.Config); 
                 console.log("GET_INFO_EVENT"); 
