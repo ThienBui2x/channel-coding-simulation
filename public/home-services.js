@@ -73,9 +73,6 @@ onmessage = async (e) => {
                     code  : { ...berCfgs.code, pos: convertPosMod },    // C++ vector for posMod
                     comps : convertComps                                // C++ vector for comps
                 };   
-                /* DEBUGGING ONLY */
-                // console.log("Configuration:");
-                // console.log(convertBerCfgs);
 
                 /* Get Simulation */
                 try { wasmRaw = Module.getBERData(convertBerCfgs); }
@@ -121,10 +118,7 @@ onmessage = async (e) => {
                     ...berCfgs,
                     code  : { ...berCfgs.code, pos: convertPosMod },    // C++ vector for posMod
                     comps : convertComps                                // C++ vector for comps
-                };   
-                /* DEBUGGING ONLY */
-                console.log("Configuration:");
-                console.log(convertBerCfgs);                   
+                };                   
 
                 /* Get Simulation */
                 try { wasmRaw = Module.getBERData(convertBerCfgs); }

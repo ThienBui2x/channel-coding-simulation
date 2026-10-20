@@ -317,11 +317,22 @@ export function parseToConfig (type) {
         } 
         /* Copy "code" & "poly" from the first comp (Outer code), independent on the webpage */
         const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
-        Config.code = structuredClone(dataComps[keys[0]].code);
-        Config.poly = structuredClone(dataComps[keys[0]].poly)        
+        Config.code = structuredClone(dataComps[keys[0]].code);     // inherit fieldVal
+        Config.poly = structuredClone(dataComps[keys[0]].poly)      // inherit polyInfo
         /* Overwrite the code type */          
         Config.code.type = UI.compoundCode.value;
         console.log("INFO: Code type is overwritten to", Config.code.type);
+        if (Config.code.type === "Prod") {
+            /* Ensure all components are in standard form */
+            dataComps[keys[0]].code.isSys = true;
+            dataComps[keys[1]].code.isSys = true;
+        }
+        if (Config.code.type === "Concat") {
+            if (UI.erasureBox.checked === false) {
+                UI.runOut.textContent = "Please enable Erasure support for GMD decoding of Outer code";
+                return 0;
+            }
+        }
     } else Config.comps = [];   /* Reset comps JS array */
     
     /* Parsing Decoder Information */
@@ -409,7 +420,6 @@ export function parseToConfig (type) {
                 // Nothing to do right now
             }   
         }
-
     }
     return 1;  
 }
@@ -523,18 +533,18 @@ export function getDataNew (res) {
         dataNew.perrArr.push(perr);
     }
 
-    /* Initialize Erasure rate in "Plotting area" */
-    UI.erasureOut.value = 0.0;      // px value
-    UI.erasureSlider.value = 0;     // px index
-    UI.erasureSlider.max = Math.max(res.lenPerr - 1, 1);
-
     /* Store in dataCache */ 
     const key = getUniqueKey("default");
     dataCache[key] = structuredClone(dataNew);
-
-    /* Set currTraceKey */
-    currTraceKey.value = key;
-
+    
+    if (res.lenPerr > 1) {
+        /* Initialize Erasure rate in "Plotting area" */
+        UI.erasureOut.value = 0.0;      // px value
+        UI.erasureSlider.value = 0;     // px index
+        UI.erasureSlider.disabled = false; 
+        UI.erasureSlider.max = Math.max(res.lenPerr - 1, 1);
+    } else UI.erasureSlider.disabled = true;     
+    currTraceKey.value = key;       /* Set currTraceKey */
     return dataNew;    
 }
 
@@ -748,83 +758,80 @@ function latexUnescape(str) {
         (match, char) => char ?? UNESCAPES[match]
     );
 }
+
 export function parseTexDataFile(text) {
-    const chunks = text.split("% === dataset ===").slice(1);
-    if (chunks.length === 0) throw new Error("No '% === dataset ===' block found");
+    const marker = "% === dataset ===";
+    const start = text.indexOf(marker);
+    if (start < 0) throw new Error("No '% === dataset ===' block found");
+    const body = text.slice(start + marker.length);
+
+    const get  = name => body.match(new RegExp(`^% ${name}:[ \\t]*(.*)$`, "m"))?.[1]?.trim();
+    const list = s => (s ? s.split(",").map(Number) : []);
+
+    const simKey = get("simKey");
+    if (!simKey) throw new Error("Missing '% simKey:' line");
+    if (dataCache[simKey]) {
+        console.log("Skipping already cached key:", simKey);
+        return null;                      // caller must handle null
+    }
+
+    const EbNO_const = list(get("EbNO_const"));
+
+    // one colour index per error type
+    const colors = {};
+    for (const errKey of Type.errors) colors[errKey] = colorIndex++;
 
     const traceRe = /% pxVal:[ \t]*([^\n\r]*)\r?\n% errKey:[ \t]*(\w+)[\s\S]*?coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{(.*)\}/g;
-    const imported = [];
 
-    for (const chunk of chunks) {
-        const get  = name => chunk.match(new RegExp(`^% ${name}:[ \\t]*(.*)$`, "m"))?.[1];
-        const list = s => (s ? s.split(",").map(Number) : []);
+    const perrByPx = new Map();           // px string -> perr entry, in file order
 
-        const key = get("simKey");             // shown in the data-list
-        if (dataCache[key]) {
-            console.log("Skipping already cached key:", key);
+    for (const [, pxStr, errKey, coords, legend] of body.matchAll(traceRe)) {
+        const pxKey = pxStr.trim();
+
+        if (!perrByPx.has(pxKey)) {
+            const perr = { px: Number(pxKey) };
+            for (const k of Type.errors) {
+                perr[k] = { name: "", value: null, color: getCodeColor(colors[k]),
+                            lineType: LINE_TYPES[k], trace: {} };
+            }
+            perrByPx.set(pxKey, perr);
+        }
+
+        const entry = perrByPx.get(pxKey)[errKey];
+        if (!entry) {
+            console.warn(`Unknown errKey '${errKey}' at px=${pxKey}, skipped`);
             continue;
         }
 
-        const EbNO_const = list(get("EbNO_const"));
-        const colors = {};
-        for (const errKey of Type.errors) colors[errKey] = colorIndex++;
+        // "P$_{\mathrm{b,err}}$ name" -> "P<sub>b,err</sub> name"
+        entry.name = legend.trim()
+            .split(/(\$_\{\\mathrm\{.*?\}\}\$)/)
+            .map(part => {
+                const m = part.match(/^\$_\{\\mathrm\{(.*)\}\}\$$/);
+                return m ? `<sub>${latexUnescape(m[1])}</sub>` : latexUnescape(part);
+            })
+            .join("");
 
-        const perrByPx = new Map();            // one perr entry per px value, in file order
+        entry.value = [...coords.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)].map(m => Number(m[1]));
 
-        for (const [, pxStr, errKey, coords, legend] of chunk.matchAll(traceRe)) {
-            if (!perrByPx.has(pxStr)) {
-                const perr = { px: Number(pxStr) };
-                for (const k of Type.errors) {
-                    perr[k] = { name: "", value: null, color: getCodeColor(colors[k]),
-                                lineType: LINE_TYPES[k], trace: {} };
-                }
-                perrByPx.set(pxStr, perr);
-            }
-
-            const entry = perrByPx.get(pxStr)[errKey];
-
-            // "P$_{\mathrm{b,err}}$ name" -> "P<sub>b,err</sub> name"
-            entry.name = legend.trim()
-                .split(/(\$_\{\\mathrm\{.*?\}\}\$)/)
-                .map(part => {
-                    const m = part.match(/^\$_\{\\mathrm\{(.*)\}\}\$$/);
-                    return m ? `<sub>${latexUnescape(m[1])}</sub>` : latexUnescape(part);
-                })
-                .join("");
-
-            entry.value = [...coords.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)].map(m => Number(m[1]));
-
-            const { x, y } = getPlotData(EbNO_const, entry.value);
-            entry.trace = addPlotData(x, y, entry.name, entry.color, entry.lineType);
-        }
-
-        const perrArr = [...perrByPx.values()];
-        imported.push({
-            key,
-            data: {
-                codeLen: Number(get("codeLen")),
-                codeDim: Number(get("codeDim")),
-                lenPerr: perrArr.length,
-                EbNO_const,
-                peVals:  list(get("peVals")),
-                decType: get("decType"),
-                infoKey: get("infoKey"),       // identifies the code info
-                simKey:  key,                  // identifies this simulation
-                perrArr,
-                trace:   [],
-            },
-        });
+        const { x, y } = getPlotData(EbNO_const, entry.value);
+        entry.trace = addPlotData(x, y, entry.name, entry.color, entry.lineType);
     }
 
-    if (imported.length > 0) {
-        const eb = imported[0].data.EbNO_const;
-        if (eb.length > 1) {
-            Config.sim.startVal = eb[0];
-            Config.sim.stepVal  = eb[1] - eb[0];
-            Config.sim.stopVal  = eb[eb.length - 1];
-        }
-    }
-    return imported;
+    const perrArr = [...perrByPx.values()];
+
+    return {
+        codeLen: Number(get("codeLen")),
+        codeDim: Number(get("codeDim")),
+        lenPerr: perrArr.length,          // number of px values actually parsed
+        EbNO_const,
+        peVals:  list(get("peVals")),
+        decType: get("decType"),
+        infoKey: get("infoKey"),
+        simKey,
+        perrArr,
+        trace:   [],
+    };
 }
 
 export function parseJSONSettingFile (text) {
@@ -989,8 +996,8 @@ export function addComponentData () {
         return;
     } else {
         dataComps[key] = {
-        code: structuredClone(Config.code),
-        poly: structuredClone(Config.poly),
+            code: structuredClone(Config.code),
+            poly: structuredClone(Config.poly),
         };
     }
 
@@ -1065,14 +1072,14 @@ export function exportCacheDataToPGF(includeLayout = true) {
         const c = dataCache[key];
         return {
             // meta, once per cache key
-            EbNO_const: c.EbNO_const,
-            decType:    c.decType,
             codeLen:    c.codeLen,
             codeDim:    c.codeDim,
+            pxPts:      c.lenPerr,
+            EbNO_const: c.EbNO_const,
+            peVals:     c.peVals,
+            decType:    c.decType,
             infoKey:    c.infoKey,
             simKey:     key,
-            peVals:     c.peVals,
-            pxPts:      c.lenPerr,
             // one trace per (px value, error type), skipping traces without data
             traces: c.perrArr.flatMap(perr =>
                 Type.errors
@@ -1115,14 +1122,14 @@ export function exportCacheDataToPGF(includeLayout = true) {
     const plots = datasets.map(m => {
         const header = `
 % === dataset ===
-% EbNO_const: ${m.EbNO_const}
-% decType: ${m.decType}
 % codeLen: ${m.codeLen}
 % codeDim: ${m.codeDim}
+% pxPts: ${m.pxPts}
+% EbNO_const: ${m.EbNO_const}
+% peVals: ${m.peVals}
+% decType: ${m.decType}
 % infoKey: ${m.infoKey}
 % simKey: ${m.simKey}
-% peVals: ${m.peVals}
-% pxPts: ${m.pxPts}
 `;
 
         const traces = m.traces.map(ds => {

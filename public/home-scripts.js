@@ -9,6 +9,8 @@ UI.extFieldBox.addEventListener("change", (e) => {
 
         UI.polyDegBox.disabled = false;
         UI.polyVecBox.disabled = false;
+        UI.polyDegBox.checked = true;       // default
+        UI.polyDeg.disabled = false;        // default
     } else {
         UI.polyButton.disabled = true;
 

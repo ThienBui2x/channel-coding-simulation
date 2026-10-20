@@ -172,30 +172,23 @@ window.addEventListener("load", () => {
         if (!file) return;
 
         const imported = parseTexDataFile(await file.text());
-        e.target.value = "";                       // so the same file can be chosen again later
-        if (imported.length === 0) {
-            console.log("All datasets in this file are already cached.");
-            return;                                // nothing new: exit before plotting
+
+        const key = imported.simKey;
+        if (imported) dataCache[key] = structuredClone(imported);
+        else {
+            UI.runOut.textContent = "Cannot read the .tex file format";
+            return;
         }
-
-        for (const { key, data } of imported) dataCache[key] = structuredClone(data);
-
-        const { key, data } = imported[0];         // plot the first NEW dataset
-        currTraceKey.value = key;
-
-        if (data.lenPerr > 1) {
-            /* Initialize Erasure rate in "Plotting area" */
+        if (imported.lenPerr > 1) {
             UI.erasureOut.value       = 0.0;
             UI.erasureSlider.value    = 0;
-            UI.erasureSlider.max      = data.lenPerr - 1;
-            UI.erasureSlider.disabled = !UI.erasureBox.checked;
-        } else {
-            UI.erasureSlider.disabled = true;
-        }
+            UI.erasureSlider.max      = imported.lenPerr - 1;
+            UI.erasureSlider.disabled = false;
+        } else UI.erasureSlider.disabled = true;
 
-        console.log(JSON.stringify(data, null, 2));
+        currTraceKey.value = key;
 
-        plotSingleData(data, 0);
+        plotSingleData(imported, 0);
         updateCacheData();
     });
     UI.plotButton.addEventListener("click", async () => {
@@ -206,10 +199,14 @@ window.addEventListener("load", () => {
         else {
             /* Single data simulation support erasure */
             if(keys.length === 1) {
-                /* Enable (if not) Erasure selection (slider) */
-                UI.erasureSlider.disabled = !(UI.erasureBox.checked); 
-                /* Update currTraceKey to use Erasure slider */
-                currTraceKey.value = keys[0];                
+                const lenPerr = dataCache[keys[0]].lenPerr;
+                if (lenPerr > 1) {  /* Enable Erasure */
+                    UI.erasureOut.value       = 0.0;
+                    UI.erasureSlider.value    = 0;
+                    UI.erasureSlider.max      = lenPerr - 1;                        
+                    UI.erasureSlider.disabled = false; 
+                } else UI.erasureSlider.disabled = false; 
+                currTraceKey.value = keys[0];  
                 plotSingleData(dataCache[keys[0]], 0);
             } 
             else {  /* Multiple data NOT support erasure */
@@ -221,6 +218,8 @@ window.addEventListener("load", () => {
     }); 
     UI.delCacheButton.addEventListener("click", () => {
         UI.errOut.textContent = "";
+        /* Avoid accessing undefined (deleted) data */
+        UI.erasureSlider.disabled = true;   
         const keys = getSelectedCacheKeys()
         if(keys.length === 0) return;
         keys.forEach(key => delete dataCache[key]);
@@ -297,8 +296,15 @@ window.addEventListener("load", () => {
             /* Print out Code Info if available */
             updateCodeInfo(simKey.at(-1));
             /* Enable (if not) Erasure selection (slider) */
-            UI.erasureSlider.disabled = !(UI.erasureBox.checked);              
-            /* Plot the selected cached Data */      
+            // UI.erasureSlider.disabled = !(UI.erasureBox.checked); 
+            const lenPerr = dataCache[simKey].lenPerr;
+            if (lenPerr > 1) {  /* Enable Erasure */
+                UI.erasureOut.value       = 0.0;
+                UI.erasureSlider.value    = 0;
+                UI.erasureSlider.max      = lenPerr - 1;                        
+                UI.erasureSlider.disabled = false; 
+            } else UI.erasureSlider.disabled = false;                          
+            currTraceKey.value = simKey;    
             plotSingleData(dataCache[simKey], 0);
             updateCacheData();   
             UI.runButton.disabled = false;
@@ -394,9 +400,7 @@ function handleMessage(e) {
                 UI.codeOut.textContent = codeInfo.data;                
                 break;
             case "RUN_EVENT":
-                const dataNew = getDataNew (msg.wasmData);
-                /* Enable (if not) Erasure selection (slider) */
-                UI.erasureSlider.disabled = !(UI.erasureBox.checked);                   
+                const dataNew = getDataNew (msg.wasmData);               
                 plotSingleData(dataNew, 0);
                 updateCacheData();   
                 UI.runOut.textContent = "Done ✔";
