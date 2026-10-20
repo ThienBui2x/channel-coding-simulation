@@ -19,8 +19,8 @@ inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
     AWGN awgn0 (EbNOdB_sup_min, 0.0, 2.0);
     double pxMin = min(1.0 - awgn0.get_pe(), (double)cfg.sim.stopPx); 
 
-    cout << "INFOs: pxMin from peMax " << 1.0 - awgn0.get_pe();
-    cout << " VS pxStop from user "<< cfg.sim.stopPx << endl;  
+    cout << "INFOs: pxMin from peMax = " << 1.0 - awgn0.get_pe();
+    cout << " VS pxStop from user = "<< cfg.sim.stopPx << endl;  
 
     return static_cast<int>(floor(pxMin/cfg.sim.stepPx + 1));   
 }
@@ -53,6 +53,11 @@ inline Vector<T> channelHard (Vector<T>& c, Perr<double>& perr, double pe) {
     SDMEC<T> channel(pe, perr.px); 
     return channel(c);  
 }
+template <class T>
+inline Matrix<T> channelHard (Matrix<T>& C, Perr<double>& perr, double pe) {
+    SDMEC<T> channel(pe, perr.px); 
+    return channel(C);  
+}
 
 template <class T>
 inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
@@ -66,8 +71,25 @@ inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
         return LLRs(bi_awgn(M));
     } 
 #else
-    return Matrix<double>{};   // dummy, unreachable: blocked by frontend
+    return Matrix<T>{};   // dummy, unreachable: blocked by frontend
 #endif /* FIELD_ID == 2 */   
+}
+
+template <class T>
+inline auto channelSoft (Matrix<T>& C, double EbNOdB_sup) {
+#if FIELD_ID==2
+    BI_AWGN bi_awgn(EbNOdB_sup);
+    LLRCalculator<T> LLRs(bi_awgn);
+    if constexpr (std::is_same_v<T, Fp<2>>) {
+        return LLRs(bi_awgn(C));
+    } else {
+        auto c = C.to_vector();
+        Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();
+        return LLRs(bi_awgn(M));
+    }     
+#else
+    return Matrix<T>{};   // dummy, unreachable: blocked by frontend
+#endif /* FIELD_ID == 2 */
 }
 
 template<class CodeType, class T = codeword_field_t<CodeType>>
@@ -82,7 +104,7 @@ inline Vector<T> decodeHard (const CodeType& code, const BERConfigs& cfg, const 
         case VI_LDEC: c_hat = lp(code.dec_Viterbi_list(r, cfg.code.param)); break;                          
         default: throw std::invalid_argument("ERROR: Unsupported hard-decision decoder");
     }
-    return code.encinv(c_hat); 
+    return c_hat; 
 }
 
 template<class CodeType, class T = codeword_field_t<CodeType>>
@@ -91,14 +113,18 @@ inline Vector<T> decodeSoft (const CodeType& code, const BERConfigs& cfg, const 
     ListProcessor lp;
     switch (cfg.dec.type) {
         case ML_DEC: c_hat = code.dec_ML_soft(L); break;
-        case ss_MAP_DEC: c_hat = code.dec_ssMAP(L); break;
+        case ss_MAP_DEC: {
+            c_hat = code.dec_ssMAP(L);
+            auto u_hat = c_hat.get_subvector(0, code.get_k());
+            c_hat = code.enc(u_hat);
+            break;
+        }
         case BP_DEC: c_hat = code.dec_BP(L); break;
         case LC_OS_DEC: c_hat = code.dec_LC_OSD(L, cfg.dec.lc_osd.delta, cfg.dec.lc_osd.ellMax); break;
         case KVA_LDEC: c_hat = lp(code.dec_KVA_list(L, cfg.dec.KVA.strength, cfg.dec.KVA.size)); break; 
         default: throw std::invalid_argument("ERROR: Unsupported soft-decision decoder");
-    } 
-    if (cfg.dec.type == ss_MAP_DEC)  return c_hat.get_subvector(0, code.get_k());
-    return code.encinv(c_hat);
+    }
+    return c_hat; 
 }
 
 template<class CodeType, class T = codeword_field_t<CodeType>>
@@ -106,7 +132,10 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
                            Perr<double>& perr, double pe,
                            double EbNOdB_sup, double EbNOdB_const) {
     SimCounter simCnt;
-    auto k = code.get_k();                         
+    auto k = code.get_k();  
+    /* bits per code symbol: 1 for a prime field, m for an extension field */
+    // constexpr size_t bitsPerSymbol = details::degree_over_prime_v<T>;  
+    // cout << "INFO: bits-per-symbol = " << bitsPerSymbol << endl;                        
     while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
         try {
             if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
@@ -115,7 +144,8 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
                 cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                 break;
             }
-            simCnt.totalBits += k;  
+            // simCnt.totalBits += k * bitsPerSymbol;
+            simCnt.totalBits += k;                      // That could be 'symbol' error (not real 'bits) 
             simCnt.totalWords++;
             
             /* ------------- Encoding ------------- */
@@ -123,22 +153,27 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
             auto c = code.enc(u);
 
             /* ------------- Decoding ------------- */
-            Vector<T> u_hat;
+            Vector<T> c_hat;
             if (cfg.dec.channel == HARD) {
                 auto r = channelHard(c, perr, pe);
-                u_hat = decodeHard(code, cfg, r);                 
+                c_hat = decodeHard(code, cfg, r);                 
             } else { /* cfg.dec.channel == SOFT */    
                 auto L = channelSoft(c, EbNOdB_sup);
-                u_hat = decodeSoft(code, cfg, L);               
+                c_hat = decodeSoft(code, cfg, L);                       
             }
+            auto u_hat = code.encinv(c_hat); 
 
             /* Evaluation bit-error */
             auto u_diff = u - u_hat; 
-            simCnt.errorBits += u_diff.wH(); 
+            simCnt.errorBits += u_diff.wH();        // Could be 'Symbol' error (not real 'bits')
+            // if constexpr (std::is_same_v<T, SUB>)
+            //     simCnt.errorBits += u_diff.wH();
+            // else
+            //     simCnt.errorBits += u_diff.template as_matrix<SUB>().wH();          
             
             /* Evaluation word-error */
             if (u != u_hat) simCnt.errorWords++;       
-        } catch (decoding_failure) {
+        } catch (decoding_failure&) {
             /* Evaluation word-failure */
             simCnt.failureWords++;
         } 
@@ -203,21 +238,26 @@ inline SimRes<double> getSimData (CodeType& code, BERConfigs cfg) {
     return res;  
 }
 
-template<class CodeTypeA, class CodeTypeB>
+template<class CodeTypeA, class CodeTypeB, class T = codeword_field_t<CodeTypeA>>
 inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA, 
                                                 const CodeTypeB& codeB, 
                                                 const BERConfigs& cfg) {
     auto G_a = codeA.get_G();
     auto G_b = codeB.get_G();
-    auto n_a = G_a.get_n();
-    auto n_b = G_b.get_n();
-    auto k_a = G_a.get_m();   
-    auto k_b = G_b.get_m();
-    
-    SimRes<double> res;
+    auto n_a = codeA.get_n();
+    auto n_b = codeB.get_n();
+    auto k_a = codeA.get_k();  
+    auto k_b = codeB.get_k();
 
-    /* Set deterministic seed for all threads */
-    RNG::seed(cfg.sim.seed);
+    if (cfg.sim.isInfoOnly)        
+        throw std::invalid_argument("ERROR: Code info is not supported for Product code"); 
+    if (!cfg.dec.isSim)
+        throw std::invalid_argument("ERROR: Product code supports only real simulation"); 
+    if (cfg.dec.channel != SimType::HARD)
+        throw std::runtime_error("Compound codes: soft channel not supported yet");
+
+    RNG::seed(cfg.sim.seed);    /* Set deterministic seed for all threads */
+    SimRes<double> res;
     res.n = n_a * n_b;
     res.k = k_a * k_b;
     res.lenPerr = getNumOfPxPoints(cfg, res);
@@ -244,6 +284,8 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
             }
 
             SimCounter simCnt;
+            // /* bits per code symbol: 1 for a prime field, m for an extension field */
+            // constexpr size_t bitsPerSymbol = details::degree_over_prime_v<T>;           
             while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
                 try {
                     if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
@@ -252,49 +294,49 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
                         cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                         break;
                     }
-                    simCnt.totalBits += res.k;  
+                    // simCnt.totalBits += res.k * bitsPerSymbol;  
+                    simCnt.totalBits += res.k;
                     simCnt.totalWords++;   
 
                     /* ------------- Encoding ------------- */
-                    auto U = Matrix<F>(k_b, k_a).randomize();
+                    auto U = Matrix<T>(k_b, k_a).randomize();
                     auto C = transpose(transpose(U*G_a)*G_b);
 
-                    /* ------------- Decoding ------------- */
-                    SDMEC<F> channel(pe, perr.px);
-                    auto R = channel(C);  
+                    /* ----- Channel (on F symbol) -------- */  
+                    auto R = channelHard(C, perr, pe);
+                    /* ------------- Decoding ------------- */                    
                     for (size_t it = 0; it < cfg.code.param; ++it) {  
                         /* Row pass, then column pass */  
                         for (size_t i = 0; i < n_a; ++i) {
-                            auto r = R.get_row(i);
-                            auto temp = codeA.dec_ML(r);
-                            // Set the decoded row[i] back to R
-                            R.set_submatrix(i, 0, Matrix<F>(temp));
+                            auto temp = decodeHard(codeA, cfg, R.get_row(i));
+                            R.set_submatrix(i, 0, Matrix<T>(temp));
                         }
                         R.transpose();                                         
                         for (size_t i = 0; i < n_b; ++i) {
-                            auto r = R.get_row(i);
-                            auto temp = codeB.dec_ML(r);
-                            // Set the decoded row[i] back to R
-                            R.set_submatrix(i, 0, Matrix<F>(temp));
+                            auto temp = decodeHard(codeB, cfg, R.get_row(i));
+                            R.set_submatrix(i, 0, Matrix<T>(temp));
                         }
                         R.transpose();        
-                    }  
+                    } 
                     /* 
-                        * Since encoding in standard form, 
-                        * Info-bits are in the first k_b x k_a indices 
-                        */
+                     * Since encoding in standard form, 
+                     * Info-bits are in the first k_b x k_a indices 
+                     */
                     auto U_hat = R.get_submatrix(0, 0, k_b, k_a); 
 
                     /* Evaluation bit-error */
                     auto U_diff = U - U_hat; 
                     simCnt.errorBits += U_diff.wH(); 
+                    // if constexpr (std::is_same_v<T, SUB>)
+                    //     simCnt.errorBits += U_diff.wH();
+                    // else
+                    //     simCnt.errorBits += U_diff.to_vector().template as_matrix<SUB>().wH();                      
 
                     /* Evaluation word-error */
                     if (U != U_hat) simCnt.errorWords++;
-                } catch (decoding_failure) {
+                } catch (decoding_failure&) {
                     /* Evaluation word-failure */
                     simCnt.failureWords++;
-                    continue;
                 }  
             }
             /* Evaluation data points */                
@@ -312,28 +354,23 @@ template <class OuterCode, class InnerCode>
 inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                                               const InnerCode& inner,
                                               const BERConfigs& cfg) {
-    auto G_o = outer.get_G();     // k_o x n_o over F
-    auto G_i = inner.get_G();     // m   x n_i over SUB
-    size_t n_o = G_o.get_n(), k_o = G_o.get_m();
-    size_t n_i = G_i.get_n(), k_i = G_i.get_m();
+    auto n_o = outer.get_n(), k_o = outer.get_k();
+    auto n_i = inner.get_n(), k_i = inner.get_k();
 
     /* m = [F : SUB]; inner dimension must match it */
-    const size_t m = F().template as_vector<SUB>().get_n();
+    const auto m = F().template as_vector<SUB>().get_n();
     if (k_i != m)
         throw std::invalid_argument("ERROR: Concatenated code requires inner dimension k = [F:SUB] = " +
                                     std::to_string(m) + ", but inner code has k = " + std::to_string(k_i));
 
     SimRes<double> res;
 
-    if (cfg.sim.isInfoOnly) {
-        SimRes<double> info;
-        std::ostringstream buffer;
-        buffer << "Outer code:\n" << showall << outer << "\nInner code:\n" << inner << "\n";
-        info.infoMsg = buffer.str();
-        return info;
-    }
+    if (cfg.sim.isInfoOnly)        
+        throw std::invalid_argument("ERROR: Code info is not supported for Concatenated code"); 
     if (!cfg.dec.isSim)
-        throw std::invalid_argument("ERROR: Concatenated code supports only real simulation");    
+        throw std::invalid_argument("ERROR: Concatenated code supports only real simulation"); 
+    if (cfg.dec.channel != SimType::HARD)   
+        throw std::invalid_argument("ERROR: ONLY hard-decision is supported for inner decoding");
 
     /* Set deterministic seed for all threads */
     RNG::seed(cfg.sim.seed);
@@ -362,50 +399,91 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
             SimCounter simCnt;
             while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
                 try {
-                    if (simCnt.totalBits >= cfg.sim.maxTotalWords) {
+                    if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
                         cout << "WARNINGs: Max bits simulation is reached ";
                         cout << cfg.sim.maxTotalWords;
                         cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                         break;
                     }
-                    simCnt.totalBits += res.k;
+                    // simCnt.totalBits += res.k;          // require "downcast" when accumulating errorBits
+                    simCnt.totalBits += k_o;            // means 'symbol' error (not real bit)  
                     simCnt.totalWords++;
 
                     /* ------------- Encoding ------------- */
-                    auto u   = Matrix<F>(1, k_o).randomize();
-                    auto c_o = (u * G_o).get_row(0);                    // Vector<F>, length n_o
-                    auto Mo  = c_o.template as_matrix<SUB>();           // m x n_o, column j = symbol j
-                    Mo.transpose();                                     // n_o x m, row j = inner message j
-                    auto C   = Mo * G_i;                                // n_o x n_i over SUB
+                    /* Concatenated encoding:
+                    *  1. Draw a random outer message u_o (length k_o over F) and encode it
+                    *     with the outer code to get c_o (length n_o).
+                    *  2. Expand each outer symbol into m symbols of the subfield SUB:
+                    *     as_matrix<SUB>() gives an m x n_o matrix, column j = symbol j.
+                    *  3. Transpose so row j is the inner message of block j (n_o x m).
+                    *  4. Multiply by the inner generator matrix G (m x n_i): row j of C is the
+                    *     inner codeword of block j, so C is n_o x n_i over SUB.
+                    *     This is the same layout the decoder reads back with R.get_row(b).
+                    */                    
+                    auto u_o = Vector<F>(k_o).randomize();
+                    auto c_o = outer.enc(u_o);        
+                    auto Mo = c_o.template as_matrix<SUB>();   
+                    Mo.transpose();                                
+                    auto C = Mo * inner.get_G();       
 
-                    /* ------------- Channel (on SUB symbols) ------------- */
-                    SDMEC<SUB> channel(pe, perr.px);
-                    auto R = channel(C);
+                    /* ----- Channel (on SUB symbols) ----- */
+                    auto R = channelHard(C, perr, pe);
 
                     /* ------------- Decoding ------------- */
-                    // Inner: decode each block, keep message part (standard form: first m symbols)
-                    Matrix<SUB> D(m, n_o);                              // column j = decoded inner message j
+                    /* Inner-decoding setup:
+                    *  - D (m x n_o): column b will hold the decoded inner message of block b.
+                    *    Each column later packs into one outer symbol.
+                    *  - w (n_o): reliability weight of each block, filled during inner decoding
+                    *    and passed to the outer GMD decoder.
+                    *  - For every block b, take the received row y_b (length n_i) and count its
+                    *    erased symbols, since erasures add to the block's distance
+                    *    (see the weight computation below).
+                    */                    
+                    Matrix<SUB> D(m, n_o); 
+                    Vector<double> w(n_o);            
                     for (size_t b = 0; b < n_o; ++b) {
-                        auto cw   = Matrix<SUB>(inner.dec_ML(R.get_row(b)));  // 1 x n_i
-                        auto info = cw.get_submatrix(0, 0, 1, m);             // 1 x m
-                        info.transpose();                                     // m x 1
-                        D.set_submatrix(0, b, info);
+                        Vector<SUB> y_b = R.get_row(b); 
+                        size_t nErased = 0;
+                        for (size_t t = 0; t < n_i; ++t)
+                            if (y_b[t].is_erased()) ++nErased;
+                        try {
+                            /* ------------ Inner decoding: ML/BD ------------ */
+                            /*  1. Reliability weight: dist = (#errors corrected) + (#erasures), and
+                            *     w_b = n_i - dist. Large w_b means the block needed few corrections,
+                            *     so the outer GMD decoder trusts it more.
+                            *  2. Recover the inner message with encinv (no systematic form needed),
+                            *     and store it as column b of D (m x 1), which later forms one outer symbol.
+                            *  3. If the inner decoder fails (decoding_failure), give the block weight 0
+                            *     so GMD erases it first. Column b of D stays 0 as a placeholder symbol,
+                            *     to be erased or corrected by the outer code.
+                            */                            
+                            auto c_hat_b = decodeHard(inner, cfg, y_b);    
+                            double dist = double((y_b - c_hat_b).wH()) + nErased;   
+                            w.set_component(b, double(n_i) - dist); 
+                            Matrix<SUB> col(inner.encinv(c_hat_b));     // 1 x m
+                            col.transpose();                            // m x 1
+                            D.set_submatrix(0, b, col);
+                        } catch (const decoding_failure&) {
+                            w.set_component(b, 0.0);                
+                        }
                     }
-                    auto r_o = D.template as_vector<F>();               // Vector<F>, length n_o
+                    auto r_o = D.template as_vector<F>();
 
-                    // Outer: may throw decoding_failure
-                    auto c_hat = outer.dec_ML(r_o);
-                    auto u_hat = Matrix<F>(c_hat).get_submatrix(0, 0, 1, k_o);  // standard form
+                    /* ------------- Outer decoding: GMD ------------- */
+                    auto c_hat = outer.dec_GMD(r_o, w);                 // erases least reliable blocks
+                    auto u_hat = outer.encinv(c_hat);                   // Vector<F>, length k_o
 
                     /* Evaluation bit-error (in SUB symbols) */
-                    auto U_diff = u - u_hat;
-                    simCnt.errorBits += U_diff.get_row(0).template as_matrix<SUB>().wH();
+                    auto u_diff = u_o - u_hat;
+                    // simCnt.errorBits += u_diff.template as_matrix<SUB>().wH();
+
+                    /* Evaluation bit-error (in F symbols) */
+                    simCnt.errorBits += u_diff.wH();                    // For 'symbol' error (not real 'bits'
 
                     /* Evaluation word-error */
-                    if (u != u_hat) simCnt.errorWords++;
-                } catch (decoding_failure) {
+                    if (u_o != u_hat) simCnt.errorWords++;
+                } catch (decoding_failure&) {
                     simCnt.failureWords++;
-                    continue;
                 }
             }
             perr.bitErr.push_back((double)simCnt.errorBits / simCnt.totalBits);
@@ -436,6 +514,7 @@ inline SimRes<double> getBERData (BERConfigs cfg) {
                 using B = std::decay_t<decltype(cB)>;
                 if constexpr (std::is_same_v<codeword_field_t<A>, F> &&
                             std::is_same_v<codeword_field_t<B>, F>) {
+                    cout << "INFO: Product code with same decodings for Inner/Outer" << endl;
                     return getSimDataForProductCode(cA, cB, cfg);
                 } else {
                     throw std::invalid_argument(
@@ -452,13 +531,14 @@ inline SimRes<double> getBERData (BERConfigs cfg) {
                                    to_string(cfg.comps.size()));
         // comps[0] = outer (over F), comps[1] = inner (over SUB)
         SupportedCodes outerCode = getCode(cfg.comps[0]);
-        SupportedCodes innerCode = getCode(cfg.comps[1], ImplType::SUB);
+        SupportedCodes innerCode = getCode(cfg.comps[1], ImplType::FIELD_Q);
         return visit(
             [&](const auto& cO, const auto& cI) -> SimRes<double> {
                 using O = std::decay_t<decltype(cO)>;
                 using I = std::decay_t<decltype(cI)>;
                 if constexpr (std::is_same_v<codeword_field_t<O>, F> &&
                               std::is_same_v<codeword_field_t<I>, SUB>) {
+                    cout << "INFO: Concatenated Code with dec_GMD (hard) for Outer decoding" << endl;
                     return getSimDataForConcatCode(cO, cI, cfg);
                 } else {
                     throw std::invalid_argument(
@@ -469,7 +549,6 @@ inline SimRes<double> getBERData (BERConfigs cfg) {
             outerCode, innerCode);
     }
 #endif    
-
     SupportedCodes code = getCode(cfg.code);
     return visit(
         [&](auto& c) { return getSimData(c, cfg); },

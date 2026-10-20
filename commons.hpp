@@ -11,11 +11,11 @@
 using namespace CECCO;
 using namespace std;
 
+using SUB = Fp<FIELD_ID>;                 // prime subfield, always defined
 #if EXTEND_FIELD
-using SUB = Fp<FIELD_ID>;
 using F = Ext<SUB, POLY_VEC>;
 #else
-using F = Fp<FIELD_ID>;
+using F = SUB;                            // F and SUB are the same type
 #endif
 
 #endif

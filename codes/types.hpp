@@ -143,8 +143,8 @@ struct SimRes {
 };
 
 enum ImplType {
-    FIELD = 0,
-    SUB = 1
+    FIELD_P = 0,        // F_p (F_q^m)
+    FIELD_Q = 1         // F_q
 };
 
 enum SimType {

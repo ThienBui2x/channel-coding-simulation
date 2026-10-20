@@ -180,11 +180,11 @@ inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
                            (std::is_same_v<T, F> ? "" : " (over the subfield)"));
 }
 
-inline SupportedCodes getType(const CodeConfig& cCfg, ImplType impl = ImplType::FIELD) {
+inline SupportedCodes getType(const CodeConfig& cCfg, ImplType impl = ImplType::FIELD_P) {
 #if EXTEND_FIELD
-    if (impl == ImplType::SUB) return getTypeImpl<SUB>(cCfg);
+    if (impl == ImplType::FIELD_Q) return getTypeImpl<SUB>(cCfg);
 #else
-    if (impl == ImplType::SUB)
+    if (impl == ImplType::FIELD_Q)
         throw std::invalid_argument("ERROR: Subfield codes require EXTEND_FIELD");
 #endif
     return getTypeImpl<F>(cCfg);
@@ -264,7 +264,7 @@ inline SupportedCodes getMod(const SupportedCodes& code, const CodeConfig& cfg) 
         code);
 }
 
-inline SupportedCodes getCode(const CodeConfig& cc, ImplType impl = ImplType::FIELD) {
+inline SupportedCodes getCode(const CodeConfig& cc, ImplType impl = ImplType::FIELD_P) {
     SupportedCodes code = getType(cc, impl);
     if (cc.isDual) code = getDual(code);
     if (cc.isSys)  code = getStandard(code);
