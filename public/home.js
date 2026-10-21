@@ -10,9 +10,9 @@ import { exportCppCode } from './home-codegen.js'
 import { generateLUTFile } from './home-lut.js'
 import { downloadBlob } from './home-utils.js'
 
-
-// let mySimRequest = new Worker("home-services.js", { type: "module" });  
-let mySimRequest = createWorker();
+let fieldInfoWorker = createWorker();
+let genInfoWorker = createWorker();
+let simRunWorker = createWorker();
 
 /* Global variables for QR Code feature */
 let qrVisible = false;   /* is the QR box currently shown? */
@@ -24,24 +24,22 @@ let simRunning = false;
 
 /* "DOMContentLoaded" - takes place just right after the HTML is parsed */
 window.addEventListener("DOMContentLoaded", () => {
-    const params = new URLSearchParams(window.location.search);
-
-    /* Initial state: nothing to show, down arrow, box hidden */
-    setQrVisible(false);
-
+    /* Load SERVER web-link - depending on different physical machine */
+    loadStaticConfig();      
     /* Parsing Base64-encoded using 'cfg' keyword */
+    const params = new URLSearchParams(window.location.search);
     const cfgParam = params.get("cfg");
     if (cfgParam) {
         /* Convert to JSON string from URL query parameter */
         const text = atob(cfgParam); 
         parseJSONSettingFile(text); 
     }
+    /* Initial state: nothing to show, down arrow, box hidden */
+    setQrVisible(false);    
 });
 
 /* "load" - takes place later when everything is loaded (image, Plotly,...) */
 window.addEventListener("load", () => {
-    /* Load SERVER web-link - depending on different physical machine */
-    loadStaticConfig();  
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
         UI.errOut.textContent = "";
@@ -50,7 +48,7 @@ window.addEventListener("load", () => {
         /* Avoid multiple Runs */
         UI.polyButton.disabled = true;
         UI.polyOut.textContent = "Calculating...";
-        mySimRequest.postMessage({
+        fieldInfoWorker.postMessage({
             type: "POLY_CALC_EVENT",
             isPolyDegBoxChecked : UI.polyDegBox.checked,
             isPolyVecDecChecked : UI.polyVecBox.checked,
@@ -63,7 +61,7 @@ window.addEventListener("load", () => {
         if(parseToConfig("LUT_TABLE_EXP_EVENT") === 0) return;
         /* Avoid multiple Runs */
         UI.expLutButton.disabled = true;
-        mySimRequest.postMessage({
+        fieldInfoWorker.postMessage({
             type: "LUT_TABLE_EXP_EVENT",
             Config: Config
         });
@@ -88,7 +86,7 @@ window.addEventListener("load", () => {
 
         UI.genOut.textContent = "Generating...";
 
-        mySimRequest.postMessage({
+        genInfoWorker.postMessage({
             type: "GEN_INFO_EVENT",
             Config: Config
         });
@@ -315,22 +313,19 @@ window.addEventListener("load", () => {
         UI.runOut.textContent = "Plotting ...";
         startTimer();
         simRunning = true;
-        if (Config.isGrantAccess) {
-            openSim();
-        } else {
-            mySimRequest.postMessage({
-                type: "RUN_EVENT",
-                Config: Config
-            });            
-        }
+        simRunWorker.postMessage({
+            type: "RUN_EVENT",
+            Config: Config
+        });            
     });
     UI.abortButton.addEventListener("click", async () => {
 
-        mySimRequest.terminate();
-        // mySimRequest = new Worker("home-services.js", { type: "module" }); 
-        mySimRequest = createWorker();
+        genInfoWorker.terminate();
+        genInfoWorker = createWorker();
+        simRunWorker.terminate();
+        simRunWorker = createWorker();        
 
-        UI.runOut.textContent = "Aborted";
+        UI.runOut.textContent = "Aborted current simulation and info generation";
         UI.polyButton.disabled = false;
         UI.runButton.disabled = false;
     });
@@ -344,9 +339,10 @@ function setQrVisible(visible) {
     UI.qrToggle.title = visible ? "Hide QR code" : "Show QR code";
 }
 async function loadStaticConfig() {
-  const res = await fetch('./static-configs.json');
-  const cfg = await res.json();
-  Config.SERVER= cfg.SERVER;
+    const res = await fetch("./static-configs.json");
+    if (!res.ok) throw new Error(`static-configs.json: HTTP ${res.status}`);
+    const cfg = await res.json();
+    Config.SERVER = cfg.SERVER;
 }
 
 /* ----------------------------------- JS Workers ----------------------------------- */
@@ -444,9 +440,8 @@ function openTimeout() {
         if (!UI.timeoutBox.checked && simRunning) startTimer();
     };
     UI.cancelButton.onclick = () => {
-        mySimRequest.terminate();
-        // mySimRequest = new Worker("home-services.js", { type: "module" }); 
-        mySimRequest = createWorker();
+        simRunWorker.terminate();
+        simRunWorker = createWorker();
 
         stopTimer();
 

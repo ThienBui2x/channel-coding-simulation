@@ -257,7 +257,6 @@ export const Type = {
 
 export const Config = {
     SERVER: '',
-    isGrantAccess : false,
     sim: {
         goalVal: 10,
         maxVal: 1e6,
