@@ -14,12 +14,13 @@ EMSCRIPTEN_BINDINGS(my_lut_tables) {
 EMSCRIPTEN_BINDINGS(my_simulations) {
     /* Standard (nested) vector need to be explicitly registered */
     emscripten::register_vector<double>("VectorDouble");
+    emscripten::register_vector<size_t>("VectorSizet");
     emscripten::register_vector<Perr<double>>("VectorPerrDouble");
     emscripten::register_vector<CodeConfig>("VectorCodeConfig");
     /* Self-defined structures need to be explicitly registered */   
     emscripten::value_object<SimConfig>("SimConfig")
-        .field("errorBitsGoal", &SimConfig::errorBitsGoal)
-        .field("maxTotalBits",  &SimConfig::maxTotalBits)
+        .field("errorWordsGoal",&SimConfig::errorWordsGoal)
+        .field("maxTotalWords", &SimConfig::maxTotalWords)
         .field("seed",          &SimConfig::seed)
         .field("isInfoOnly",    &SimConfig::isInfoOnly)
         .field("startEbNO",     &SimConfig::startEbNO)
@@ -31,6 +32,7 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("type",          &CodeConfig::type)
         .field("isDual",        &CodeConfig::isDual)
         .field("isSys",         &CodeConfig::isSys)
+        .field("op",            &CodeConfig::op)
         .field("param",         &CodeConfig::param)
         .field("matType",       &CodeConfig::matType)
         .field("matrix",        &CodeConfig::matrix)
@@ -39,7 +41,9 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("beta",          &CodeConfig::beta)
         .field("locator",       &CodeConfig::locator)
         .field("multiplier",    &CodeConfig::multiplier)
-        .field("octal",         &CodeConfig::octal); 
+        .field("octal",         &CodeConfig::octal)
+        .field("pos",           &CodeConfig::pos)
+        .field("vec",           &CodeConfig::vec); 
     emscripten::value_object<LC_OS_Dec>("LC_OS_Dec") 
         .field("delta",         &LC_OS_Dec::delta)
         .field("ellMax",        &LC_OS_Dec::ellMax);

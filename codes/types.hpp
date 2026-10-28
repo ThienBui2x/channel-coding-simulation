@@ -5,12 +5,12 @@
 #include "commons.hpp"
 
 struct SimConfig {
-    int         errorBitsGoal;
-    int         maxTotalBits;
+    uint64_t    errorWordsGoal;
+    uint64_t    maxTotalWords;
     uint32_t    seed;
     bool        isInfoOnly;
-    int         startEbNO;
-    int         stopEbNO;
+    double      startEbNO;
+    double      stopEbNO;
     double      stepEbNO;
     double      stopPx; 
     double      stepPx;
@@ -28,12 +28,24 @@ struct KVA_LDec {
     int strength;
     int size;
 };
-
+enum OpType {
+    IDLE = 0,
+    EXTEND,
+    UNEXTEND,
+    AUGMENT,
+    UNAUGMENT,
+    LENGTHEN,
+    UNLENGTHEN,    
+    PUNCTURE,
+    EXPURGATE,
+    SHORTEN
+};
 struct CodeConfig {
     /* Common configurations */
     string type;
     bool isDual;
     bool isSys;
+    unsigned op;
 
     /* 
      * Shared parameter for some codes 
@@ -72,6 +84,10 @@ struct CodeConfig {
 
     /* Octal lists of Convolutional codes */
     string octal;  
+
+    /* Vectors expansion for Extend codes */
+    std::vector<size_t> pos;
+    string vec;
 };
 
 struct DecConfig {
@@ -100,11 +116,11 @@ struct BERConfigs {
 };
 
 struct SimCounter {
-    int errorBits = 0;
-    int totalBits = 0;
-    int errorWords = 0;
-    int failureWords = 0;
-    int totalWords = 0;  
+    uint64_t  errorBits = 0;
+    uint64_t  totalBits = 0;
+    uint64_t  errorWords = 0;
+    uint64_t  failureWords = 0;
+    uint64_t  totalWords = 0;  
 };
 
 template<typename T>
@@ -126,6 +142,11 @@ struct SimRes {
     std::vector<T> peVals;
 };
 
+enum ImplType {
+    FIELD_P = 0,        // F_p (F_q^m)
+    FIELD_Q = 1         // F_q
+};
+
 enum SimType {
     HARD = 0,
     SOFT = 1
@@ -140,7 +161,8 @@ enum DecType {
     LC_OS_DEC,
     GSA_LDEC,
     VI_LDEC,
-    KVA_LDEC
+    KVA_LDEC,
+    PAT_DEC
 };
 
 #endif /* TYPES_H */

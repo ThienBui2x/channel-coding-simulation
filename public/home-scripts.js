@@ -1,5 +1,5 @@
 import { UI, Type, currTraceKey, currTrace, dataCache } from './home-config.js'
-import { plotSingleData, updateCurrPlot } from './home-plot.js'
+import { plotSingleData, updateCurrPlot, getPlottingCheckBoxStates } from './home-plot.js'
 import { isInfoAvailable } from './home-data.js'
 
 /* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
@@ -9,6 +9,8 @@ UI.extFieldBox.addEventListener("change", (e) => {
 
         UI.polyDegBox.disabled = false;
         UI.polyVecBox.disabled = false;
+        UI.polyDegBox.checked = true;       // default
+        UI.polyDeg.disabled = false;        // default
     } else {
         UI.polyButton.disabled = true;
 
@@ -55,13 +57,17 @@ UI.code.addEventListener("change", function () {
     UI.codeSections.style.display = "none";
     UI.decSections.style.display = "none";
 
+    /* Reset check statuses */
+    UI.systematicBox.checked = false;
+    UI.dualBox.checked = false;
+
     /* Show selected section */
     if (UI.singleCodeSection[value]) {
         UI.singleCodeSection[value].style.display = "block";
+        /* Show shared code-fields */
+        UI.codeSections.style.display = "block";
+        UI.decSections.style.display = "block";        
     }
-    /* Show shared code-fields */
-    UI.codeSections.style.display = "block";
-    UI.decSections.style.display = "block";
 
     /* Other checkboxes availability */
     if (UI.code.value === "RM" || UI.code.value === "CC" || 
@@ -133,6 +139,34 @@ UI.field.addEventListener("change", updateConstraintsForReedMullerCode);
 UI.extFieldBox.addEventListener("change", updateConstraintsForReedMullerCode);
 /* -------------------- End of Showing Option for Reed-Muller Code --------------------- */
 
+/* -------------------- Showing Option for Stretch/Shrink Code ------------------------- */
+function updateModOptions() {
+    /* Hide all code sections */
+    Object.values(UI.modSections).forEach(sec => sec.style.display = "none");
+    if (UI.mod.value === "Idle") return;
+    if (UI.mod.value === "Extend") {
+        UI.modSections.extend.style.display = "block";
+        if(UI.extendModBox.checked === false) {
+            UI.modSections.pos0.style.display = "block";
+            UI.modSections.vec.style.display = "block";
+        }
+    }
+    if (UI.mod.value === "Augment" || UI.mod.value === "Lengthen")  {
+        UI.modSections.pos0.style.display = "block";
+        UI.modSections.vec.style.display = "block";        
+    }
+    if (UI.mod.value === "Puncture" || UI.mod.value === "Expurgate")  {
+        UI.modSections.pos0.style.display = "block";      
+    } 
+    if (UI.mod.value === "Shorten") {
+        UI.modSections.pos0.style.display = "block";
+        UI.modSections.pos1.style.display = "block";
+    }   
+}
+UI.mod.addEventListener("change", updateModOptions);  
+UI.extendModBox.addEventListener("change", updateModOptions);  
+/* ---------------- End of Showing Option for Stretch/Shrink Code ---------------------- */
+
 /* ----------------------- Showing Option for Compound Code ---------------------------- */
 UI.compoundBox.addEventListener("change", (e) => {
     if (e.target.checked) {
@@ -141,13 +175,10 @@ UI.compoundBox.addEventListener("change", (e) => {
         /* Standard-form & Duality availability */
         UI.systematicBox.checked = false;
         UI.systematicBox.disabled = true;
+        UI.systematicLabel.setAttribute("line1", "Not available for compound code");
         UI.dualBox.checked = false;
         UI.dualBox.disabled = true;
-        UI.dualLabel.setAttribute("line1", "This code doesn't have standard-form");
-
-        /* Code Info availability */
-        UI.genButton.disabled = true;
-        UI.genLabel.setAttribute("line1", "This feature is unavailable for compound code");
+        UI.dualLabel.setAttribute("line1", "Not available for compound code");
     }        
     else {
         UI.compoundSection.style.display = "none";
@@ -283,6 +314,11 @@ function updateDecodingOptions() {
     }  else {
         decodeOptions["VI_list_dec"].disabled = true;
     }
+    if (UI.code.value === "Gop") {
+        decodeOptions["Pat_dec"].disabled = (UI.channelType.value === "soft");
+    } else {
+        decodeOptions["Pat_dec"].disabled = true;
+    }
     if (UI.compoundCode.value === "Prod") {
         UI.Prod_dec_params.style.display = "block";
     } else {
@@ -297,7 +333,8 @@ function updateDecodingOptions() {
         decodeOptions["LC_OS_dec"].disabled = true;
         decodeOptions["VI_list_dec"].disabled = true;
         decodeOptions["GSA_list_dec"].disabled = true;
-        decodeOptions["KVA_list_dec"].disabled = true;        
+        decodeOptions["KVA_list_dec"].disabled = true;  
+        decodeOptions["Pat_dec"].disabled = true;         
         UI.channelType.value = "";
         UI.channelType.disabled = true;
     } else {
@@ -310,7 +347,8 @@ function updateDecodingOptions() {
             decodeOptions["LC_OS_dec"].disabled = true; 
             decodeOptions["VI_list_dec"].disabled = true;
             decodeOptions["GSA_list_dec"].disabled = true;
-            decodeOptions["KVA_list_dec"].disabled = true;                                    
+            decodeOptions["KVA_list_dec"].disabled = true; 
+            decodeOptions["Pat_dec"].disabled = true;                                      
         } else {
             decodeOptions["ML_dec"].disabled = false;
             decodeOptions["BD_dec"].disabled = (UI.channelType.value === "soft");
@@ -348,39 +386,98 @@ UI.typeRunning.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
 
 /* ------------------------ Calculate t_max for GSA Decoding --------------------------- */
-function N_delta (d, s) {
-    return (d+1 - s/2*Math.floor(d/s))*(Math.floor(d/s) + 1);
-}
-function updateNewDecodingRadius() {
-    /* This action occurs before the parseToConfig function */
-    UI.tmaxOut.textContent = "";
+function getCodeInfos(text) {    
     UI.GSA.tmax.value = "";
-    UI.GSA.tmax.style.backgroundColor = "#e0e0e0";
+    UI.tmaxOut.textContent = "";
+    UI.GSA.tmax.style.backgroundColor = "#e0e0e0"; 
+
+    /* Assertion for relation between m and l */
+    const m = parseInt(UI.GSA.mul.value);
+    const l = parseInt(UI.GSA.size.value); 
+
+    /* This action occurs before the parseToConfig function 
+     * -> Manually acqure q, n and k values from webpage */
     let q = parseInt(UI.field.value);
     if (UI.extFieldBox.checked) { /* Extended-field */
         q = q ** parseInt(UI.polyDeg.value);
     }
     const n = q - 1;
     const k = parseInt(UI.param["GRS"].value);
-    const m = parseInt(UI.GSA.mul.value);
-    const numEqs = n*m*(m+1)/2;
-    console.log("q,n,k,m,numEqs: ", q,n,k,m,numEqs);
-    const deltaMax = Math.ceil(Math.sqrt(2*(k-1)*numEqs)) + 10;
-    let delta = 1;
-    for(; delta <= deltaMax;) {
-        delta = delta + 1;
-        if (numEqs > N_delta(delta-1,k-1) && numEqs < N_delta(delta,k-1)) break;
-    }
-    if (delta > deltaMax) {
+    console.log("GSA -", text, " n =", n, " k =", k, " m =", m, " l =", l);
+    return {n, k, m, l};
+}
+
+function N_delta(delta, w) {
+    const l = Math.floor(delta / w);
+    return ((l + 1) * (2 * (delta + 1) - w * l)) / 2;   // (l+1)(delta+1 - w*l/2)
+}
+function findDeltaMax(n, k, m) {
+    const E = n * m * (m + 1) / 2;
+    // candidate from Exercise 313(a), usable only if its own square >= k
+    const cand2 = Math.ceil(Math.sqrt(2 * (k - 1) * E + 1));
+    if (k > 1 && cand2 * cand2 >= k) return cand2;
+    // otherwise Exercise 313(b), always valid
+    return Math.ceil(Math.sqrt(2 * k * E));
+}
+function HuffmannDerivation(text) {
+    const {n, k, m, l} = getCodeInfos(text);
+    const w = k - 1;                         // N_delta uses weight k-1
+    const E = n * m * (m + 1) / 2;
+    const deltaMax = findDeltaMax(n, k, m);
+    let delta = 0;
+    while (delta <= deltaMax && N_delta(delta, w) <= E) delta++;
+    if (delta > deltaMax) { 
         UI.tmaxOut.textContent = "Cannot calculate new t-max";
         UI.GSA.tmax.style.backgroundColor = "#ffe6e6";
+        return; 
     }
-    else {
-        UI.GSA.tmax.value = n - (Math.floor(delta/m)+1); 
-        UI.GSA.tmax.style.backgroundColor = "#e6ffe6"; 
-    }  
+    const t = Math.floor(delta / m) + 1;
+
+    /* Display new decoding radius */
+    UI.GSA.tmax.value = n - t; 
+    UI.GSA.tmax.style.backgroundColor = "#e6ffe6";
+    
+    /* Calculate bounds for list-size */
+    const l_sat = Math.floor(delta/w);
+    const l_min = (m == 1) ? 1 : Math.ceil(delta/t) + 1;
+    
+    /* Update new suitable list-size (if needed) */
+    if (l >= l_min && l <= l_sat) return;
+    else UI.GSA.size.value = l_min;
+    return;
 }
-UI.GSA.mul.addEventListener("input", updateNewDecodingRadius);
+UI.GSA.mul.addEventListener("input", () => HuffmannDerivation("Huffmann"));
+
+function newDecRadius(n, k, r, l) {
+    /* Calculation nummerator & denominator avoids JS number format issue! */
+    const numerator = 2*r*n*(l + 1) - r*n*(r + 1) - l*(l + 1)*(k - 1);
+    const denominator = 2* r*n*(l + 1);
+    const theta = numerator / denominator;  
+    return Math.ceil(n*theta) - 1;
+}
+function RonRothDerivation(text) {
+    const {n, k, m, l} = getCodeInfos(text);
+    let t_max = -1000000;
+    let m_list = [];
+    for (let r = 1; r <= l; r++) {
+        const t_temp = newDecRadius(n, k, r, l);
+        if (t_temp > t_max) {
+            t_max = t_temp;
+            m_list = [];
+        }
+        if (t_temp == t_max) m_list.push(r);;
+    }
+    /* Take the smallest (1st) value if not in the list */
+    if (!m_list.includes(m)) UI.GSA.mul.value = m_list[0];
+
+    /* Display new decoding radius */
+    UI.GSA.tmax.value = t_max; 
+    UI.GSA.tmax.style.backgroundColor = "#e6ffe6";
+}
+UI.GSA.size.addEventListener("input", () => RonRothDerivation("Ron Roth"));
+
+/* In case field (n) and dimension (k) are changed, use RonRoth method */
+UI.GSA.reload.addEventListener("click", () => RonRothDerivation("Reload"));
 /* -------------------- End of Calculate t_max for GSA Decoding ------------------------ */
 
 /* ----------------------- Further Description for Running Type  ----------------------- */
@@ -397,51 +494,16 @@ function updateRunTypeDescription () {
 UI.typeRunning.addEventListener("change", updateRunTypeDescription);
 /* -------------------End of Further Description for Running Type  --------------------- */
 
-/* ---------------------- Show Code Information for Cached Data  ----------------------- */
-function updateCodeInfo() {
-    /* Print out Code Info if available */
-    const infoKey = dataCache[UI.cacheData.value].infoKey;
-    const infoCache = isInfoAvailable(infoKey);
-    if (infoCache) {
-        UI.matHash.value = infoCache.hash;
-        UI.codeOut.textContent = infoCache.data;
-    }
-    else {
-        UI.matHash.value = "xxxxxxxxx";
-        UI.codeOut.textContent = "Information of this code is not available -- Please generate!"; 
-    }     
-}
-UI.cacheData.addEventListener("change", updateCodeInfo);
-/* ----------------- End of Show Code Information for Cached Data  --------------------- */
-
 /* -------------------------- Plotting Show-Data Customization  ------------------------ */
-function getPlottingCheckBoxStates () {
-    const state = {};
-    for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
-        state[key] = box.checked;
-    }
-    return state;
-}
 UI.showButton.addEventListener("click", () => {
     if (UI.showSections.style.display === "none") 
         UI.showSections.style.display = "block";
     else    
         UI.showSections.style.display = "none";
 });
-for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
-    box.addEventListener("change", () => {
-        updateCurrPlot(getPlottingCheckBoxStates());
-
-        /* Uncoded Bit-Error is only applicable  when Bit-Error is selected */
-        if (key === "bitErr") UI.plotCheckBoxes.uncoded.disabled = !box.checked;
-        /* Shannon Limit is only applicable  when Word-Total-Error is selected */
-        if (key === "wordTot") {
-            UI.plotCheckBoxes.wordErr.disabled = !box.checked;
-            UI.plotCheckBoxes.wordFail.disabled = !box.checked;
-            UI.plotCheckBoxes.Shannon.disabled = !box.checked;
-        }
-    })
-}
+Object.values(UI.plotCheckBoxes).forEach(box =>
+    box.addEventListener("change", () => updateCurrPlot(getPlottingCheckBoxStates()))
+);
 
 function updateErasureIndex (pxIdx) {
     console.log("Plot px idx = ", pxIdx);

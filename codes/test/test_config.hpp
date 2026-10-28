@@ -5,80 +5,83 @@
 
 inline SimConfig simCfg(void) {
     SimConfig cfg{};
-    cfg.errorBitsGoal = 100;
-    cfg.maxTotalBits = 1000000;
+    cfg.errorWordsGoal = 100;
+    cfg.maxTotalWords = 1000000;
     cfg.startEbNO = -2;
-    cfg.stopEbNO = 6;
-    cfg.stepEbNO = 1;
+    cfg.stopEbNO = 8;
+    cfg.stepEbNO = 2;
     cfg.seed = 1234;
     cfg.stopPx = 0.0;                       // Set '0.0' for no Erasure
     cfg.stepPx = 0.1;    
     return cfg;
 }
-inline SimConfig customSimCfg(int errBits , int maxBits) {
-    SimConfig cfg = simCfg();
-    cfg.errorBitsGoal = errBits;
-    cfg.maxTotalBits = maxBits;
-    return cfg;      
-}
-inline SimConfig nightSimCfg(void) {
-    SimConfig cfg = simCfg();
-    cfg.errorBitsGoal = 1000;
-    cfg.maxTotalBits = 1000000000;
-    return cfg;    
+inline CodeConfig codeCfg(void) {
+    CodeConfig cfg{};
+    cfg.isDual = false;
+    cfg.isSys = false;  
+    cfg.op = OpType::IDLE;
+    return cfg;
 }
 inline CodeConfig RepCodeCfg(int length) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "Rep";
     cfg.param = length;
     return cfg;
 }
 inline CodeConfig SPCCodeCfg(int size) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "SPC";
     cfg.param = size;
     return cfg;
 }
 inline CodeConfig HamCodeCfg(int s) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "Ham";
     cfg.param = s;
     return cfg;
 }
 inline CodeConfig SimCodeCfg(int s) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "Sim";
     cfg.param = s;
     return cfg;    
 }
 inline CodeConfig GolCodeCfg() {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "Gol";
     return cfg;
 }
 inline CodeConfig RMCodeCfg(int order, int m) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "RM";
     cfg.param = m;
     cfg.order = order;
     return cfg;
 }
 inline CodeConfig LinCodeCfg(string type, string matrix) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "Lin";
     cfg.matType = type;
     cfg.matrix = matrix;
     return cfg;
 }
 inline CodeConfig ConvoCodeCfg(string octal, int L) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "CC";
     cfg.octal = octal;
     cfg.param = L;
     return cfg;
 }
+inline CodeConfig RSCodeCfg(int alpha, int b, int k) {
+    CodeConfig cfg = codeCfg();
+    cfg.type = "RS";
+    cfg.alpha = alpha;
+    cfg.beta = b;
+    cfg.param = k;
+    return cfg;    
+}
 inline CodeConfig GRSCodeCfg(string locator, string multiplier, int k) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "GRS";
     cfg.locator = locator;
     cfg.multiplier = multiplier;
@@ -86,7 +89,7 @@ inline CodeConfig GRSCodeCfg(string locator, string multiplier, int k) {
     return cfg;    
 }
 inline CodeConfig BCHCodeCfg(int alpha, int beta, int delta) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "BCH";
     cfg.alpha = alpha;
     cfg.beta = beta;
@@ -94,7 +97,7 @@ inline CodeConfig BCHCodeCfg(int alpha, int beta, int delta) {
     return cfg;
 }
 inline CodeConfig AltCodeCfg(string locator, string multiplier, int delta) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "Alt";
     cfg.locator = locator;
     cfg.multiplier = multiplier;
@@ -102,10 +105,23 @@ inline CodeConfig AltCodeCfg(string locator, string multiplier, int delta) {
     return cfg;
 }
 inline CodeConfig GoppaCodeCfg(string locator, int delta) {
-    CodeConfig cfg{};
+    CodeConfig cfg = codeCfg();
     cfg.type = "Gop";
     cfg.locator = locator;
     cfg.param = delta;
+    return cfg;
+}
+inline CodeConfig ModCodeCfg(CodeConfig baseCfg, unsigned op, std::vector<size_t> pos, string vec) {
+    CodeConfig cfg = baseCfg;
+    cfg.op = op;
+    cfg.pos = pos;
+    cfg.vec = vec;
+    return cfg;
+}
+inline CodeConfig ProdCodeCfg(int iteration) {
+    CodeConfig cfg = codeCfg();
+    cfg.type = "Prod";
+    cfg.param = iteration;
     return cfg;
 }
 inline DecConfig decCfg(SimType channel, DecType type) {

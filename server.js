@@ -3,9 +3,6 @@
 // 👉 DO NOT MODIFY (standard Node.js + Express setup)
 // =====================================================
 const express = require("express");
-const session = require("express-session");
-const bcrypt = require("bcrypt");
-const db = require("./server-db");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -15,21 +12,6 @@ const MAX_WAITING = 10;
 
 const { Queue, Worker } = require("bullmq");
 const IORedis = require("ioredis");
-
-const nodemailer = require("nodemailer");
-const MAIL_USER = "thienbui25072000@gmail.com";
-const MAIL_PASS = "zvtd ytzo rulp uuug";
-const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-        user: MAIL_USER,
-        pass: MAIL_PASS
-    }
-});
-
-const { EbNO } = require("./server-configs");
-const { getUniqueSimKey } = require("./server-utils");
-const { exportToPGF } = require("./server-export");
 
 // =====================================================
 // 🚀 2. APP INITIALIZATION
@@ -44,7 +26,6 @@ const connection = new IORedis({
     maxRetriesPerRequest: null      /* Required by BullMQ */
 });
 const wasmQueue = new Queue("wasm-queue", { connection });
-const nativeQueue = new Queue("native-queue", { connection });
 
 // =====================================================
 // 📁 3. PATH CONFIGURATION
@@ -76,98 +57,13 @@ app.use((req, res, next) => {
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-app.use(
-  session({
-    secret: "your_secret_key",
-    resave: false,
-    saveUninitialized: false,
-  })
-);
-
-// =====================================================
-// 🌐 4. MongoDB or PostgreSQL
-// =====================================================
-const users = [];
-
-// =====================================================
-// 🌐 4. Client-Server Authentication
-// =====================================================
-app.post("/api/register", async (req, res) => {
-    const { username, password } = req.body; 
-    if (!username || !password) {
-        return res.status(400).json({ error: "Missing username or password" });
-    }
-    try {
-        const hash = await bcrypt.hash(password, 10);
-
-        const stmt = db.prepare(
-            "INSERT INTO users (username, password) VALUES (?, ?)"
-        );
-
-        const result = stmt.run(username, hash);
-
-        res.json({
-            success: true,
-            userId: result.lastInsertRowid
-        });
-    } catch (err) {
-        if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
-            return res.status(400).json({
-                error: "User already exists"
-            });
-        }
-
-        console.error(err);
-        return res.status(500).json({
-            error: "Database error"
-        });
-    }
-});
-app.post("/api/login", async (req, res) => {
-    const { username, password } = req.body;
-    if (!username || !password) {
-        return res.status(400).json({ error: "Missing username or password" });
-    }    
-    try {
-        const stmt = db.prepare(
-            "SELECT * FROM users WHERE username = ?"
-        );
-
-        const user = stmt.get(username);
-
-        if (!user) {
-            return res.status(400).json({
-                error: "Invalid user"
-            });
-        }
-
-        const ok = await bcrypt.compare(password, user.password);
-
-        if (!ok) {
-            return res.status(400).json({
-                error: "Wrong password"
-            });
-        }
-
-        req.session.user = {
-            id: user.id,
-            username: user.username,
-            isGrantAccess: true, 
-        };
-
-        return res.json({
-            success: true,
-            isGrantAccess: true, 
-        });
-
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({
-            error: "Database/Auth processing error"
-        });
-    }
-});
-
+// app.use(
+//   session({
+//     secret: "your_secret_key",
+//     resave: false,
+//     saveUninitialized: false,
+//   })
+// );
 
 // =====================================================
 // ⚙️ 4. WORKER LOGIC
@@ -192,61 +88,6 @@ wasmWorker.on("completed", job => {
 });
 wasmWorker.on("failed", (job, err) => {
     console.error(`>>> FAILED  ${job?.id}: ${err.message}`);
-});
-
-const nativeWorker = new Worker(
-    "native-queue",
-    async job => {
-        const { rx } = job.data;
-        const binPath = await nativeCompilation(rx);
-        await nativeExecution (binPath, rx);
-        const resultPath = path.join(path.dirname(binPath), "result.json");
-        return {
-            success: true,
-            resPath: resultPath,
-            rx: rx
-        };
-    },
-    { connection, concurrency: 4 }
-);
-nativeWorker.on("completed", async job => {
-    console.log(`------------------NATIVE RUN ${job.id} COMPLETED-------------------------`);
-    /* Send Email for notification */
-    try {
-        const rx = job.returnvalue.rx;
-        const resPath = job.returnvalue.resPath;
-        const resJSON = JSON.parse(fs.readFileSync(resPath, "utf8"));
-        const texContent = exportToPGF(rx, resJSON[rx.simKey]);
-        const texPath = path.join(path.dirname(resPath), `${rx.simKey}.tex`);
-        fs.writeFileSync(texPath, texContent, "utf8");
-        const info = await transporter.sendMail ({
-            from: MAIL_USER,
-            to: rx.email,
-            subject: "Requested Simulation Completed",
-            text:
-            `
-                Your Simulation completed successfully.
-                Job ID: ${job.id}
-                Sim Key: ${rx.simKey}
-            `,
-            attachments: [
-                {
-                    filename: `${rx.simKey}.tex`,
-                    path: texPath
-                }
-            ]
-        });  
-        console.log(`EMAIL SENT SUCCESSFULLY TO → ${rx.email}`);
-        console.log(`#########################################################################`); 
-    } catch (err) {
-        console.error("EMAIL ERROR:", err);
-        console.log(`#########################################################################`); 
-    }      
-});
-
-nativeWorker.on("failed", (job, err) => {
-    console.error(`---------------------NATIVE RUN ${job.id} FAILED-------------------------`);
-    console.error(err.message);
 });
 // =====================================================
 // 🌐 5. STATIC FILE SERVER (FRONTEND)
@@ -349,47 +190,6 @@ app.get("/wasm/:id", async (req, res) => {
 });
 
 // =====================================================
-// ⚙️ 7. API ENDPOINT (NATIVE RUN LOGIC)
-// =====================================================
-app.post("/native", async (req, res) => {
-    console.log(`#########################################################################`);
-    let rx;
-    try {
-        rx = getNativeRequestData (req.body);
-    } catch (err) {
-        console.error("Native job creation failed:", err);
-        return res.status(400).json({
-            message : err.message
-        });
-    }
-    try {
-        /* Distinct JobKeys to prevent duplicating compile and run */
-        const keyPrefix = `${rx.fieldVal}-${rx.polyVec}`;
-        const keySimCfg = `${rx.simCfg.errorBitsGoal}-${rx.simCfg.maxTotalBits}-${rx.simCfg.startEbNO}-${rx.simCfg.stopEbNO}-${rx.simCfg.stepEbNO}`;
-        const keyCodeCfg = `${rx.codeCfg.type}-${rx.codeCfg.param}-${rx.codeCfg.order}-${rx.codeCfg.decType}-${rx.codeCfg.isSim}`;    
-        const jobKey = `${keyPrefix}-${keySimCfg}-${keyCodeCfg}`;
-        const timeInfo = new Date(Date.now()).toISOString();
-
-        const job = await nativeQueue.add(
-            "compile-and-run",
-            { rx },
-            {
-                jobId: `${jobKey} (${timeInfo})`,
-                removeOnComplete: false,
-                removeOnFail: true
-            }
-        );
-        return res.json({
-            jobId: job.id
-        });        
-    } catch (err) {
-        return res.status(500).json({
-            message: err.message
-        });
-    }          
-});
-
-// =====================================================
 // 🚀 8. START SERVER
 // =====================================================
 app.listen(PORT, () => {
@@ -425,55 +225,6 @@ function getWasmRequestData(body) {
     console.log(" + PolyVec is: ", rx.polyVec);    
     return rx;
 }
-
-function getNativeRequestData(body) {
-    console.log(">>> Our Native Request Data <<<");
-    if (!body || typeof body !== "object") {
-        throw new Error("Invalid request body");
-    }
-
-    const simKey = getUniqueSimKey (body, false);
-    const rx = {
-        fieldVal    : body.fieldVal,
-        polyVec     : body.polyVec,
-        extFieldVal : body.extFieldVal,
-        matrixHash  : body.matrixHash,
-        simCfg      : body.simCfg,
-        codeCfg     : body.codeCfg,
-        simKey      : simKey,
-        email       : body.email
-    }
-    EbNO.min = rx.simCfg.startEbNO;
-    EbNO.max = rx.simCfg.stopEbNO;
-    EbNO.steps = rx.simCfg.stepEbNO;
-
-    console.log(" + BaseFieldVal is: ", rx.fieldVal);
-    console.log(" + ExtFieldVal is: ", rx.extFieldVal);
-    console.log(" + PolyVec is: ", rx.polyVec);
-    console.log(" + SimgCfg is:");
-    console.log("   * ErrorBitsGoal is: ", rx.simCfg.errorBitsGoal);
-    console.log("   * MaxTotalBits is: ", rx.simCfg.maxTotalBits);
-    console.log("   * StartEbNO is: ", rx.simCfg.startEbNO);
-    console.log("   * StopEbNO is: ", rx.simCfg.stopEbNO);
-    console.log("   * StepEbNO is: ", rx.simCfg.stepEbNO);
-    console.log(" + CodeCfg is:");
-    console.log("   * CodeType is: ", rx.codeCfg.type);
-    console.log("   * Param is: ", rx.codeCfg.param);
-    console.log("   * Order is: ", rx.codeCfg.order);
-    console.log("   * MatType is: ", rx.codeCfg.matType);
-    console.log("   * MatHash is: ", rx.codeCfg.matHash);
-    console.log("   * Matrix is: ", rx.codeCfg.matrix);
-    console.log("   * SimType is: ", rx.codeCfg.simType);
-    console.log("   * DecType is: ", rx.codeCfg.decType);
-    console.log("   * IsDual ? ", rx.codeCfg.isDual);
-    console.log("   * IsSystematic ? ", rx.codeCfg.isSys);
-    console.log("   * IsSimulation ? ", rx.codeCfg.isSim);
-    console.log(" + Unique SimKey is: ", rx.simKey);
-    console.log(" + Response Email is: ", rx.email);
-    return rx;
-}
-
-
 
 function getOutDir(type, rx) {
     const key = `finiteField_${rx.extFieldVal}`;
@@ -518,70 +269,6 @@ async function emccCompilation (rx) {
         console.log(`-------------------------`);
         throw new Error (e.message.slice(-3000));
     }    
-}
-
-async function nativeCompilation (rx) {
-    const outDir = getOutDir("native", rx);
-    const binPath = path.join(outDir, "build.out");
-
-    if (fs.existsSync(binPath)) {
-        console.log(`>>->> Cache available for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`);
-        return binPath;
-    }
-    fs.mkdirSync(outDir, { recursive: true });
-
-    try {
-        console.log(`>>->> Compiling for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`);
-
-        const defines = getBuildDefines(rx);
-        console.log(`-------------------------------------------------------------------------`);
-        await runCommand(`make`, [`native`, `OUT_DIR=${outDir}`, `DEFINES=${defines}`]);
-
-        console.log(`>>->> Done Compiling for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`);
-        console.log(`-------------------------------------------------------------------------`);
-        return binPath;
-
-    } catch (e) {
-        console.error(`>>->> Failed Compiling for FIELD_ID=${rx.extFieldVal} with POLY_VEC=${rx.polyVec}`, e.message);
-        console.log(`-------------------------------------------------------------------------`);
-        throw new Error (e.message.slice(-3000));
-    }    
-}
-
-async function nativeExecution (binPath, rx) {
-    const req = {
-        simKey      : rx.simKey,
-        simCfg      : rx.simCfg,
-        codeCfg     : rx.codeCfg
-    }
-    return new Promise((resolve, reject) => {
-
-        const proc = spawn(binPath, [], {
-            stdio: ["pipe", "pipe", "pipe"]
-        });
-
-        let stdout = "";
-        let stderr = "";
-
-        proc.stdout.on("data", d => {
-            const msg = d.toString();
-            process.stdout.write(msg);   /* show in server terminal */
-            stdout += msg;
-        });
-
-        proc.stderr.on("data", d => {
-            const msg = d.toString();
-            process.stderr.write(msg);   /* show errors in terminal */
-            stderr += msg;
-        });
-
-        proc.on("close", code => {
-            if (code === 0) resolve(stdout);
-            else reject(new Error(stderr || `Exit code ${code}`));
-        });
-
-        proc.stdin.write(JSON.stringify(req), "utf8", () => proc.stdin.end());
-    });
 }
 
 function runCommand(command, args) {

@@ -3,12 +3,53 @@ import { getPlotData, addPlotData, getCodeColor } from './home-plot.js'
 import { isPrime, toUnderscore, formatOctalList, toCodeCfg } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
+let lastIndex = null;   /* Global Index for Cached Data */
+
+/* Global line style for each error type */
+const LINE_TYPES = {    bitErr: "solid", 
+                        wordTot: "dashdot", 
+                        wordErr: "dash", 
+                        wordFail: "dot" };
+
+/* Global configuration for default PGF layout */
+const PGF_LAYOUT = String.raw`
+\begin{axis}[
+    xlabel={$E_b/N_0$ (dB)},
+    ylabel={BER},
+    ymode=log,
+    grid=major,
+    legend pos=north west,
+    width=12cm,
+    height=8cm
+]
+`;
+const LATEX_ESCAPES = {
+    "\\": "\\textbackslash ",
+    "&": "\\&",
+    "%": "\\%",
+    "$": "\\$",
+    "#": "\\#",
+    "_": "\\_",
+    "{": "\\{",
+    "}": "\\}",
+    "~": "\\textasciitilde ",
+    "^": "\\textasciicircum ",
+};
+const UNESCAPES = {
+    "\\textbackslash ":    "\\",
+    "\\textasciitilde ":   "~",
+    "\\textasciicircum ":  "^",
+};
+
 
 export function parseToConfig (type) {
     /* Reset Export Simulation Settings */
     ExpConfig.sim = {};
     ExpConfig.code = {};
+    ExpConfig.dec = {};
     ExpConfig.poly = {};
+    ExpConfig.comps = {};
+    ExpConfig.comps.length = 0;
 
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
@@ -30,14 +71,14 @@ export function parseToConfig (type) {
             return 0;
         } 
 
-        Config.isExtended = UI.extFieldBox.checked ;  
+        Config.isExtended = UI.extFieldBox.checked;  
         if (Config.isExtended === true) {
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
+            UI.msgOut.textContent = `Currently run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
             Config.code.fieldVal = fieldVal ** polyDeg;   
             Config.poly.deg = polyDeg;
             Config.poly.vec = polyVec;                         
         } else {
-            UI.msgOut.textContent = `Run with Base-Field=${fieldVal}`;
+            UI.msgOut.textContent = `Currently Run with Base-Field=${fieldVal}`;
             Config.code.fieldVal = fieldVal;
             Config.poly.deg = 1;
             Config.poly.vec = "0";          
@@ -217,8 +258,7 @@ export function parseToConfig (type) {
                     ExpConfig.code.locator = Config.code.locator;
                     ExpConfig.code.paramVal = Config.code.paramVal;
                 }                
-            }       
-
+            }    
         }
         /* The remaining code requires only paramVal */
         else {
@@ -228,7 +268,40 @@ export function parseToConfig (type) {
             {
                 ExpConfig.code.paramVal = Config.code.paramVal;
             }
-        }       
+        }
+        /* Parsing mod code parameters */
+        {
+            /* Reset to initial state */
+            Config.code.mod.pos = [];   // JS array (containing pos0 & pos1)
+            Config.code.mod.vec = "";
+
+            Config.code.mod.op = Type.op[UI.mod.value];
+            if (UI.mod.value === "Extend" && UI.extendModBox.checked === false) {
+                Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
+                Config.code.mod.vec = getVector(UI.vecMod.value);
+            } 
+            if (UI.mod.value === "Augment" || UI.mod.value === "Lengthen") {
+                Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
+                Config.code.mod.vec = getVector(UI.vecMod.value);                
+            }
+            if (UI.mod.value === "Puncture" || UI.mod.value === "Expurgate") {
+                Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
+            }
+            if (UI.mod.value === "Shorten") {
+                Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
+                Config.code.mod.pos.push(parseInt(UI.pos1Mod.value));
+            }
+
+            /* Parsing to Export Setting Config */
+            {
+                ExpConfig.code.mod = {};
+                ExpConfig.code.mod.op = UI.mod.value;
+                ExpConfig.code.mod.pos = Config.code.mod.pos;
+                ExpConfig.code.mod.vec = Config.code.mod.vec;
+            }
+        }
+        /* Parsing compound codes */
+        /* |--> see "combineComponentData()*/
     }
 
     /* Break condition for GEN_INFO_EVENT */
@@ -241,16 +314,47 @@ export function parseToConfig (type) {
     if (UI.compoundBox.checked === true) {
         /* Assertion for the code is already combined */
         if (Config.comps.length < 2) {
-            console.log("Length of comps: ", Config.comps.length);
             UI.runOut.textContent = "Please combine code components first!";
             return 0;
-        }  
-        /* Must be set at the end to avoid  
-        * conflicting with the combining phase */              
+        } 
+        /* Copy "code" & "poly" from the first comp (Outer code), independent on the webpage */
+        const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
+        Config.code = structuredClone(dataComps[keys[0]].code);     // inherit fieldVal
+        Config.poly = structuredClone(dataComps[keys[0]].poly)      // inherit polyInfo
+        /* Overwrite the code type */          
         Config.code.type = UI.compoundCode.value;
+        console.log("INFO: Code type is overwritten to", Config.code.type);
+        if (Config.code.type === "Prod") {
+            /* Ensure all components are in standard form */
+            dataComps[keys[0]].code.isSys = true;
+            dataComps[keys[1]].code.isSys = true;
+        }
+        if (Config.code.type === "Concat") {
+            if (UI.erasureBox.checked === false) {
+                UI.runOut.textContent = "Please enable Erasure support for GMD decoding of Outer code";
+                return 0;
+            }
+        }
+        /* Parsing to Export Setting Config */
+        {
+            /* Available key comps in the "Component table", avoid storing duplicate key */
+            const compKeys = [...UI.compsData.querySelectorAll('option')].map(o => o.value);
+            /* For compound code, use this value to enable compound code construction
+             * and set back to default value (with event trigger) afterwards
+             * otherwise an error occurs when trying to display this code type */
+            ExpConfig.code.type = Config.code.type; 
+            ExpConfig.comps.length = compKeys.length;
+            ExpConfig.comps.data = [];
+            for (let i = 0; i < ExpConfig.comps.length; i++) {
+                const item = { key: "", code:{}, poly:{}};
+                item.key = compKeys[i];
+                item.code = structuredClone(dataComps[compKeys[i]].code);
+                item.poly = structuredClone(dataComps[compKeys[i]].poly);
+                ExpConfig.comps.data.push(item);
+            }
+        }        
     } else Config.comps = [];   /* Reset comps JS array */
     
-
     /* Parsing Decoder Information */
     {
         /* Assertions for decoder types */
@@ -327,15 +431,14 @@ export function parseToConfig (type) {
                 Config.code.paramVal = parseInt(UI.param["Prod"].value);
                 /* Parsing to Export Setting Config */
                 {
-                    ExpConfig.dec.Prod = {};
-                    ExpConfig.dec.Prod.iteration = Config.code.paramVal;
+                    ExpConfig.dec.iteration = Config.code.paramVal;
                 }
             }  
+            /* Force overwrite Config.code by the first comps configuration */
             if (Config.code.type === "Concat") {
-                // TODO
+                // Nothing to do right now
             }   
         }
-
     }
     return 1;  
 }
@@ -347,7 +450,7 @@ export function isDataAvailable () {
         console.log("Using webpage cached data with key: ", key);
         /* Update currTraceKey to use Erasure slider */
         currTraceKey.value = key;
-        return dataCache[key];
+        return key;
     }
     return null;
 }
@@ -364,15 +467,29 @@ export function isInfoAvailable (reqKey) {
 }
 
 export function getDataNew (res) {
-    let newName = `${Config.code.type} [F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}] `;
-    if (UI.typeRunning.value === "sim") newName += `${UI.decode.value} (${UI.channelType.value})`;
+    let newName = `${Config.code.type} [F${Config.code.fieldVal};${res.codeLen},${res.codeDim}]`;
+    if (UI.mod.value != "Idle") newName += ` (${UI.mod.value})`;
+    if (UI.typeRunning.value === "sim") {
+        newName += ` ${UI.decode.value} (${UI.channelType.value})`;
+        /* Include 'iteration' for Product code */
+        if (Config.code.type === "Prod") newName += ` (it:${Config.code.paramVal})`;  
+        /* Include 'delta' & 'ellMax' for LC-OS decoding */
+        if (UI.decode.value === "LC_OS_dec") 
+            newName += ` (d:${Config.dec.LC_OS.delta},e:${Config.dec.LC_OS.ellMax})`;        
+        /* Include 'mul' & 'size' for GSA decoding */
+        if (UI.decode.value === "GSA_list_dec") 
+            newName += ` (m:${Config.dec.GSA.mul},l:${Config.dec.GSA.size})`;
+        /* Include 'str' & 'size' for KVA decoding */
+        if (UI.decode.value === "KVA_list_dec") 
+            newName += ` (s:${Config.dec.KVA.strength},l:${Config.dec.KVA.size})`;        
+    }
     else newName += `${UI.decode.value} (${UI.typeRunning.value})`;
 
-    let wordErrName = `Word-Error ${newName}`;
+    let wordErrName = `P<sub>w,err</sub> ${newName}`;
     /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
     if (Config.dec.type === Type.decoding.ML_dec && Boolean(Config.dec.isSim) === false) 
         wordErrName = `Bhattacharyya Bound of ${Config.code.type} ` +
-                      `[F${Config.code.fieldVal}; ${res.codeLen}, ${res.codeDim}]`;
+                      `[F${Config.code.fieldVal};${res.codeLen},${res.codeDim}]`;
 
     let dataNew = {
         codeLen     : res.codeLen,
@@ -391,36 +508,35 @@ export function getDataNew (res) {
     for (const errKey of Type.errors) {     
         colors[errKey] = colorIndex++;
     } 
-    let perrs = [];
     for (let i = 0; i < res.lenPerr; i++) {
         let perr = {
             px: res.perr[i].px,
             bitErr: {
-                name: `Bit-Error ${newName}`,
+                name: `P<sub>b,err</sub> ${newName}`,
                 value: res.perr[i].bitErr,
                 color: getCodeColor(colors["bitErr"]),
-                lineType: "solid",
+                lineType: LINE_TYPES["bitErr"],
                 trace: {},
             },
             wordTot: {
-                name: `Word-Total ${newName}`,
+                name: `P<sub>w,tot</sub> ${newName}`,
                 value: res.perr[i].wordErr.map((word, idx) => word + res.perr[i].wordFail[idx]),
                 color: getCodeColor(colors["wordTot"]),
-                lineType: "dashdot",
+                lineType: LINE_TYPES["wordTot"],
                 trace: {},
             },        
             wordErr: {
                 name: wordErrName,
                 value: res.perr[i].wordErr,
                 color: getCodeColor(colors["wordErr"]),
-                lineType: "dash",
+                lineType: LINE_TYPES["wordErr"],
                 trace: {},
             },
             wordFail: {
-                name: `Word-Failure ${newName}`,
+                name: `P<sub>w,fail</sub> ${newName}`,
                 value: res.perr[i].wordFail,
                 color: getCodeColor(colors["wordFail"]),
-                lineType: "dot",
+                lineType: LINE_TYPES["wordFail"],
                 trace: {},          
             }
         };
@@ -436,18 +552,18 @@ export function getDataNew (res) {
         dataNew.perrArr.push(perr);
     }
 
-    /* Initialize Erasure rate in "Plotting area" */
-    UI.erasureOut.value = 0.0;      // px value
-    UI.erasureSlider.value = 0;     // px index
-    UI.erasureSlider.max = Math.max(res.lenPerr - 1, 1);
-
     /* Store in dataCache */ 
     const key = getUniqueKey("default");
     dataCache[key] = structuredClone(dataNew);
-
-    /* Set currTraceKey */
-    currTraceKey.value = key;
-
+    
+    if (res.lenPerr > 1) {
+        /* Initialize Erasure rate in "Plotting area" */
+        UI.erasureOut.value = 0.0;      // px value
+        UI.erasureSlider.value = 0;     // px index
+        UI.erasureSlider.disabled = false; 
+        UI.erasureSlider.max = Math.max(res.lenPerr - 1, 1);
+    } else UI.erasureSlider.disabled = true;     
+    currTraceKey.value = key;       /* Set currTraceKey */
     return dataNew;    
 }
 
@@ -473,67 +589,70 @@ function getUniqueKey(type) {
     const key_prefix = `${Config.code.type}<F${Config.code.fieldVal}> (PolyVec ${Config.poly.vec})`;  
 
     let key_infix = ``;
-    if (Config.code.type === "Lin") key_infix = `(Hash: ${Config.code.matrix.hash})`;
-    else if (Config.code.type === "RM") key_infix = `(Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
+    if (Config.code.type === "Lin") key_infix += ` (Hash: ${Config.code.matrix.hash})`;
+    else if (Config.code.type === "RM") key_infix += ` (Order: ${Config.code.orderVal} Length: ${Config.code.paramVal})`;
     else if (Config.code.type === "RS") 
-        key_infix = `(alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
+        key_infix += ` (alpha: ${Config.code.alpha} beta: ${Config.code.beta} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "GRS") 
-        key_infix = `(a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
+        key_infix += ` (a: ${Config.code.locator} d: ${Config.code.multiplier} k: ${Config.code.paramVal})`;
     else if (Config.code.type === "CC")
-        key_infix = `(G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
+        key_infix += ` (G_cc: ${Config.code.octalList} L: ${Config.code.paramVal})`;
     else if (Config.code.type === "Prod") {
+        key_infix += ` (iteration: ${Config.code.paramVal}) `;
         const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
-        key_infix += `(${keys.join(' ')})`;
+        key_infix += ` (${keys.join(' ')})`;
     }
-    else if (Config.code.type != "Gol") key_infix = `(Param: ${Config.code.paramVal})`;
+    else if (Config.code.type === "Concat") {
+        const keys = [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
+        key_infix += ` (${keys.join(' X ')})`;     
+    }
+    else if (Config.code.type != "Gol") key_infix = ` (Param: ${Config.code.paramVal})`;
+
+    /* code mod options */
+    key_infix += ` (Mod:${UI.mod.value}-p:[${Config.code.mod.pos}]-v:${Config.code.mod.vec})`;
 
     /* Building component code information only */
     if (type === "comp") {
-        return `${key_prefix} ${key_infix}`;
-    }
+        return `${key_prefix}${key_infix}`;
+    }    
 
-    let isDual = "";
-    if (Config.code.isDual === true) isDual = "(dual)";
-    let isSys = "";
-    if (Config.code.isSys === true) isSys = "(sys) ";
     let key_posfix = ``;
-
+    if (Config.code.isDual === true) key_posfix += ` (dual)`;
+    if (Config.code.isSys === true) key_posfix += ` (sys)`;
+    
     /* Running code information only */
-    if (type === "info") {
-        key_posfix = `${isDual} ${isSys}`;
-        return `${key_prefix} ${key_infix} ${key_posfix}`;
-    }
+    if (type === "info") return `${key_prefix}${key_infix}${key_posfix}`;
 
     /* Running simulation or calculation */
     if (UI.typeRunning.value === "sim") {
+        key_posfix += ` (${UI.channelType.value})`;
         if (UI.decode.value === "LC_OS_dec") {
-            key_posfix = `(${UI.decode.value} ` +
-                         `Delta: ${Config.dec.LC_OS.delta} ` +
-                         `EllMax: ${Config.dec.LC_OS.ellMax})`;
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Delta: ${Config.dec.LC_OS.delta}` +
+                          ` EllMax: ${Config.dec.LC_OS.ellMax})`;
         }
         else if (UI.decode.value === "GSA_list_dec") {
-            key_posfix = `(${UI.decode.value} ` +
-                         `Multi: ${Config.dec.GSA.mul} ` +
-                         `Size: ${Config.dec.GSA.size})`;
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Multi: ${Config.dec.GSA.mul}` +
+                          ` Size: ${Config.dec.GSA.size})`;
         }
         else if (UI.decode.value === "KVA_list_dec") {
-            key_posfix = `(${UI.decode.value} ` +
-                         `Strength: ${Config.dec.KVA.strength}) ` +
-                         `Size: ${Config.dec.KVA.size})`;
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Strength: ${Config.dec.KVA.strength})` +
+                          ` Size: ${Config.dec.KVA.size})`;
         }
-        else key_posfix = `(${UI.decode.value})`;
-        key_posfix += ` (${UI.channelType.value}) ${isDual} ${isSys}` +
-                      `( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal} ` +
-                      `(${Config.sim.startVal}dB->${Config.sim.stopVal}dB-` +
-                      `Step:${Config.sim.stepVal}) )`;
+        else key_posfix += ` (${UI.decode.value})`;
+        key_posfix += ` ( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal}` +
+                      ` (${Config.sim.startVal}dB->${Config.sim.stopVal}dB` +
+                      ` Step: ${Config.sim.stepVal}) )`;               
     }
     else {
-        key_posfix = `(${UI.decode.value}) (${UI.typeRunning.value})`;
+        key_posfix = `(${UI.typeRunning.value}) (${UI.decode.value})`;
     }
     if (UI.erasureBox.checked) key_posfix += ` (px: 0.0->${Config.sim.stopPxVal}-` +
                                              `Step:${Config.sim.stepPxVal})`;
 
-    return `${key_prefix} ${key_infix} ${key_posfix}`;
+    return `${key_prefix}${key_infix}${key_posfix}`;
 }
 
 export function parseMatrixFile(text) {
@@ -651,60 +770,87 @@ function getVector(input) {
     return `{${elements.join(",")}}`;
 }
 
-export function parseTexFile(text, key) {
-    const minEbNO = Number(text.match(/% minEbNO:\s*([^\n\r]+)/)?.[1].trim());
-    const stepEbNO = Number(text.match(/% stepEbNO:\s*([^\n\r]+)/)?.[1].trim());
-    const decType = text.match(/% decType:\s*([^\n\r]+)/)?.[1].trim();
-    const codeLen = Number(text.match(/% codeLen:\s*([^\n\r]+)/)?.[1].trim());
-    const codeDim = Number(text.match(/% codeDim:\s*([^\n\r]+)/)?.[1].trim());
-    const infoKey = text.match(/% infoKey:\s*([^\n\r]+)/)?.[1].trim();
+// reverse of the LaTeX escaping used in the export: "P\_x" -> "P_x"
+function latexUnescape(str) {
+    return str.replace(
+        /\\textbackslash |\\textasciitilde |\\textasciicircum |\\([&%$#_{}])/g,
+        (match, char) => char ?? UNESCAPES[match]
+    );
+}
 
-    const plots = [];
-    const regex = /coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{([^}]*)\}/g;
-    
-    let match;
-    while ((match = regex.exec(text)) !== null) {
-        const coordBlock = match[1];
-        const legend = match[2].replace(/\\_/g, "_").trim();
-        /* Extract only the y-values */
-        const errData = [...coordBlock.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)]
-            .map(m => Number(m[1]));
-        plots.push({
-            legend,
-            errData
-        });
+export function parseTexDataFile(text) {
+    const marker = "% === dataset ===";
+    const start = text.indexOf(marker);
+    if (start < 0) throw new Error("No '% === dataset ===' block found");
+    const body = text.slice(start + marker.length);
+
+    const get  = name => body.match(new RegExp(`^% ${name}:[ \\t]*(.*)$`, "m"))?.[1]?.trim();
+    const list = s => (s ? s.split(",").map(Number) : []);
+
+    const simKey = get("simKey");
+    if (!simKey) throw new Error("Missing '% simKey:' line");
+    if (dataCache[simKey]) {
+        console.log("Skipping already cached key:", simKey);
+        return null;                      // caller must handle null
     }
-    const dataNew = {
-        bitErr: {
-            name: plots[0].legend,
-            value: plots[0].errData,
-            color: getCodeColor(colorIndex++),
-            lineType: "solid"
-        },
-        wordErr: {
-            name: plots[1].legend,
-            value: plots[1].errData,
-            color: getCodeColor(colorIndex++),
-            lineType: "dash"
-        },
-        EbNO: {
-            start: minEbNO,
-            steps: stepEbNO
-        },
-        codeLen: codeLen,
-        codeDim: codeDim,
-        decType: decType,
-        infoKey: infoKey
+
+    const EbNO_const = list(get("EbNO_const"));
+
+    // one colour index per error type
+    const colors = {};
+    for (const errKey of Type.errors) colors[errKey] = colorIndex++;
+
+    const traceRe = /% pxVal:[ \t]*([^\n\r]*)\r?\n% errKey:[ \t]*(\w+)[\s\S]*?coordinates\s*\{([\s\S]*?)\}\s*;\s*\\addlegendentry\{(.*)\}/g;
+
+    const perrByPx = new Map();           // px string -> perr entry, in file order
+
+    for (const [, pxStr, errKey, coords, legend] of body.matchAll(traceRe)) {
+        const pxKey = pxStr.trim();
+
+        if (!perrByPx.has(pxKey)) {
+            const perr = { px: Number(pxKey) };
+            for (const k of Type.errors) {
+                perr[k] = { name: "", value: null, color: getCodeColor(colors[k]),
+                            lineType: LINE_TYPES[k], trace: {} };
+            }
+            perrByPx.set(pxKey, perr);
+        }
+
+        const entry = perrByPx.get(pxKey)[errKey];
+        if (!entry) {
+            console.warn(`Unknown errKey '${errKey}' at px=${pxKey}, skipped`);
+            continue;
+        }
+
+        // "P$_{\mathrm{b,err}}$ name" -> "P<sub>b,err</sub> name"
+        entry.name = legend.trim()
+            .split(/(\$_\{\\mathrm\{.*?\}\}\$)/)
+            .map(part => {
+                const m = part.match(/^\$_\{\\mathrm\{(.*)\}\}\$$/);
+                return m ? `<sub>${latexUnescape(m[1])}</sub>` : latexUnescape(part);
+            })
+            .join("");
+
+        entry.value = [...coords.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)].map(m => Number(m[1]));
+
+        const { x, y } = getPlotData(EbNO_const, entry.value);
+        entry.trace = addPlotData(x, y, entry.name, entry.color, entry.lineType);
+    }
+
+    const perrArr = [...perrByPx.values()];
+
+    return {
+        codeLen: Number(get("codeLen")),
+        codeDim: Number(get("codeDim")),
+        lenPerr: perrArr.length,          // number of px values actually parsed
+        EbNO_const,
+        peVals:  list(get("peVals")),
+        decType: get("decType"),
+        infoKey: get("infoKey"),
+        simKey,
+        perrArr,
+        trace:   [],
     };
-    /* Store in dataCache */ 
-    dataCache[key] = structuredClone(dataNew);
-
-    /* Modify Config-EbNO for "uncodedDataPlot" */
-    Config.sim.startVal = minEbNO;
-    Config.sim.stepVal = stepEbNO;
-    Config.sim.stopVal = minEbNO + (plots[0].errData.length-1) * stepEbNO;
-
-    return dataNew;
 }
 
 export function parseJSONSettingFile (text) {
@@ -736,7 +882,13 @@ export function parseJSONSettingFile (text) {
     {
         UI.dualBox.checked = cfg.code.isDual;
         UI.systematicBox.checked = cfg.code.isSys;
-        UI.code.value = cfg.code.type;
+        if (cfg.code.type === "Prod" || cfg.code.type === "Concat") {
+            console.log("Compound code detected");
+            UI.code.value = "";     /* Compound code isn't defined in the selected list */
+            UI.compoundBox.checked = true;
+            UI.compoundBox.dispatchEvent(new Event("change"));  /* Event triggered required */
+        } 
+        else UI.code.value = cfg.code.type;
         UI.code.dispatchEvent(new Event("change"));  /* Event triggered required */
         UI.param[cfg.code.type].value = cfg.code.paramVal;
         switch (cfg.code.type) {
@@ -763,58 +915,129 @@ export function parseJSONSettingFile (text) {
             default:
                 break;  
         }
+
+        /* Parsing Code Mod Information */
+        {
+            UI.mod.value = cfg.code.mod.op;
+            UI.mod.dispatchEvent(new Event("change"));  /* Event triggered required */
+            if (cfg.code.mod.op === "Extend") {
+                if (cfg.code.mod.vec != "") UI.extendModBox.checked = true;
+                UI.extendModBox.dispatchEvent(new Event("change"));  /* Event triggered required */
+            }
+            UI.vecMod.value = cfg.code.mod.vec;
+            UI.pos0Mod.value = cfg.code.mod.pos[0];
+            if (cfg.code.mod.pos.length == 2) 
+                UI.pos1Mod.value = cfg.code.mod.pos[1];
+        }
+        /* Parsing Components Code Information */
+        {
+            for (let i = 0; i < cfg.comps.length; i++) {
+                const compKey = cfg.comps.data[i].key;
+                addComponentData(compKey, cfg.comps.data[i]);
+            }
+        }
+
     }
 
     /* Parsing Decoders Information */
     {
-        UI.channelType.value = cfg.code.simType;
+        UI.channelType.value = cfg.dec.channel;
         UI.channelType.dispatchEvent(new Event("change"));  /* Event triggered required */
-        UI.decode.value = cfg.code.decType;
+        UI.decode.value = cfg.dec.type;
         UI.decode.dispatchEvent(new Event("change"));  /* Event triggered required */
-        UI.typeRunning.value = cfg.code.isSim;
+        UI.typeRunning.value = cfg.dec.isSim;
         UI.typeRunning.dispatchEvent(new Event("change"));  /* Event triggered required */
 
         /* Parsing unique decoder parameters */
-        switch (cfg.code.decType) {
+        switch (cfg.dec.type) {
             case "LC_OS_dec":
-                UI.lc_osd.delta.value = cfg.code.lc_os_dec.delta;
-                UI.lc_osd.ellMax.value = cfg.code.lc_os_dec.ellMax;
+                UI.lc_osd.delta.value = cfg.dec.lc_os_dec.delta;
+                UI.lc_osd.ellMax.value = cfg.dec.lc_os_dec.ellMax;
                 break;
             case "GSA_list_dec":
-                UI.GSA.mul.value = cfg.code.GSA_list_dec.mul;
-                UI.GSA.size.value = cfg.code.GSA_list_dec.size;
+                UI.GSA.mul.value = cfg.dec.GSA_list_dec.mul;
+                UI.GSA.size.value = cfg.dec.GSA_list_dec.size;
                 break;
             case "KVA_list_dec":
-                UI.KVA.strength.value = cfg.code.KVA_list_dec.strength;
-                UI.KVA.size.value = cfg.code.KVA_list_dec.size;
+                UI.KVA.strength.value = cfg.dec.KVA_list_dec.strength;
+                UI.KVA.size.value = cfg.dec.KVA_list_dec.size;
                 break;
             default:
                 break;
         }
+        /* Parsing unique decoder parameters for compound codes */
+        if (cfg.code.type === "Prod")
+            UI.param["Prod"].value = cfg.dec.iteration;
     }
 }
 
 export function updateCacheData () {
-    const dataCacheSelect = UI.cacheData;
-    // rebuild dropdown from cache
-    dataCacheSelect.innerHTML = "";
+    lastIndex = null;
+    const list = UI.cacheData;
+    /* rebuild dropdown from cache */
+    list.innerHTML = "";
+    /* Update the available data list if needed */
+    Object.keys(dataCache).forEach((key, i) => {
+        const el = document.createElement("div");
+        el.className = "item";
+        el.setAttribute("role", "option");
+        el.dataset.value = key;     // same as opt.value
+        el.textContent = key;       // same as opt.textContent
+        list.appendChild(el);
+    });    
+}
+export function getSelectedCacheKeys() {
+    return [...UI.cacheData.querySelectorAll(".item.selected")]
+        .map(el => el.dataset.value);
+}
+export function handleCacheClick(e) {
+    const list = UI.cacheData;
+    const item = e.target.closest(".item");
+    if (!item) return;
 
-    // Update the available data list if needed
-    Object.keys(dataCache).forEach(key => {
-        const opt = document.createElement("option");
-        opt.value = key;
-        opt.textContent = key;
-        dataCacheSelect.appendChild(opt);
-    });
+    const items = [...list.children];
+    const idx = items.indexOf(item);
+
+    if (e.shiftKey && lastIndex !== null) {
+        const [a, b] = [Math.min(lastIndex, idx), Math.max(lastIndex, idx)];
+        items.forEach((el, i) => el.classList.toggle("selected", i >= a && i <= b));
+    } else {
+        item.classList.toggle("selected");
+        lastIndex = idx;
+    }
+}
+export function updateCodeInfo(key) {
+    if (key === undefined) {
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "";
+        return;        
+    } 
+    const infoKey = dataCache[key].infoKey;
+    if (!infoKey) {
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "";
+        return;        
+    } 
+    const info = isInfoAvailable(infoKey);
+    if (info) {
+        UI.matHash.value = info.hash;
+        UI.codeOut.textContent = info.data;
+    } else {
+        UI.matHash.value = "xxxxxxxxx";
+        UI.codeOut.textContent = "Information of this code is not available -- Please generate!";
+    }
 }
 
-export function addComponentData () {
-    const key = getUniqueKey("comp");
+export function addComponentData (inputKey= null, cfg) {
+    const key = inputKey || getUniqueKey("comp");
     if (dataComps[key]) {
         UI.compoundOut.textContent = "Component is available!";
         return;
     } else {
-        dataComps[key] = structuredClone(Config.code);
+        dataComps[key] = {
+            code: structuredClone(cfg.code),
+            poly: structuredClone(cfg.poly),
+        };
     }
 
     /* Re-build the component-dropdown */
@@ -853,136 +1076,112 @@ export function combineComponentData () {
         return 0;
     }
 
-    const first = dataComps[keys[0]];
-    const comps = [first];
+    const firstCode = dataComps[keys[0]].code;
+    const comps = [firstCode];
     for (let i = 1; i < keys.length; i++) {
         /* Combining for Product code */
-        const temp = dataComps[keys[i]];
+        const tempCode = dataComps[keys[i]].code;
         if (UI.compoundCode.value === "Prod") {
-            if (first.fieldVal != temp.fieldVal) {
+            if (firstCode.fieldVal != tempCode.fieldVal) {
                 UI.compoundOut.textContent = "Components must have same field";
                 return 0;
             }
-            comps.push(temp);
+            comps.push(tempCode);
         }
         /* Combining for Concatenated code */
         if (UI.compoundCode.value === "Concat") {
-            UI.compoundOut.textContent = "Concatenated code is not available at the moment!";
-            return 0;
+            comps.push(tempCode);
         }
     }
-    /* Parse back to Config */
-    Config.comps = comps.map(c => toCodeCfg(c));
-    console.log("JS comps:", JSON.stringify(Config.comps, null, 2));
+    /* Parse back to Config (still be in JS form) */
+    Config.comps = comps;
     return 1;
 }
 
-export function exportCacheDataToCSV() {
-    const dataCacheSelect = UI.cacheData;
-    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
-    const datasets = getSelectedCacheData(dataCacheKeys);
-    const csvHandle = buildCSV(datasets);
-
-    return csvHandle;
-}
-
-function getSelectedCacheData (dataCacheKeys) {
-    const datasets = [];
-    /* Add selected cached Data to traces (if available) */
-    if(dataCacheKeys.length != 0) {
-        dataCacheKeys.forEach(key => {
-            for (const errKey of Type.errors) {
-                const p_err = dataCache[key][errKey];
-
-                if (p_err.value == null) return 0;
-
-                const {x, y} = getPlotData(dataCache[key], p_err.value);
-                datasets.push({ name: p_err.name, 
-                                style: p_err.lineType, 
-                                color: p_err.color,
-                                start : dataCache[key].EbNO.start,
-                                steps : dataCache[key].EbNO.steps,
-                                decType : dataCache[key].decType,
-                                codeLen : dataCache[key].codeLen,
-                                codeDim : dataCache[key].codeDim,
-                                infoKey : dataCache[key].infoKey, 
-                                x, y });
-            }
-        });        
-    }
-    return datasets;    
-}
-
-function buildCSV(datasets) {
-    const maxLen = Math.max(...datasets.map(d => d.x.length));
-
-    // header
-    const header = datasets
-        .map(d => [`x_${d.name}`, `y_${d.name}`])
-        .flat()
-        .join(",");
-
-    const rows = [header];
-
-    for (let i = 0; i < maxLen; i++) {
-        const row = datasets.map(d => {
-            return [
-                d.x[i] ?? "",
-                d.y[i] ?? ""
-            ];
-        }).flat();
-
-        rows.push(row.join(","));
+export function exportCacheDataToPGF(includeLayout = true) {
+    const keys = getSelectedCacheKeys();  
+    let graph = ``;
+    let layout = ``;
+    if (keys.length === 0) {
+        UI.fileOut.textContent = "Please select data to export";
+        return {graph, layout};
     }
 
-    return rows.join("\n");
-}
+    const datasets = keys.map(key => {
+        const c = dataCache[key];
+        return {
+            // meta, once per cache key
+            codeLen:    c.codeLen,
+            codeDim:    c.codeDim,
+            pxPts:      c.lenPerr,
+            EbNO_const: c.EbNO_const,
+            peVals:     c.peVals,
+            decType:    c.decType,
+            infoKey:    c.infoKey,
+            simKey:     key,
+            // one trace per (px value, error type), skipping traces without data
+            traces: c.perrArr.flatMap(perr =>
+                Type.errors
+                    .filter(errKey => perr[errKey].value != null)
+                    .map(errKey => {
+                        const { name, lineType, color, value } = perr[errKey];
+                        const { x, y } = getPlotData(c.EbNO_const, value);
+                        return { errKey, name, style: lineType, color, pxVal: perr.px, x, y };
+                    })
+            ),
+        };
+    });
 
-export function exportCacheDataToPGF() {
-    const dataCacheSelect = UI.cacheData;
-    const dataCacheKeys = Array.from(dataCacheSelect.selectedOptions).map(opt => opt.value);
-    const datasets = getSelectedCacheData(dataCacheKeys);
-    return {
-        graph: buildPgfPlot(datasets),
-        layout: buildPgfLayout()
+    // "hsl(h, s%, l%)" -> pgfplots rgb colour
+    const toPgfColor = hsl => {
+        const m = hsl.match(/hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/);
+        if (!m) return "{rgb,255:red,0;green,0;blue,0}";
+        const h = ((Number(m[1]) % 360) + 360) % 360;
+        const s = Number(m[2]) / 100;
+        const l = Number(m[3]) / 100;
+        const a = s * Math.min(l, 1 - l);
+        const f = n => {
+            const k = (n + h / 30) % 12;
+            return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255);
+        };
+        return `{rgb,255:red,${f(0)};green,${f(8)};blue,${f(4)}}`;
     };
-}
 
-function buildPgfLayout() {
-    return `
-\\begin{axis}[
-    xlabel={$E_b/N_0$ (dB)},
-    ylabel={BER},
-    ymode=log,
-    grid=major,
-    legend pos=north west,
-    width=12cm,
-    height=8cm
-]
+    const escape = str => str.replace(/[\\&%$#_{}~^]/g, c => LATEX_ESCAPES[c]);
+
+    // "P<sub>b,err</sub> name" -> "P$_{\mathrm{b,err}}$ name"
+    const toLegend = name => name
+        .split(/(<sub>.*?<\/sub>)/)
+        .map(part => {
+            const m = part.match(/^<sub>(.*)<\/sub>$/);
+            return m ? `$_{\\mathrm{${escape(m[1])}}}$` : escape(part);
+        })
+        .join("");
+
+    const plots = datasets.map(m => {
+        const header = `
+% === dataset ===
+% codeLen: ${m.codeLen}
+% codeDim: ${m.codeDim}
+% pxPts: ${m.pxPts}
+% EbNO_const: ${m.EbNO_const}
+% peVals: ${m.peVals}
+% decType: ${m.decType}
+% infoKey: ${m.infoKey}
+% simKey: ${m.simKey}
 `;
-}
 
-function buildPgfPlot(datasets) {
+        const traces = m.traces.map(ds => {
+            const coordinates = ds.x.map((xv, i) => `(${xv}, ${ds.y[i]})`).join("\n");
+            const options = [
+                `color=${toPgfColor(ds.color)}`,
+                Type.lineStyle[ds.style],
+                "thick",
+            ].filter(Boolean).join(",\n");
 
-    const plots = datasets.map((ds) => {
-        const coordinates = ds.x
-            .map((xVal, i) => `(${xVal}, ${ds.y[i]})`)
-            .join('\n');
-        const lineStyle = Type.lineStyle[ds.style];
-        const options = [
-            `color=${hslToPgfRgb(ds.color)}`,
-            lineStyle,
-            'thick'
-        ].filter(Boolean)   // Remove the empty string in case of default ('solid')
-         .join(',\n');
-
-        return `
-% minEbNO: ${ds.start} 
-% stepEbNO: ${ds.steps} 
-% decType: ${ds.decType} 
-% codeLen: ${ds.codeLen}  
-% codeDim: ${ds.codeDim}         
-% infoKey: ${ds.infoKey}
+            return `
+% pxVal: ${ds.pxVal}
+% errKey: ${ds.errKey}
 \\addplot[
 ${options}
 ]
@@ -990,11 +1189,15 @@ coordinates {
 ${coordinates}
 };
 
-\\addlegendentry{${escapeLatex(ds.name)}}
+\\addlegendentry{${toLegend(ds.name)}}
 `;
-    }).join('\n');
+        }).join("");
 
-    return `
+        return header + traces;
+    }).join("\n");
+
+    graph = includeLayout
+        ? `
 \\pgfplotsset{compat=1.18}
 
 \\begin{tikzpicture}
@@ -1006,68 +1209,8 @@ ${plots}
 \\end{axis}
 
 \\end{tikzpicture}
-`;
+`
+        : plots;
+
+    return { graph, layout: PGF_LAYOUT };
 }
-
-function hslToPgfRgb(hsl) {
-    const { r, g, b } = hslToRgbString(hsl);
-
-    return `{rgb,255:red,${r};green,${g};blue,${b}}`;
-}
-
-function hslToRgbString(hsl) {
-    const match = hsl.match(
-        /hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/
-    );
-
-    if (!match) {
-        return { r: 0, g: 0, b: 0 };
-    }
-
-    let h = Number(match[1]);
-    let s = Number(match[2]) / 100;
-    let l = Number(match[3]) / 100;
-
-    h = ((h % 360) + 360) % 360; // normalize
-
-    const c = (1 - Math.abs(2 * l - 1)) * s;
-    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-    const m = l - c / 2;
-
-    let r = 0, g = 0, b = 0;
-
-    if (0 <= h && h < 60) {
-        r = c; g = x; b = 0;
-    } else if (60 <= h && h < 120) {
-        r = x; g = c; b = 0;
-    } else if (120 <= h && h < 180) {
-        r = 0; g = c; b = x;
-    } else if (180 <= h && h < 240) {
-        r = 0; g = x; b = c;
-    } else if (240 <= h && h < 300) {
-        r = x; g = 0; b = c;
-    } else {
-        r = c; g = 0; b = x;
-    }
-
-    return {
-        r: Math.round((r + m) * 255),
-        g: Math.round((g + m) * 255),
-        b: Math.round((b + m) * 255)
-    };
-}
-
-function escapeLatex(str) {
-    return str
-        .replace(/\\/g, '\\textbackslash ')
-        .replace(/&/g, '\\&')
-        .replace(/%/g, '\\%')
-        .replace(/\$/g, '\\$')
-        .replace(/#/g, '\\#')
-        .replace(/_/g, '\\_')
-        .replace(/{/g, '\\{')
-        .replace(/}/g, '\\}')
-        .replace(/~/g, '\\textasciitilde ')
-        .replace(/\^/g, '\\textasciicircum ');
-}
-

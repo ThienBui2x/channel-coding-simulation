@@ -41,8 +41,8 @@ export function polyVecToDeg(polyVecStr) {
 /* ------------------- Conversion from JS Config to C++ BER-configs -------------------- */
 export function toSimCfg(code) {
     return {
-        errorBitsGoal   : Number(code.goalVal),
-        maxTotalBits    : Number(code.maxVal),
+        errorWordsGoal   : Number(code.goalVal),
+        maxTotalWords    : Number(code.maxVal),
         startEbNO       : Number(code.startVal),
         stopEbNO        : Number(code.stopVal),
         stepEbNO        : Number(code.stepVal),
@@ -57,16 +57,18 @@ export function toCodeCfg(code) {
         type            : String(code.type),
         isDual          : Boolean(code.isDual),
         isSys           : Boolean(code.isSys),
+        op              : Number(code.mod.op),
         param           : Number(code.paramVal),
         matType         : String(code.matrix.type),
-        // matHash         : String(code.matrix.hash),      // For native-build
         matrix          : String(code.matrix.value),    
         order           : Number(code.orderVal),
         alpha           : Number(code.alpha),
         beta            : Number(code.beta),
         locator         : String(code.locator),
         multiplier      : String(code.multiplier),
-        octal           : String(code.octalList)        
+        octal           : String(code.octalList),
+        pos             : code.mod.pos,     // Still JS array
+        vec             : String(code.mod.vec)       
     };
 }
 export function toDecCfg(code) {

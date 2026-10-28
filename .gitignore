@@ -3,9 +3,6 @@
 # Express and its dependencies
 node_modules/
 
-# User Database
-*.db
-
 # Redis background savings
 *.rdb
 

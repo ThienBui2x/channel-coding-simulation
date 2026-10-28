@@ -110,6 +110,29 @@ body {
     border-radius: 6px;
     background: #f9fef9;    
 }
+/* listbox-specific overrides; must come AFTER .form-box */
+.form-box.listbox {
+    box-sizing: border-box;   /* padding + border stay inside width: 100% */
+    height: 240px;            /* fixed height, overrides height: auto */
+    overflow-x: hidden;       /* never grow or scroll sideways */
+    overflow-y: auto;         /* vertical scroll for many rows */
+    padding: 0;               /* rows carry their own padding (see below) */
+}
+.form-box.listbox .item {
+    padding: 6px 8px;
+    border-bottom: 1px solid #c9d3f0;   /* separator line, matches the blue border */
+    cursor: pointer;
+    user-select: none;
+    white-space: normal;
+    overflow-wrap: anywhere;            /* break long keys with no spaces */
+}
+.form-box.listbox .item:last-child {
+    border-bottom: none;
+}
+.form-box.listbox .item.selected {
+    background: #1b3baf;                /* same blue as the border */
+    color: #fff;
+}
 
 .form-button {
     width: auto;
@@ -192,7 +215,7 @@ textarea[readonly] {
 /* browser doesn't start text selection while dragging */
 #comps-select, .drag-ghost { user-select: none; -webkit-user-select: none; }
 #comp-dropzone {
-    min-height: 75px; width: 65%; padding: 8px;
+    min-height: 75px; width: 50%; padding: 8px;
     border: 2px dashed #aaa; border-radius: 6px;
     display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
     color: #888;
@@ -211,14 +234,24 @@ textarea[readonly] {
     border-radius: 4px; opacity: .85;
 }
 
-.select-scroll {
-    max-width: 100%;
-    overflow-x: auto;
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    vertical-align: middle;
 }
-.select-scroll select {
-    width: 600px;
-    min-width: 100%;
-}
+.icon-btn:hover { background: rgba(128, 128, 128, 0.2); }
+.icon-btn:active svg { transform: rotate(180deg); transition: transform 0.2s; }
+
+#qrBox { min-width: 100px; min-height: 100px; }
 
 #graph {
     display: flex;

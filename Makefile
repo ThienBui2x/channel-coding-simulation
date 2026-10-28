@@ -14,8 +14,6 @@ TEST_REPORT_DIR ?= $(OUT_TEST_DIR)/report
 
 # Output
 OUT_JS = $(OUT_DIR)/module.js
-OUT_BIN = $(OUT_DIR)/build.out
-LOG_BIN = $(OUT_DIR)/build.log
 RES_BIN = $(OUT_DIR)/result.json
 
 # Native C++ Compiling Flags
@@ -30,8 +28,8 @@ INCLUDES =                        \
   -I$(CECCO_WEB_ROOT)/codes       \
   -I$(CECCO_WEB_ROOT)/codes/test  \
 
-EXTEND_FIELD ?= 1
-FIELD_ID ?= 2
+EXTEND_FIELD ?= 0
+FIELD_ID ?= 3
 POLY_VEC ?= std::array{1,1,1,1,1}
 
 DEFINES =                         \
@@ -56,9 +54,8 @@ EM_FLAGS =                        \
   ${DEFINES}
 
 # Make rules
-.PHONY: wasm native
+.PHONY: wasm 
 wasm: 	${OUT_JS}
-native: ${OUT_BIN}
 
 ###################### EMSCRIPTEN BUILD RULE ######################
 $(OUT_JS): $(SRC_JS)
@@ -66,13 +63,7 @@ $(OUT_JS): $(SRC_JS)
 	$(EMCC) $(SRC_JS) $(EM_FLAGS) -o $(OUT_JS)
 ###################################################################
 
-###################### NATIVE BUILD RULE ######################
-$(OUT_BIN): $(SRC_BIN)
-	@mkdir -p $(OUT_DIR)
-	$(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) -DRESULT_PATH=\"${RES_BIN}\" $< -o $@ 2> $(LOG_BIN)
-###################################################################
-
-################## MANUAL TEST .CPP BUILD RULE ####################
+################### MANUAL TEST .CPP BUILD RULE ###################
 # $<       	: first prerequisite (the .cpp file in this case)
 # $@       	: (output) target name (what you type after 'make')
 # 2>		: redirect descripter for stderr (2) to .log file 
@@ -102,12 +93,8 @@ $(TEST_BIN_DIR) $(TEST_LOG_DIR):
 ########################## CLEANING RULE ##########################
 clean-wasm:
 	rm -rf $(OUT_DIR)/wasm
-clean-native:
-	rm -rf $(OUT_DIR)/native
 clean-tests:
 	rm -rf $(TEST_BIN_DIR) $(TEST_LOG_DIR)  
 clean-reports:
 	rm -rf $(TEST_REPORT_DIR)
-clean-all:
-	rm -rf $(OUT_DIR)
 ###################################################################

@@ -4,14 +4,6 @@
     <meta charset="utf-8">
     <title>CECCO Web Simulation</title>
 </head>
-    <div id="before-log" class="form-group" style="display:flex; justify-content:flex-end; gap:10px;">
-        <button id="log-btn" class="form-button">Login</button>
-        <button id="reg-btn" class="form-button">Register</button>
-    </div>
-    <div id="after-log" class="form-group" style="display:none; justify-content:flex-end; gap:10px;">
-        <p id="user-output" style="color: #16b911"></p>
-        <button id="out-btn" class="form-button">Logout</button>
-    </div>
     <h1 style="text-align: center;">CECCO Web Simulation</h1>
 
     <div class="container">
@@ -33,12 +25,12 @@
                         <div class="form-group">
                             <input type="checkbox" id="polyDegBox" disabled>
                             <label class="form-label">Polynomial Degree:</label>
-                            <input type="number" id="polyDeg-select" class="form-input" value="2" min="1" disabled> 
+                            <input type="number" id="polyDeg-select" class="form-input" value="1" min="1" disabled> 
                         </div>
                         <div class="form-group">
                             <input type="checkbox" id="polyVecBox" disabled>
                             <label class="form-label">Polynomial Vector:</label>
-                            <input type="text" id="polyVec-select" class="form-input" value="(1,1,1)" disabled>
+                            <input type="text" id="polyVec-select" class="form-input" value="0" disabled>
                         </div>
                     </div>
 
@@ -59,12 +51,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label" line1="Target number of error bits"> Goal:</label>
-                    <select id="goal-select" class="form-input" style="width: auto;">
-                        <option value="200">200</option>
-                        <option value="500">500</option>
-                        <option value="1000">1000</option>
-                        <option value="5000">5000</option>
-                    </select>                    
+                    <input id="goal-select" class="form-input" value="100">                  
                     <label class="form-label" line1="Maximum number of bits transimission"> Max:</label>
                     <select id="max-select" class="form-input" style="width: auto;">
                         <option value="1000000">10⁶</option>
@@ -82,6 +69,7 @@
                     <input type="number" id="stop-select" class="form-input" value="4" min="-1">    
                     <label class="form-label" line1="Step EbNO in dB"> Step:</label> 
                     <select id="step-select" class="form-input">
+                        <option value="2">2</option>
                         <option value="1">1</option>
                         <option value="0.5">0.5</option>
                         <option value="0.25">0.25</option>
@@ -241,6 +229,34 @@
                 </div>
                 <div id="code-fields" style="display:none;">
                     <div class="form-group">
+                        <label class="form-label">-- Mod type:</label>
+                        <select id="mod-select" class="form-input" style="width: auto;">
+                            <option value="Idle">--Select Mod--</option>
+                            <option value="Extend">Extending</option>
+                            <option value="Augment">Augmenting</option>
+                            <option value="Lengthen">Lengthening</option>
+                            <option value="Puncture">Puncturing</option>
+                            <option value="Expurgate">Expurgating</option>
+                            <option value="Shorten">Shortening</option>
+                        </select>
+                        <div id="extend-mod-field" style="display:none;">
+                            <input type="checkbox" id="extendModBox" checked>
+                            <label class="form-label">Auto?</label>  
+                        </div>
+                        <div id="pos0-mod-field" style="display:none;">
+                            <label class="form-label">pos0:</label>
+                            <input type="number" id="pos0-mod" class="form-input" value="" min="0">                              
+                        </div>
+                        <div id="pos1-mod-field" style="display:none;">
+                            <label class="form-label">pos1:</label>
+                            <input type="number" id="pos1-mod" class="form-input" value="" min="0">                              
+                        </div>                        
+                        <div id="vec-mod-field" style="display:none;">
+                            <label class="form-label">vec:</label>
+                            <input type="text" id="vec-mod" class="form-input" value=""> 
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label id="dual-label" class="form-label"><input type="checkbox" id="dualBox"> 
                             Get dual code? 
                         </label>                        
@@ -273,7 +289,7 @@
                         <label class="form-label"> ]</label>                              
                     </div> 
                     <div class="form-group">
-                        <select id="comps-select" class="form-box" style="width: 35%;" multiple size="4"></select>
+                        <select id="comps-select" class="form-box" style="width: 50%;" multiple size="4"></select>
                         <br><br>     
                         <div id="comp-dropzone">Drop components here</div>                                                                          
                     </div>
@@ -307,6 +323,7 @@
                             <option value="GSA_list_dec" disabled>GSA List Decoding</option>
                             <option value="VI_list_dec" disabled>VI List Decoding</option>
                             <option value="KVA_list_dec" disabled>KVA List Decoding</option>
+                            <option value="Pat_dec" disabled>Patterson Decoding</option>
                         </select>
                         <label id="run-label" class="form-label"
                                 line1="Simulation: Acquire data points from simulation"
@@ -330,19 +347,28 @@
                     </div>  
                     <div id="GSA-params" style="display: none;">
                         <div class="form-group">
-                            <label class="form-label-s1"> ------ GSA List Dec params -- [ </label>
+                            <label class="form-label-s1"> >>>> GSA List Dec params -- [ </label>
+                            <button type="button" id="GSA-reload" class="icon-btn" title="Reload" aria-label="Reload">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="23 4 23 10 17 10"></polyline>
+                                    <polyline points="1 20 1 14 7 14"></polyline>
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                                </svg>
+                            </button>                            
                             <label class="form-label-s1"> Multiplicity:</label>
-                            <input type="number" id="GSA-mul" class="form-input" value="">  
+                            <input type="number" id="GSA-mul" class="form-input" value="" min="1">  
                             <label class="form-label-s1"> Size:</label>
-                            <input type="number" id="GSA-size" class="form-input" value="4">  
-                            <label class="form-label-s1"> ] >>> New t_max: </label>
+                            <input type="number" id="GSA-size" class="form-input" value="" min="1">  
+                            <label class="form-label-s1"> ] >>>> New t_max: </label>
                             <input type="number" id="GSA-tmax" class="form-input" value="" readonly> 
                             <p id="tmax-output"></p>
                         </div>                                                                  
                     </div>
                     <div id="KVA-params" style="display: none;">
                         <div class="form-group">
-                            <label class="form-label-s1"> ------ KVA List Dec params -- [ </label>
+                            <label class="form-label-s1"> >>>> KVA List Dec params -- [ </label>
                             <label class="form-label-s1"> Strength:</label>
                             <input type="number" id="KVA-strength" class="form-input" value="7">  
                             <label class="form-label-s1"> Size:</label>
@@ -351,7 +377,7 @@
                         </div>                                                                  
                     </div>
                     <div id="Prod-dec-params" style="display: none;">
-                            <label class="form-label-s1"> ------ Product Code Dec params -- [ </label>
+                            <label class="form-label-s1"> >>>>s Product Code Dec params -- [ </label>
                             <label class="form-label-s1"> Iteration:</label>
                             <input type="number" id="Prod-iteration" class="form-input" value="2" min="2">   
                             <label class="form-label-s1"> ]</label>                        
@@ -365,32 +391,33 @@
                 <div class="form-group" style="justify-content: center;">
                     <label class="form-label-h1">----- WebData Simulation -----</label>
                 </div>
-                <div class="select-scroll">
-                    <select id="data-select" class="form-box" multiple size="10"></select>
-                </div>
-                <br><br> 
                 <div class="form-group">
-                    <label class="form-label">Cached Data:</label>
-                    <button id="plot-btn" class="form-button">Plot</button>
-                    <button id="deleteCache-btn" class="form-button">Delete</button>
+                    <div id="data-list" class="form-box listbox" role="listbox" aria-multiselectable="true">
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" line1="Import Data from .tex file">Import .tex data: </label>
-                    <input type="file" id="tex-file" accept=".tex">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">File name:</label>
+                    <label class="form-label">Filename</label>
                     <input type="text" id="file-name" class="form-input" style="width: 100px;" value="data.tex">
-                    <button id="export-btn" class="form-button">Export</button>
-                    <p id="file-output">Please choose data to export!</p>
-                </div>   
+                    <label class="form-label-s1"><input type="checkbox" id="expDataLayoutBox" checked>
+                        with layout?
+                    </label>
+                    <button id="expData-btn" class="form-button">Export</button>
+                    <label class="form-label"> | Import </label>
+                    <input type="file" id="tex-file" accept=".tex">             
+                </div> 
+                <div class="form-group">
+                    <button id="plot-btn" class="form-button">Plot</button>
+                    <button id="deleteCache-btn" class="form-button">Delete</button>                    
+                    <p id="file-output">Please choose data to export!</p>   
+                </div>
                 <div class="custom-line"></div> 
                 <!-------------------------------------------------------------------------->
                 <div class="form-group">
-                    <label class="form-label">Simulation Settings:</label>
+                    <label class="form-label">Simulation Settings</label>
                     <button id="expcfg-btn" class="form-button">Export</button>
                     <button id="qr-btn" class="form-button">QR Code</button>
-                    <label class="form-label">| Import</label>
+                    <button id="qr-toggle" type="button" aria-label="Show/hide QR code">&#9660;</button> <!-- ▼ -->               
+                    <label class="form-label"> | Import</label>
                     <input type="file" id="json-file" accept=".json">
                     
                 </div>
@@ -425,6 +452,7 @@
                         <label class="form-label-s1"><input type="checkbox" id="GSALDecBox" checked>GSA LDec</label>
                         <label class="form-label-s1"><input type="checkbox" id="VILDecBox" checked>VI LDec</label>
                         <label class="form-label-s1"><input type="checkbox" id="KVALDecBox" checked>KVA LDec</label>
+                        <label class="form-label-s1"><input type="checkbox" id="PatDecBox" checked>Pat Dec</label>
                     </div>
                 </div>
                 <div class="form-group">
@@ -484,54 +512,6 @@
         </div>
     </div>
     <!-------------------------------------------------------------------------->
-    <div id="open-log" class="modal hidden">
-        <div class="modal-content">
-            <h3>Login</h3>
-            <input id="log-user" placeholder="username">
-            <input id="log-pass" type="password" placeholder="password">
-               
-            <div class="modal-actions">
-                <button id="ok-log-btn">Login</button>
-                <button id="exit-log-btn">Cancel</button>
-            </div>         
-        </div>
-    </div>
-    <!-------------------------------------------------------------------------->
-    <div id="open-reg" class="modal hidden">
-        <div class="modal-content">
-            <h3>Register</h3>
-            <input id="reg-user" placeholder="username">
-            <input id="reg-pass" type="password" placeholder="password">
-               
-            <div class="modal-actions">
-                <button id="ok-reg-btn">Register</button>
-                <button id="exit-reg-btn">Cancel</button>
-            </div>         
-        </div>
-    </div>    
-    <!-------------------------------------------------------------------------->
-    <div id="open-sim" class="modal hidden">
-        <div class="modal-content">
-            <h3>Choose Execution Mode</h3>
-            <p>How would you like to run the simulation?</p>
-
-            <!-- email input (hidden unless schedule selected) -->
-            <input
-            id="email-input"
-            type="email"
-            placeholder="example@gmail.com"
-            />
-
-            <div class="modal-actions">
-                <button id="wait-btn">Yes, wait for the simulation</button>
-                <button id="schedule-btn">No, schedule the simulation</button>
-            </div>
-
-            <button id="closeModalBtn">Cancel</button>
-
-        </div>
-    </div> 
-    <!-------------------------------------------------------------------------->
     <div id="open-timeout" class="modal hidden">   
         <div class="modal-content">
             <h3>Warning - Timeout reached </h3>
@@ -550,7 +530,6 @@
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
-    <script type="module" src="home-auth.js"></script> 
     <script type="module" src="home-scripts.js"></script>
     <link rel="stylesheet" href="styles.css">
 </body>

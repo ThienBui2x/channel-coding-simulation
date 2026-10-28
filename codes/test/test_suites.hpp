@@ -112,6 +112,18 @@ inline testrun::TestSuite suiteCC(string octal, SimType channel) {
         }};
     }
 }
+inline testrun::TestSuite suiteRS(int alpha, int b, int k, SimType channel) {
+    if (channel == SimType::HARD) {
+        string name = "alpha=" + to_string(alpha) + " b=" + to_string(b) + " k=" + to_string(k);
+        return { " Reed-Solomon Code - HARD - ML_Dec", {
+            {name, simCfg(), RSCodeCfg(alpha, b, k), decCfg(channel, ML_DEC)},
+        }};
+    } else {
+        return { "General Reed-Solomon Code - SOFT", {
+
+        }};
+    }   
+}
 inline testrun::TestSuite suiteGRS(string a, string d, int k, SimType channel) {
     if (channel == SimType::HARD) {
         return { "General Reed-Solomon Code - GSA List Dec", {

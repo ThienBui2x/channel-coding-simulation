@@ -1,25 +1,4 @@
 export const UI = {
-    /* ---------------------- Authentication ---------------------- */
-    beforeLog       : document.getElementById("before-log"), 
-    logButton       : document.getElementById("log-btn"), 
-    regButton       : document.getElementById("reg-btn"), 
-
-    afterLog        : document.getElementById("after-log"), 
-    userOut         : document.getElementById("user-output"), 
-    outButton       : document.getElementById("out-btn"), 
-
-    logWindow       : document.getElementById("open-log"),
-    logUser         : document.getElementById("log-user"),
-    logPass         : document.getElementById("log-pass"), 
-    okLogButton     : document.getElementById("ok-log-btn"), 
-    exitlLogButton  : document.getElementById("exit-log-btn"),  
-   
-    regWindow       : document.getElementById("open-reg"),
-    regUser         : document.getElementById("reg-user"),
-    regPass         : document.getElementById("reg-pass"),    
-    okRegButton     : document.getElementById("ok-reg-btn"), 
-    exitRegButton   : document.getElementById("exit-reg-btn"),  
-
     /* -------------------- Field Information --------------------- */
     field           : document.getElementById("field-select"),
     extFieldBox     : document.getElementById("enExtField"),
@@ -105,6 +84,18 @@ export const UI = {
     },   
     octals          : document.getElementById("CC-octals"),
 
+    mod             : document.getElementById("mod-select"),
+    modSections : {
+        extend      : document.getElementById("extend-mod-field"),
+        pos0        : document.getElementById("pos0-mod-field"),
+        pos1        : document.getElementById("pos1-mod-field"),
+        vec         : document.getElementById("vec-mod-field"),
+    },
+    extendModBox    : document.getElementById("extendModBox"),
+    pos0Mod         : document.getElementById("pos0-mod"),
+    pos1Mod         : document.getElementById("pos1-mod"),
+    vecMod          : document.getElementById("vec-mod"),
+
     systematicLabel : document.getElementById("systematic-label"),
     systematicBox   : document.getElementById("systematicBox"),
     dualLabel       : document.getElementById("dual-label"),  
@@ -122,6 +113,7 @@ export const UI = {
 
     GSA_params      : document.getElementById("GSA-params"),
     GSA: {
+        reload      : document.getElementById("GSA-reload"),
         mul         : document.getElementById("GSA-mul"),
         size        : document.getElementById("GSA-size"),
         tmax        : document.getElementById("GSA-tmax"),
@@ -153,48 +145,45 @@ export const UI = {
     compoundOut     : document.getElementById("compound-output"),  
  
     /* ------------------- WebData Simulation -------------------- */ 
+    cacheData       : document.getElementById('data-list'),    
+    fileName        : document.getElementById("file-name"),
+    expDataLayoutBox: document.getElementById("expDataLayoutBox"),
+    expDataButton   : document.getElementById("expData-btn"),
+    impDataFile     : document.getElementById('tex-file'),
+    
     plotButton      : document.getElementById("plot-btn"),
     delCacheButton  : document.getElementById("deleteCache-btn"),
-    cacheData       : document.getElementById('data-select'),
-    texFile         : document.getElementById('tex-file'),
-    fileName        : document.getElementById("file-name"),
-
-    exportButton    : document.getElementById("export-btn"),
     fileOut         : document.getElementById("file-output"),
 
+    /* ------------------- System Simulation --------------------- */
     expCfgButton    : document.getElementById("expcfg-btn"),
     qrButton        : document.getElementById("qr-btn"),
+    qrToggle        : document.getElementById("qr-toggle"),
     qrBox           : document.getElementById("qrBox"),
     impCfgFile      : document.getElementById("json-file"),
-
+    
     runButton       : document.getElementById("run-btn"),
     abortButton     : document.getElementById("abort-btn"),
     runOut          : document.getElementById("run-output"),
     msgOut          : document.getElementById("msg-output"),    
 
-    /* ------------------ Simulation Scheduler -------------------- */
-    simWindow       : document.getElementById("open-sim"),
-    closeButton     : document.getElementById("closeModalBtn"),
-    email           : document.getElementById("email-input"),
-    waitButton      : document.getElementById("wait-btn"),
-    scheduleButton  : document.getElementById("schedule-btn"),
-
+    /* ------------------ Simulation Timeout --------------------- */
     timeWindow      : document.getElementById("open-timeout"),
     timeoutBox      : document.getElementById("timeoutBox"),
     continueButton  : document.getElementById("continue-btn"),
     cancelButton    : document.getElementById("cancel-btn"),
 
-    /* ------------------ Live-Log Information -------------------- */
+    /* ------------------ Live-Log Information ------------------- */
     errOut          : document.getElementById("error-output"),
     
-    /* ------------------- CodeGen Information -------------------- */
+    /* ------------------- CodeGen Information ------------------- */
     genLabel        : document.getElementById("gen-label"),
     genButton       : document.getElementById("gen-btn"),
     matHash         : document.getElementById("hash-output"),
     genOut          : document.getElementById("gen-output"),
     codeOut         : document.getElementById("code-output"),    
 
-    /* ------------------ Plotting Information -------------------- */
+    /* ------------------ Plotting Information ------------------- */
     showButton      : document.getElementById("show-btn"),
     showSections    : document.getElementById("show-fields"),
     plotCheckBoxes: {
@@ -206,7 +195,9 @@ export const UI = {
         LC_OS_dec   : document.getElementById("LCOSDecBox"), 
         GSA_list_dec: document.getElementById("GSALDecBox"), 
         VI_list_dec : document.getElementById("VILDecBox"), 
-        KVA_list_dec: document.getElementById("KVALDecBox"), 
+        KVA_list_dec: document.getElementById("KVALDecBox"),
+        Pat_dec     : document.getElementById("PatDecBox"),
+
         bitErr      : document.getElementById("bitErrBox"), 
         wordTot     : document.getElementById("wordTotBox"),
         wordErr     : document.getElementById("wordErrBox"),
@@ -221,6 +212,18 @@ export const UI = {
 }
 
 export const Type = {
+    op: {
+        "Idle"      : 0,
+        "Extend"    : 1,
+        "Unextend"  : 2,
+        "Augment"   : 3,
+        "Unaugment" : 4,
+        "Lengthen"  : 5,
+        "Unlengthen": 6,
+        "Puncture"  : 7,
+        "Expurgate" : 8,
+        "Shorten"   : 9
+    },
     channels: {
         ""    : -1,     // Dummy value
         "hard": 0,
@@ -235,7 +238,8 @@ export const Type = {
         "LC_OS_dec"     : 5,
         "GSA_list_dec"  : 6,
         "VI_list_dec"   : 7,
-        "KVA_list_dec"  : 8
+        "KVA_list_dec"  : 8,
+        "Pat_dec"       : 9
     },
     running: {
         "sim"   : 1,
@@ -253,7 +257,6 @@ export const Type = {
 
 export const Config = {
     SERVER: '',
-    isGrantAccess : false,
     sim: {
         goalVal: 10,
         maxVal: 1e6,
@@ -279,6 +282,11 @@ export const Config = {
             type: "G",
             hash: "Gxxxxxxxx",
             value: "[1 0 1 1; 0 1 1 0]"
+        },
+        mod: {
+            op: Type.op.Idle,
+            pos: [],
+            vec: ""
         },
         isDual: false,
         isSys: false,      
@@ -306,15 +314,15 @@ export const Config = {
         deg: 1,
         vec: "0"
     },
-    isExtended: false,
-    email: ""
+    isExtended: false
 }
 
 export const ExpConfig = {
     poly: {},
     code: {},  
     dec:  {}, 
-    sim:  {}
+    sim:  {},
+    comps: {}
 }
 
 export const dataComps = {};
