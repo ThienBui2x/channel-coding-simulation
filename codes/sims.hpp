@@ -374,7 +374,6 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
     return res;                     
 }
 
-#if EXTEND_FIELD
 template <class OuterCode, class InnerCode>
 inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                                               const InnerCode& inner,
@@ -519,7 +518,6 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
     }
     return res;
 }
-#endif
 
 /* Compile for all cases (variants) of SupportedCodes; 
     * Return the alternative/ active case
