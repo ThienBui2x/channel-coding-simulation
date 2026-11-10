@@ -237,7 +237,7 @@ function getShannonLimit(dataBase) {
     const k = dataBase.codeDim;
     const color = dataBase.perrArr[0].wordErr.color;
     const R = k / n;
-    const ebnoLinear = (Math.pow(2, R) - 1) / R;
+    const ebnoLinear = (Math.pow(2, 2*R) - 1) / (2*R);
     const ebnoDb = 10 * Math.log10(ebnoLinear);
     const x = [];
     x.push(ebnoDb);
