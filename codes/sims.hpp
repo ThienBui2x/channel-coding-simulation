@@ -76,20 +76,35 @@ inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
 }
 
 template <class T>
-inline auto channelSoft (Matrix<T>& C, double EbNOdB_sup) {
-#if FIELD_ID==2
-    BI_AWGN bi_awgn(EbNOdB_sup);
-    LLRCalculator<T> LLRs(bi_awgn);
-    if constexpr (std::is_same_v<T, Fp<2>>) {
-        return LLRs(bi_awgn(C));
-    } else {
-        auto c = C.to_vector();
-        Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();
-        return LLRs(bi_awgn(M));
-    }     
-#else
-    return Matrix<T>{};   // dummy, unreachable: blocked by frontend
-#endif /* FIELD_ID == 2 */
+inline auto channelSoft(Vector<T>& c, Perr<double>& perr, double pe) {
+    SDMEC<SUB> channel(pe, perr.px);        
+    LLRCalculator<SUB> LLRs(channel);
+    if constexpr (std::is_same_v<T, SUB>) return LLRs(channel(c));
+    else {
+        constexpr size_t Q = T::get_size();
+        constexpr size_t m = details::degree_over_prime_v<T>;   // Q = q^m
+        const size_t n = c.get_n();
+
+        // image of every symbol: D(i, j) = i-th prime component of label j
+        Vector<T> all(Q);
+        for (size_t j = 0; j < Q; ++j) all.set_component(j, T(j));
+        const Matrix<SUB> D = all.template as_matrix<SUB>();      // m x Q
+
+        // transmit the prime image component by component
+        const Matrix<SUB> M = c.template as_matrix<SUB>();        // m x n
+        Matrix<double> llrs(Q - 1, n);                            // zero-initialized
+        for (size_t i = 0; i < m; i++) {
+            Vector<SUB> row = M.get_row(i);
+            const Matrix<double> Li = LLRs(channel(row));         // (q-1) x n
+            for (size_t j = 1; j < Q; j++) {
+                const size_t a = D(i, j).get_label();             // digit i of symbol j
+                if (a == 0) continue;                             // contributes 0
+                for (size_t k = 0; k < n; k++)
+                    llrs.set_component(j - 1, k, llrs(j - 1, k) + Li(a - 1, k));
+            }
+        }
+        return llrs;
+    }      
 }
 
 template<class CodeType, class T = codeword_field_t<CodeType>>
@@ -167,7 +182,8 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
                 auto r = channelHard(c, perr, pe);
                 c_hat = decodeHard(code, cfg, r);                 
             } else { /* cfg.dec.channel == SOFT */    
-                auto L = channelSoft(c, EbNOdB_sup);
+                // auto L = channelSoft(c, EbNOdB_sup);
+                auto L = channelSoft(c,  perr, pe);
                 c_hat = decodeSoft(code, cfg, L);                       
             }
             auto u_hat = code.encinv(c_hat); 

@@ -358,13 +358,13 @@ export function parseToConfig (type) {
     /* Parsing Decoder Information */
     {
         /* Assertions for decoder types */
-        if (UI.channelType.value === "soft") {
-            if (parseInt(UI.field.value) !== 2) {
-                UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
-                return 0;
-            }
-        } 
-        else if (UI.channelType.value === "") {
+        // if (UI.channelType.value === "soft") {
+        //     if (parseInt(UI.field.value) !== 2) {
+        //         UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
+        //         return 0;
+        //     }
+        // } 
+        if (UI.channelType.value === "") {
             UI.runOut.textContent = "Please Select Channel Type!";
             return 0;            
         }   

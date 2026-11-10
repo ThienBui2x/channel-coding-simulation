@@ -166,7 +166,8 @@ function getPlotLayout() {
             xaxis: {
                 title: { text: 'Eb/N0 super-channel (dB)' },
                 tickvals: dataBase.EbNO_const,
-                ticktext: EbNO_labels
+                ticktext: EbNO_labels,
+                zeroline: false
             },
             annotations: dataBase.EbNO_const.map((x, i) => ({
                 x: x,
@@ -180,7 +181,8 @@ function getPlotLayout() {
             yaxis: {
                 title: { text: 'BER' },
                 type: 'log',
-                tickformat: ".0e"
+                tickformat: ".0e",
+                zeroline: false
             },                 
             shapes: currTrace.ShannonLimit.traces
         };
