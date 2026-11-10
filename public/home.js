@@ -16,7 +16,7 @@ let simRunWorker = createWorker();
 
 /* Global variables for QR Code feature */
 let qrVisible = false;   /* is the QR box currently shown? */
-let qrExists  = false;   /* has a QR been generated yet? *()
+let qrExists  = false;   /* has a QR been generated yet? */
 
 /* Global variables for Timeout pop-up feature */
 let timerID = null;
@@ -203,7 +203,7 @@ window.addEventListener("load", () => {
                     UI.erasureSlider.value    = 0;
                     UI.erasureSlider.max      = lenPerr - 1;                        
                     UI.erasureSlider.disabled = false; 
-                } else UI.erasureSlider.disabled = false; 
+                } else UI.erasureSlider.disabled = true; 
                 currTraceKey.value = keys[0];  
                 plotSingleData(dataCache[keys[0]], 0);
             } 
@@ -294,14 +294,13 @@ window.addEventListener("load", () => {
             /* Print out Code Info if available */
             updateCodeInfo(simKey.at(-1));
             /* Enable (if not) Erasure selection (slider) */
-            // UI.erasureSlider.disabled = !(UI.erasureBox.checked); 
             const lenPerr = dataCache[simKey].lenPerr;
             if (lenPerr > 1) {  /* Enable Erasure */
                 UI.erasureOut.value       = 0.0;
                 UI.erasureSlider.value    = 0;
                 UI.erasureSlider.max      = lenPerr - 1;                        
                 UI.erasureSlider.disabled = false; 
-            } else UI.erasureSlider.disabled = false;                          
+            } else UI.erasureSlider.disabled = true;                          
             currTraceKey.value = simKey;    
             plotSingleData(dataCache[simKey], 0);
             updateCacheData();   
@@ -326,7 +325,7 @@ window.addEventListener("load", () => {
         simRunWorker = createWorker();        
 
         UI.runOut.textContent = "Aborted current simulation and info generation";
-        UI.polyButton.disabled = false;
+        UI.genButton.disabled = false;
         UI.runButton.disabled = false;
     });
 });
@@ -377,7 +376,7 @@ function handleMessage(e) {
                 UI.polyButton.disabled = false;
                 break;
             case "POLY_DEG_CALC":
-                UI.polyDeg.value = msg.polyDec;
+                UI.polyDeg.value = msg.polyDeg;
                 UI.polyOut.textContent = "Done ✔";
                 UI.polyButton.disabled = false;                
                 break;

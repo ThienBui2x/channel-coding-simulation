@@ -71,8 +71,7 @@ export function parseToConfig (type) {
             return 0;
         } 
 
-        Config.isExtended = UI.extFieldBox.checked;  
-        if (Config.isExtended === true) {
+        if (UI.extFieldBox.checked === true) {
             UI.msgOut.textContent = `Currently run with Base-Field=${fieldVal} & Deg=${polyDeg} & Vec=${polyVec}`;
             Config.code.fieldVal = fieldVal ** polyDeg;   
             Config.poly.deg = polyDeg;
@@ -483,7 +482,7 @@ export function getDataNew (res) {
         if (UI.decode.value === "KVA_list_dec") 
             newName += ` (s:${Config.dec.KVA.strength},l:${Config.dec.KVA.size})`;        
     }
-    else newName += `${UI.decode.value} (${UI.typeRunning.value})`;
+    else newName += ` ${UI.decode.value} (${UI.typeRunning.value})`;
 
     let wordErrName = `P<sub>w,err</sub> ${newName}`;
     /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
@@ -609,7 +608,8 @@ function getUniqueKey(type) {
     else if (Config.code.type != "Gol") key_infix = ` (Param: ${Config.code.paramVal})`;
 
     /* code mod options */
-    key_infix += ` (Mod:${UI.mod.value}-p:[${Config.code.mod.pos}]-v:${Config.code.mod.vec})`;
+    if (UI.mod.value != "Idle")
+        key_infix += ` (Mod:${UI.mod.value}-p:[${Config.code.mod.pos}]-v:${Config.code.mod.vec})`;
 
     /* Building component code information only */
     if (type === "comp") {
@@ -638,7 +638,7 @@ function getUniqueKey(type) {
         }
         else if (UI.decode.value === "KVA_list_dec") {
             key_posfix += ` (${UI.decode.value}` +
-                          ` Strength: ${Config.dec.KVA.strength})` +
+                          ` Strength: ${Config.dec.KVA.strength}` +
                           ` Size: ${Config.dec.KVA.size})`;
         }
         else key_posfix += ` (${UI.decode.value})`;

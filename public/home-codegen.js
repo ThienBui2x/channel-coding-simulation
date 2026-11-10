@@ -1,4 +1,4 @@
-import { UI, Type, Config } from './home-config.js'
+import { UI, Config } from './home-config.js'
 import { toCppArray } from './home-utils.js'
 
 export function exportCppCode() {
@@ -39,7 +39,7 @@ int main() {
 }
 
 function buildCppField() {
-    if (Config.isExtended === true) {
+    if (UI.extFieldBox.checked === true) {
         const polyVec = toCppArray(Config.poly.vec);
         return `using F = Ext<Fp<${Config.code.fieldVal ** (1/Config.poly.deg)}>, ${polyVec}>;`;
     } else {
@@ -198,7 +198,7 @@ function buildCppChannel() {
     }
     else if (UI.channelType.value === "soft") {
         
-        if (Config.isExtended) {
+        if (UI.extFieldBox.checked) {
             channel += 
 `    using F2 = Fp<2>; 
     DEMUX<F, F2> demux;\n`;
@@ -238,7 +238,7 @@ function buildCppG_cc() {
     const k_cc = (s.match(/},{/g) || []).length + 1;
 
     /* No extend field */
-    if (!Config.isExtended) { 
+    if (!UI.extFieldBox.checked) { 
         /* Re-write the octalList */
         G_cc = `${s}`;
     } else { /* Extend field */
@@ -289,7 +289,7 @@ function buildCppG_cc() {
             ? `Vector<Polynomial<F>>(${polyOut})`
             : `Matrix<Polynomial<F>>(${polyOut})`;
     }
-    if (Config.isExtended) {
+    if (UI.extFieldBox.checked) {
         if (k_cc === 1)
             return `const Vector<Polynomial<F>> G_cc = ${G_cc};`;
         else

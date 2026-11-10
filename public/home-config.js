@@ -322,7 +322,7 @@ export const ExpConfig = {
     code: {},  
     dec:  {}, 
     sim:  {},
-    comps: {}
+    comps: []
 }
 
 export const dataComps = {};
