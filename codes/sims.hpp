@@ -332,12 +332,12 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
                     /* ------------- Decoding ------------- */                    
                     for (size_t it = 0; it < cfg.code.param; ++it) {  
                         /* Row pass, then column pass */  
-                        for (size_t i = 0; i < n_a; ++i) {
+                        for (size_t i = 0; i < n_b; i++) {
                             auto temp = decodeHard(codeA, cfg, R.get_row(i));
                             R.set_submatrix(i, 0, Matrix<T>(temp));
                         }
                         R.transpose();                                         
-                        for (size_t i = 0; i < n_b; ++i) {
+                        for (size_t i = 0; i < n_a; i++) {
                             auto temp = decodeHard(codeB, cfg, R.get_row(i));
                             R.set_submatrix(i, 0, Matrix<T>(temp));
                         }
