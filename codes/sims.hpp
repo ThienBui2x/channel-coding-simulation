@@ -28,7 +28,7 @@ inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
 template<class CodeType, class T = codeword_field_t<CodeType>>
 inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg, 
                             Perr<double>& perr, double pe) {
-    SDMEC<T> channel(pe, 0.0); 
+    SDMEC<T> channel(pe, perr.px);  
     switch (cfg.dec.type) {
         /* Calculate Bhattacharyya Bound (stored in word-error)*/
         case ML_DEC: {
