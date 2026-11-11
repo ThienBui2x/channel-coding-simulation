@@ -19,7 +19,7 @@ inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
     AWGN awgn0 (EbNOdB_sup_min, 0.0, 2.0);
     double pxMin = min(1.0 - awgn0.get_pe(), (double)cfg.sim.stopPx); 
 
-    cout << "INFOs: pxMin from peMax = " << 1.0 - awgn0.get_pe();
+    cout << "INFO: pxMin from peMax = " << 1.0 - awgn0.get_pe();
     cout << " VS pxStop from user = "<< cfg.sim.stopPx << endl;  
 
     return static_cast<int>(floor(pxMin/cfg.sim.stepPx + 1));   
@@ -44,7 +44,7 @@ inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg,
         default:
             break;
     }
-    perr.bitErr.push_back(0);
+    perr.symErr.push_back(0);
     perr.wordFail.push_back(0);
 }
 
@@ -163,13 +163,13 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
     while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
         try {
             if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
-                cout << "WARNINGs: Max bits simulation is reached ";
+                cout << "WARNINGs: Max symbols simulation is reached ";
                 cout << cfg.sim.maxTotalWords;
                 cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                 break;
             }
-            // simCnt.totalBits += k * bitsPerSymbol;
-            simCnt.totalBits += k;                      // That could be 'symbol' error (not real 'bits) 
+            // simCnt.totalSyms += k * bitsPerSymbol;
+            simCnt.totalSyms += k;                      // That could be 'symbol' error (not real 'bits) 
             simCnt.totalWords++;
             
             /* ------------- Encoding ------------- */
@@ -188,13 +188,13 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
             }
             auto u_hat = code.encinv(c_hat); 
 
-            /* Evaluation bit-error */
+            /* Evaluation sym-error */
             auto u_diff = u - u_hat; 
-            simCnt.errorBits += u_diff.wH();        // Could be 'Symbol' error (not real 'bits')
+            simCnt.errorSyms += u_diff.wH();        // Could be 'Symbol' error (not real 'bits')
             // if constexpr (std::is_same_v<T, SUB>)
-            //     simCnt.errorBits += u_diff.wH();
+            //     simCnt.errorSyms += u_diff.wH();
             // else
-            //     simCnt.errorBits += u_diff.template as_matrix<SUB>().wH();          
+            //     simCnt.errorSyms += u_diff.template as_matrix<SUB>().wH();          
             
             /* Evaluation word-error */
             if (u != u_hat) simCnt.errorWords++;       
@@ -204,7 +204,7 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
         } 
     }
     /* Evaluation data points */
-    perr.bitErr.push_back((double)simCnt.errorBits / simCnt.totalBits);
+    perr.symErr.push_back((double)simCnt.errorSyms / simCnt.totalSyms);
     perr.wordErr.push_back((double)simCnt.errorWords/ simCnt.totalWords);   
     perr.wordFail.push_back((double)simCnt.failureWords/ simCnt.totalWords);   
 }
@@ -237,7 +237,7 @@ inline SimRes<double> getSimData (CodeType& code, BERConfigs cfg) {
         perr.px = j*cfg.sim.stepPx;
 
         for (int i = 0; i <= points; i++)  {
-            /* Eb per msg bit (Eb constituent) - in dB */
+            /* Eb per msg symbol (Eb constituent) - in dB */
             double EbNOdB_const = (double)(cfg.sim.startEbNO + i*cfg.sim.stepEbNO); 
             /* Compensate loss by rate (n/k) */
             double EbNOdB_sup = EbNOdB_const - 10*log10(res.n) + 10*log10(res.k);
@@ -295,7 +295,7 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
         perr.px = j*cfg.sim.stepPx;
 
         for (int i = 0; i <= points; i++)  {
-            /* Eb per msg bit (Eb constituent) - in dB */
+            /* Eb per msg symbol (Eb constituent) - in dB */
             double EbNOdB_const = (double)(cfg.sim.startEbNO + i*cfg.sim.stepEbNO); 
             /* Compensate loss by rate (n/k) */
             double EbNOdB_sup = EbNOdB_const - 10*log10(res.n) + 10*log10(res.k);
@@ -314,13 +314,13 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
             while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
                 try {
                     if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
-                        cout << "WARNINGs: Max bits simulation is reached ";
+                        cout << "WARNINGs: Max symbols simulation is reached ";
                         cout << cfg.sim.maxTotalWords;
                         cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                         break;
                     }
-                    // simCnt.totalBits += res.k * bitsPerSymbol;  
-                    simCnt.totalBits += res.k;
+                    // simCnt.totalSyms += res.k * bitsPerSymbol;  
+                    simCnt.totalSyms += res.k;
                     simCnt.totalWords++;   
 
                     /* ------------- Encoding ------------- */
@@ -345,17 +345,17 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
                     } 
                     /* 
                      * Since encoding in standard form, 
-                     * Info-bits are in the first k_b x k_a indices 
+                     * Info-syms are in the first k_b x k_a indices 
                      */
                     auto U_hat = R.get_submatrix(0, 0, k_b, k_a); 
 
-                    /* Evaluation bit-error */
+                    /* Evaluation sym-error */
                     auto U_diff = U - U_hat; 
-                    simCnt.errorBits += U_diff.wH(); 
+                    simCnt.errorSyms += U_diff.wH(); 
                     // if constexpr (std::is_same_v<T, SUB>)
-                    //     simCnt.errorBits += U_diff.wH();
+                    //     simCnt.errorSyms += U_diff.wH();
                     // else
-                    //     simCnt.errorBits += U_diff.to_vector().template as_matrix<SUB>().wH();                      
+                    //     simCnt.errorSyms += U_diff.to_vector().template as_matrix<SUB>().wH();                      
 
                     /* Evaluation word-error */
                     if (U != U_hat) simCnt.errorWords++;
@@ -365,7 +365,7 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
                 }  
             }
             /* Evaluation data points */                
-            perr.bitErr.push_back((double)simCnt.errorBits / simCnt.totalBits);
+            perr.symErr.push_back((double)simCnt.errorSyms / simCnt.totalSyms);
             perr.wordErr.push_back((double)simCnt.errorWords/ simCnt.totalWords);   
             perr.wordFail.push_back((double)simCnt.failureWords/ simCnt.totalWords);                
         }
@@ -374,6 +374,7 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
     return res;                     
 }
 
+#if EXTEND_FIELD
 template <class OuterCode, class InnerCode>
 inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                                               const InnerCode& inner,
@@ -424,13 +425,13 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
             while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
                 try {
                     if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
-                        cout << "WARNINGs: Max bits simulation is reached ";
+                        cout << "WARNINGs: Max symbols simulation is reached ";
                         cout << cfg.sim.maxTotalWords;
                         cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                         break;
                     }
-                    // simCnt.totalBits += res.k;          // require "downcast" when accumulating errorBits
-                    simCnt.totalBits += k_o;            // means 'symbol' error (not real bit)  
+                    // simCnt.totalSyms += res.k;          // require "downcast" when accumulating errorSyms
+                    simCnt.totalSyms += k_o;            // means 'symbol' error (not real bit)  
                     simCnt.totalWords++;
 
                     /* ------------- Encoding ------------- */
@@ -497,12 +498,13 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     auto c_hat = outer.dec_GMD(r_o, w);                 // erases least reliable blocks
                     auto u_hat = outer.encinv(c_hat);                   // Vector<F>, length k_o
 
-                    /* Evaluation bit-error (in SUB symbols) */
-                    auto u_diff = u_o - u_hat;
-                    // simCnt.errorBits += u_diff.template as_matrix<SUB>().wH();
+                    /* Evaluation sym-error (in SUB symbols) */
+                    // auto u_diff = u_o - u_hat;
+                    // simCnt.errorSyms += u_diff.template as_matrix<SUB>().wH();
 
-                    /* Evaluation bit-error (in F symbols) */
-                    simCnt.errorBits += u_diff.wH();                    // For 'symbol' error (not real 'bits'
+                    /* Evaluation sym-error (in F symbols) */
+                    auto u_diff = u_o - u_hat;
+                    simCnt.errorSyms += u_diff.wH();                    // For 'symbol' error (not real 'bits'
 
                     /* Evaluation word-error */
                     if (u_o != u_hat) simCnt.errorWords++;
@@ -510,7 +512,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     simCnt.failureWords++;
                 }
             }
-            perr.bitErr.push_back((double)simCnt.errorBits / simCnt.totalBits);
+            perr.symErr.push_back((double)simCnt.errorSyms / simCnt.totalSyms);
             perr.wordErr.push_back((double)simCnt.errorWords / simCnt.totalWords);
             perr.wordFail.push_back((double)simCnt.failureWords / simCnt.totalWords);
         }
@@ -518,6 +520,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
     }
     return res;
 }
+#endif
 
 /* Compile for all cases (variants) of SupportedCodes; 
     * Return the alternative/ active case

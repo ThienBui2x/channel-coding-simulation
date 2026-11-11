@@ -62,13 +62,20 @@ onmessage = async (e) => {
                 Module = await loadWasm(msg.Config); 
                 console.log("GET_INFO_EVENT"); 
 
-                /* Create the C++ vector and fill it from the JS array 
-                 * Even in this case, they are empty */
-                const convertComps = new Module.VectorCodeConfig();
-                for (const c of berCfgs.comps) convertComps.push_back(c);
-
+                /* Create the C++ vector and fill it from the JS array */
+                /* At this stage, this podMod is an empty JS array */
                 const convertPosMod = new Module.VectorSizet();
                 for (const p of berCfgs.code.pos) convertPosMod.push_back(p);
+
+                /* At this stage, each comp still hold JS array of posMod */
+                const convertComps = new Module.VectorCodeConfig();
+                for (const c of berCfgs.comps) {
+                    const convertPosModInComp = {
+                        ...c,
+                        pos : convertPosMod
+                    };
+                    convertComps.push_back(convertPosModInComp);
+                }              
                 
                 /* Copy the config and swap in the C++ vector */
                 const convertBerCfgs = {
@@ -101,12 +108,12 @@ onmessage = async (e) => {
                 console.log("RUN_EVENT");
                 console.log(Object.keys(Module));  
 
-                /* Create the C++ vector and fill it from the JS array 
-                /* In this case, this podMod is an empty JS array */
+                /* Create the C++ vector and fill it from the JS array */
+                /* At this stage, this podMod is an empty JS array */
                 const convertPosMod = new Module.VectorSizet();
                 for (const p of berCfgs.code.pos) convertPosMod.push_back(p);
 
-                /* In this case, each comp still hold JS array of posMod */
+                /* At this stage, each comp still hold JS array of posMod */
                 const convertComps = new Module.VectorCodeConfig();
                 for (const c of berCfgs.comps) {
                     const convertPosModInComp = {
@@ -138,7 +145,7 @@ onmessage = async (e) => {
 
                     perr: Array.from(wasmRaw.perr).map(p => ({
                         px: p.px,
-                        bitErr: Array.from(p.bitErr),
+                        symErr: Array.from(p.symErr),
                         wordErr: Array.from(p.wordErr),
                         wordFail: Array.from(p.wordFail)
                     })),

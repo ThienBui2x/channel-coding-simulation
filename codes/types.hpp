@@ -5,8 +5,8 @@
 #include "commons.hpp"
 
 struct SimConfig {
-    uint64_t    errorWordsGoal;
-    uint64_t    maxTotalWords;
+    uint32_t    errorWordsGoal;
+    uint32_t    maxTotalWords;
     uint32_t    seed;
     bool        isInfoOnly;
     double      startEbNO;
@@ -116,17 +116,17 @@ struct BERConfigs {
 };
 
 struct SimCounter {
-    uint64_t  errorBits = 0;
-    uint64_t  totalBits = 0;
-    uint64_t  errorWords = 0;
-    uint64_t  failureWords = 0;
-    uint64_t  totalWords = 0;  
+    uint32_t  errorSyms = 0;
+    uint32_t  totalSyms = 0;
+    uint32_t  errorWords = 0;
+    uint32_t  failureWords = 0;
+    uint32_t  totalWords = 0;  
 };
 
 template<typename T>
 struct Perr {
     double px;
-    std::vector<T> bitErr;
+    std::vector<T> symErr;
     std::vector<T> wordErr;
     std::vector<T> wordFail;
 };

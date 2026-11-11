@@ -16,9 +16,9 @@ int main() {
     Dec dec(RepC, {{DECODER_DEFINE}});
     Encinv encinv(RepC);
 
-    /* Eb per msg bit (Eb constituent) - in dB */
+    /* Eb per msg symbol (Eb constituent) - in dB */
     double EbNOdB = 4.0;
-    /* Eb per msg bit (Eb super channel) - in dB */
+    /* Eb per msg symbol (Eb super channel) - in dB */
     EbNOdB = EbNOdB - 10 * log10(n) + 10 * log10(k);
 
     auto u = Vector <F>(k).randomize();

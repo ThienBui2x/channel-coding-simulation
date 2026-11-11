@@ -164,7 +164,7 @@ function getPlotLayout() {
         const pe_labels = dataBase.peVals.map(v => v.toExponential(2));
         const layout = {
             xaxis: {
-                title: { text: 'Eb/N0 super-channel (dB)' },
+                title: { text: 'Eb/N0 constituent-channel (dB)' },
                 tickvals: dataBase.EbNO_const,
                 ticktext: EbNO_labels,
                 zeroline: false

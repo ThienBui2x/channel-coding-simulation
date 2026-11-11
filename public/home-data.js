@@ -6,7 +6,7 @@ let colorIndex = 1;     /* Global Color Index Counter */
 let lastIndex = null;   /* Global Index for Cached Data */
 
 /* Global line style for each error type */
-const LINE_TYPES = {    bitErr: "solid", 
+const LINE_TYPES = {    symErr: "solid", 
                         wordTot: "dashdot", 
                         wordErr: "dash", 
                         wordFail: "dot" };
@@ -307,7 +307,7 @@ export function parseToConfig (type) {
     if (type === "GEN_INFO_EVENT") {
         Config.sim.isInfoOnly = true;
         return 1;
-    }
+    }        
 
     /* Additional change for compound codes */
     if (UI.compoundBox.checked === true) {
@@ -353,7 +353,7 @@ export function parseToConfig (type) {
             }
         }        
     } else Config.comps = [];   /* Reset comps JS array */
-    
+
     /* Parsing Decoder Information */
     {
         /* Assertions for decoder types */
@@ -510,11 +510,11 @@ export function getDataNew (res) {
     for (let i = 0; i < res.lenPerr; i++) {
         let perr = {
             px: res.perr[i].px,
-            bitErr: {
+            symErr: {
                 name: `P<sub>b,err</sub> ${newName}`,
-                value: res.perr[i].bitErr,
-                color: getCodeColor(colors["bitErr"]),
-                lineType: LINE_TYPES["bitErr"],
+                value: res.perr[i].symErr,
+                color: getCodeColor(colors["symErr"]),
+                lineType: LINE_TYPES["symErr"],
                 trace: {},
             },
             wordTot: {
@@ -539,7 +539,7 @@ export function getDataNew (res) {
                 trace: {},          
             }
         };
-        /* Add Bit-Error and Word-Error traces for each px value */
+        /* Add Sym-Error and Word-Error traces for each px value */
         for (const errKey of Type.errors) {
             if (perr[errKey].value == null) continue;
             const {x, y} = getPlotData(res.EbNO_const, perr[errKey].value);
@@ -642,7 +642,7 @@ function getUniqueKey(type) {
                           ` Size: ${Config.dec.KVA.size})`;
         }
         else key_posfix += ` (${UI.decode.value})`;
-        key_posfix += ` ( Goal ${Config.sim.goalVal}-Bit-errors Max:${Config.sim.maxVal}` +
+        key_posfix += ` ( Goal ${Config.sim.goalVal}-Sym-errors Max:${Config.sim.maxVal}` +
                       ` (${Config.sim.startVal}dB->${Config.sim.stopVal}dB` +
                       ` Step: ${Config.sim.stepVal}) )`;               
     }

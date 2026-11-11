@@ -67,7 +67,7 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("comps",         &BERConfigs::comps);
     emscripten::value_object<Perr<double>>("PerrDouble")
         .field("px",            &Perr<double>::px)
-        .field("bitErr",        &Perr<double>::bitErr)
+        .field("symErr",        &Perr<double>::symErr)
         .field("wordErr",       &Perr<double>::wordErr)
         .field("wordFail",      &Perr<double>::wordFail);                
     emscripten::value_object<SimRes<double>>("SimResDouble")

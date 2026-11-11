@@ -122,11 +122,11 @@ inline string renderResult(const R& res) {
     for (size_t i = 0; i < static_cast<size_t>(res.lenPerr); ++i) {
         const auto& p = res.perr[i];
         o << "<h4>Px = " << p.px << "</h4>\n"
-          << "<table>\n<tr><th>EbN0 (dB)</th><th>Bit errors</th>"
+          << "<table>\n<tr><th>EbN0 (dB)</th><th>Sym errors</th>"
              "<th>Word errors</th><th>Word failures</th></tr>\n";
         for (size_t j = 0; j < res.EbNO_const.size(); ++j) {
             o << "<tr><td>" << res.EbNO_const[j] << "</td>"
-              << "<td>" << cellAt(p.bitErr,   j) << "</td>"
+              << "<td>" << cellAt(p.symErr,   j) << "</td>"
               << "<td>" << cellAt(p.wordErr,  j) << "</td>"
               << "<td>" << cellAt(p.wordFail, j) << "</td></tr>\n";
         }

@@ -198,7 +198,7 @@ export const UI = {
         KVA_list_dec: document.getElementById("KVALDecBox"),
         Pat_dec     : document.getElementById("PatDecBox"),
 
-        bitErr      : document.getElementById("bitErrBox"), 
+        symErr      : document.getElementById("symErrBox"), 
         wordTot     : document.getElementById("wordTotBox"),
         wordErr     : document.getElementById("wordErrBox"),
         wordFail    : document.getElementById("wordFailBox"),  
@@ -252,7 +252,7 @@ export const Type = {
         dashdot : 'dash dot',
         longdash: 'densely dashed'
     },
-    errors : ["bitErr", "wordTot", "wordErr", "wordFail"]
+    errors : ["symErr", "wordTot", "wordErr", "wordFail"]
 }
 
 export const Config = {
