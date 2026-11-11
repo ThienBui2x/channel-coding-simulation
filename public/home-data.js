@@ -1024,7 +1024,7 @@ export function updateCodeInfo(key) {
         UI.codeOut.textContent = info.data;
     } else {
         UI.matHash.value = "xxxxxxxxx";
-        UI.codeOut.textContent = "Information of this code is not available -- Please generate!";
+        UI.codeOut.textContent = "Information of this code is not available";
     }
 }
 

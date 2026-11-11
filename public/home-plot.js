@@ -1,4 +1,4 @@
-import { UI, Type, dataCache, currTrace, currTraceKey } from './home-config.js'
+import { UI, Config, Type, dataCache, currTrace, currTraceKey } from './home-config.js'
 
 export function getPlottingCheckBoxStates () {
     const state = {};
@@ -50,8 +50,13 @@ export function updateCurrPlot(status) {
 export function plotSingleData(dataBase, pxIdx) {
     const traces = [];
     clearCurrTraces();
-    /* Add Uncoded Curve as trace */
-    traces.push(...addUndocedToTraces(dataBase.EbNO_const));
+
+    if (Config.code.fieldVal === 2 && 
+        Config.poly.deg === 1 && 
+        Config.code.type === "Concat") {
+        /* Add Uncoded Curve as trace - for binary case only */
+        traces.push(...addUndocedToTraces(dataBase.EbNO_const));        
+    }
     /* Add Error Curves of specified "pxIdx" as traces */
     for (const errKey of Type.errors) {
         const trace = dataBase.perrArr[pxIdx][errKey].trace;
