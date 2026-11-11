@@ -41,19 +41,25 @@ let simRunning = false;
 
 /* ------------------------------ 3. Page lifecycle -------------------------------- */
 /* "DOMContentLoaded" - takes place just right after the HTML is parsed */
-window.addEventListener("DOMContentLoaded", () => {
+window.addEventListener("DOMContentLoaded", async () => {
+    /* Initial state: nothing to show, down arrow, box hidden */
+    setQrVisible(false);
+
     /* Load SERVER web-link - depending on different physical machine */
-    loadStaticConfig();      
+    await loadStaticConfig();
+
     /* Parsing Base64-encoded using 'cfg' keyword */
     const params = new URLSearchParams(window.location.search);
     const cfgParam = params.get("cfg");
     if (cfgParam) {
-        /* Convert to JSON string from URL query parameter */
-        const text = atob(cfgParam); 
-        parseJSONSettingFile(text); 
+        try {
+            /* Convert to JSON string from URL query parameter */
+            parseJSONSettingFile(decodeCfg(cfgParam));
+        } catch (err) {
+            console.error("Cannot parse 'cfg' parameter:", err);
+            UI.errOut.textContent = "Invalid shared configuration link";
+        }
     }
-    /* Initial state: nothing to show, down arrow, box hidden */
-    setQrVisible(false);    
 });
 
 /* ================================================================================== *
@@ -379,7 +385,9 @@ function updateDecodingOptions() {
     }
     if (UI.typeRunning.value === "calc") { 
         decodeOptions["ML_dec"].disabled = false;
-        decodeOptions["BD_dec"].disabled = false;
+        /* ML-dec = Bhattacharyya bound (erasure OK), BD-dec = closed-form P_word (no erasure) */
+        UI.erasureBox.disabled = false;
+        decodeOptions["BD_dec"].disabled = UI.erasureBox.checked;
         decodeOptions["ss_MAP_dec"].disabled = true;
         decodeOptions["RM_dec"].disabled = true; 
         decodeOptions["BP_dec"].disabled = true;
@@ -436,6 +444,7 @@ UI.compoundCode.addEventListener("change", updateDecodingOptions);
 UI.channelType.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
+UI.erasureBox.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
 
 /* ------------------------ Calculate t_max for GSA Decoding --------------------------- */
@@ -479,11 +488,6 @@ function HuffmannDerivation(text) {
     const deltaMax = findDeltaMax(n, k, m);
     let delta = 0;
     while (delta <= deltaMax && N_delta(delta, w) <= E) delta++;
-    if (delta > deltaMax) { 
-        UI.tmaxOut.textContent = "Cannot calculate new t-max";
-        UI.GSA.tmax.style.backgroundColor = "#ffe6e6";
-        return; 
-    }
     const t = Math.floor(delta / m) + 1;
 
     /* Display new decoding radius */
@@ -518,7 +522,7 @@ function RonRothDerivation(text) {
             t_max = t_temp;
             m_list = [];
         }
-        if (t_temp == t_max) m_list.push(r);;
+        if (t_temp == t_max) m_list.push(r);
     }
     /* Take the smallest (1st) value if not in the list */
     if (!m_list.includes(m)) UI.GSA.mul.value = m_list[0];
@@ -640,6 +644,7 @@ window.addEventListener("load", () => {
         if (!file) return;
 
         const text = await file.text();
+        e.target.value = "";    /* allow selecting the same file again */
         parseMatrixFile(text);
 
         if (Config.code.matrix.type === "G") {
@@ -698,7 +703,7 @@ window.addEventListener("load", () => {
         const simKey = isDataAvailable();  
         if (simKey) {
             /* Print out Code Info if available */
-            updateCodeInfo(simKey.at(-1));
+            updateCodeInfo(simKey);
             /* Enable (if not) Erasure selection (slider) */
             const lenPerr = dataCache[simKey].lenPerr;
             if (lenPerr > 1) {  /* Enable Erasure */
@@ -725,6 +730,7 @@ window.addEventListener("load", () => {
     });
     UI.abortButton.addEventListener("click", async () => {
 
+        stopTimer();   /* simulation is aborted -> no more timeout pop-up */
         genInfoWorker.terminate();
         genInfoWorker = createWorker();
         simRunWorker.terminate();
@@ -743,7 +749,7 @@ window.addEventListener("load", () => {
         /* Could return multiple keys from cached table */
         const simKeys = getSelectedCacheKeys();    // click order
         /* Display the last picked row */
-        updateCodeInfo(simKeys.at(-1));
+        if (simKeys.length > 0) updateCodeInfo(simKeys.at(-1));
     }); 
     UI.plotButton.addEventListener("click", async () => {
         UI.errOut.textContent = "";
@@ -808,14 +814,16 @@ window.addEventListener("load", () => {
         const file = e.target.files[0];
         if (!file) return;
 
-        const imported = parseTexDataFile(await file.text());
+        const text = await file.text();
+        e.target.value = "";    /* allow selecting the same file again */
 
-        const key = imported.simKey;
-        if (imported) dataCache[key] = structuredClone(imported);
-        else {
+        const imported = parseTexDataFile(text);
+        if (!imported) {
             UI.runOut.textContent = "Cannot read the .tex file format";
             return;
         }
+        const key = imported.simKey;
+        dataCache[key] = structuredClone(imported);
         if (imported.lenPerr > 1) {
             UI.erasureOut.value       = 0.0;
             UI.erasureSlider.value    = 0;
@@ -838,9 +846,7 @@ window.addEventListener("load", () => {
         if(parseToConfig("RUN_EVENT") === 0) return;
 
         /* Convert to JSON with default dump format (null) & 4-spaces indentation */
-        const encoded = btoa(JSON.stringify(ExpConfig));
-        const baseURL  = window.location.href.split("?")[0]; // avoid stacking ?cfg=...?cfg=...
-        const shareURL = `${baseURL}?cfg=${encoded}`;
+        const shareURL = buildShareURL();
         ExpConfig.shareURL = shareURL;
         const jsonText = JSON.stringify(ExpConfig, null, 4);
         const blob = new Blob([jsonText], { type: "text/plain" }); 
@@ -852,6 +858,7 @@ window.addEventListener("load", () => {
 
         /* Convert to JSON string from JSON file */
         const text = await file.text();
+        e.target.value = "";    /* allow selecting the same file again */
         parseJSONSettingFile(text);  
     });
     UI.qrButton.addEventListener("click", async () => {
@@ -861,9 +868,7 @@ window.addEventListener("load", () => {
 
         if (parseToConfig("RUN_EVENT") === 0) return;
 
-        const encoded  = btoa(JSON.stringify(ExpConfig));
-        const baseURL  = window.location.href.split("?")[0]; // avoid stacking ?cfg=...?cfg=...
-        const shareURL = `${baseURL}?cfg=${encoded}`;
+        const shareURL = buildShareURL();
 
         const qr = new QRious({ value: shareURL, size: 200 });
 
@@ -888,14 +893,17 @@ window.addEventListener("load", () => {
  * ================================================================================== */
 function createWorker() {
     const w = new Worker("home-services.js", { type: "module" });
-    w.onmessage = handleMessage;
-    w.onerror = handleError;
+    /* Pass the worker itself so handlers know where the message comes from */
+    w.onmessage = (e) => handleMessage(e, w);
+    w.onerror   = (e) => handleError(e, w);
     return w;
 }
-function handleMessage(e) {
+function handleMessage(e, worker) {
     const msg = e.data;
-    stopTimer();
     if(!msg.success) {
+        /* A failure of the simulation worker ends the simulation -> stop its timer */
+        if (worker === simRunWorker) stopTimer();
+
         UI.errOut.textContent = msg.errorMsg;
         UI.polyOut.textContent = "";
         UI.genOut.textContent = "";
@@ -911,49 +919,59 @@ function handleMessage(e) {
         return;
     } else {
         switch (msg.type) {
-            case "POLY_VEC_CALC":
+            case "POLY_VEC_CALC": {
                 UI.polyVec.value = msg.polyVec;
                 UI.polyOut.textContent = "Done ✔";
                 UI.polyButton.disabled = false;
                 break;
-            case "POLY_DEG_CALC":
+            }
+            case "POLY_DEG_CALC": {
                 UI.polyDeg.value = msg.polyDeg;
                 UI.polyOut.textContent = "Done ✔";
                 UI.polyButton.disabled = false;                
                 break;
-            case "LUT_TABLE_EXP_EVENT":
+            }
+            case "LUT_TABLE_EXP_EVENT": {
                 UI.expLutButton.disabled = false;
                 const q = Config.code.fieldVal;
                 const lutFile = generateLUTFile(q, msg.lutTable);
                 const blob = new Blob([lutFile], { type: "text/plain" }); 
                 downloadBlob(blob, `GF${q}_${Config.poly.vec}_LUT_Table.vh`);             
                 break;
-            case "GEN_INFO_EVENT":
+            }
+            case "GEN_INFO_EVENT": {
                 UI.genOut.textContent = "Done ✔";
                 UI.genButton.disabled = false;
                 const codeInfo = getInfoNew(msg.wasmRaw);
                 UI.matHash.value = codeInfo.hash;
                 UI.codeOut.textContent = codeInfo.data;                
                 break;
-            case "RUN_EVENT":
+            }
+            case "RUN_EVENT": {
+                /* Only the simulation run owns the timeout timer */
+                stopTimer();
                 const dataNew = getDataNew (msg.wasmData);               
                 plotSingleData(dataNew, 0);
                 updateCacheData();   
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
                 break;
-            case "LOG_EVENT":
+            }
+            case "LOG_EVENT": {
                 UI.errOut.textContent += msg.text + "\n";
                 break;
+            }
         }
     } 
 };
-function handleError(e) {
+function handleError(e, worker) {
     console.error("Worker error:", e.message, `${e.filename}:${e.lineno}:${e.colno}`);
-    stopTimer();
+    if (worker === simRunWorker) stopTimer();
     UI.runOut.textContent = "Simulation failed";
     UI.polyButton.disabled = false;
+    UI.genButton.disabled = false;
     UI.runButton.disabled = false;    
+    UI.expLutButton.disabled = false;
 }; 
 
 /* ================================================================================== *
@@ -1005,8 +1023,32 @@ function setQrVisible(visible) {
     UI.qrToggle.title = visible ? "Hide QR code" : "Show QR code";
 }
 async function loadStaticConfig() {
-    const res = await fetch("./static-configs.json");
-    if (!res.ok) throw new Error(`static-configs.json: HTTP ${res.status}`);
-    const cfg = await res.json();
-    Config.SERVER = cfg.SERVER;
+    try {
+        const res = await fetch("./static-configs.json");
+        if (!res.ok) throw new Error(`static-configs.json: HTTP ${res.status}`);
+        const cfg = await res.json();
+        Config.SERVER = cfg.SERVER;
+    } catch (err) {
+        console.error("Cannot load static config:", err);
+        UI.errOut.textContent = "Cannot load static-configs.json (server address unavailable)";
+    }
+}
+
+/* UTF-8 safe Base64 (btoa/atob alone only accept Latin-1 characters) */
+function encodeCfg(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin);
+}
+function decodeCfg(b64) {
+    /* Old links may carry '+' that was turned into ' ' by the URL parser */
+    const bin = atob(b64.replace(/ /g, "+"));
+    return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+/* Share link: Base64 must be URL-escaped ('+', '/' and '=' are special in a query) */
+function buildShareURL() {
+    const encoded = encodeURIComponent(encodeCfg(JSON.stringify(ExpConfig)));
+    const baseURL = window.location.href.split("?")[0]; // avoid stacking ?cfg=...?cfg=...
+    return `${baseURL}?cfg=${encoded}`;
 }
