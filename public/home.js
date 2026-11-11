@@ -13,14 +13,13 @@
  * ================================================================================== */
 
 /* ---------------------------------- 1. Imports ---------------------------------- */
-import { UI, Config, ExpConfig, Type, dataCache, currTraceKey } from './home-config.js'
+import { UI, Config, ExpConfig, Type, MOD_SPEC, DEC_SPEC, dataCache, currTraceKey } from './home-config.js'
 import { plotSingleData, plotMultipleData, updateCurrPlot, getPlottingCheckBoxStates } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexDataFile } from './home-data.js'
 import { updateCacheData, getSelectedCacheKeys, handleCacheClick, updateCodeInfo } from './home-data.js'
-import { isInfoAvailable, getInfoNew } from './home-data.js'
+import { isInfoAvailable, getInfoNew, setupErasureSlider, exportCacheDataToPGF } from './home-data.js'
 import { addComponentData, removeComponentData, combineComponentData } from './home-data.js'
-import { exportCacheDataToPGF } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
 import { generateLUTFile } from './home-lut.js'
 import { downloadBlob } from './home-utils.js'
@@ -201,28 +200,17 @@ UI.extFieldBox.addEventListener("change", updateConstraintsForReedMullerCode);
 function updateModOptions() {
     /* Hide all code sections */
     Object.values(UI.modSections).forEach(sec => sec.style.display = "none");
-    if (UI.mod.value === "Idle") return;
-    if (UI.mod.value === "Extend") {
-        UI.modSections.extend.style.display = "block";
-        if(UI.extendModBox.checked === false) {
-            UI.modSections.pos0.style.display = "block";
-            UI.modSections.vec.style.display = "block";
-        }
-    }
-    if (UI.mod.value === "Augment" || UI.mod.value === "Lengthen")  {
-        UI.modSections.pos0.style.display = "block";
-        UI.modSections.vec.style.display = "block";        
-    }
-    if (UI.mod.value === "Puncture" || UI.mod.value === "Expurgate")  {
-        UI.modSections.pos0.style.display = "block";      
-    } 
-    if (UI.mod.value === "Shorten") {
-        UI.modSections.pos0.style.display = "block";
-        UI.modSections.pos1.style.display = "block";
-    }   
+
+    const spec = MOD_SPEC[UI.mod.value];
+    if (!spec) return;
+
+    const keys = [...spec.show];
+    if (!UI.extendModBox.checked && spec.showIfNotExtended) keys.push(...spec.showIfNotExtended);
+
+    keys.forEach(key => UI.modSections[key].style.display = "block");
 }
 UI.mod.addEventListener("change", updateModOptions);  
-UI.extendModBox.addEventListener("change", updateModOptions);  
+UI.extendModBox.addEventListener("change", updateModOptions);
 /* ---------------- End of Showing Option for Stretch/Shrink Code ---------------------- */
 
 /* ----------------------- Showing Option for Compound Code ---------------------------- */
@@ -351,93 +339,61 @@ UI.compDropZone.addEventListener('click', e => {
 /* -------------------- End of Showing Option for Compound Code ------------------------ */
 
 /* --------------------------- Showing Option for Decoding ----------------------------- */
+/* Erasure only makes sense for hard input (or calc mode) */
+function setErasureAllowed(allowed) {
+    UI.erasureBox.disabled = !allowed;
+    if (!allowed) {
+        UI.erasureBox.checked = false;
+        /* Programmatic change fires no "change" event -> sync dependent fields by hand */
+        UI.erasureStop.disabled = true;
+        UI.erasureStep.disabled = true;
+    }
+}
+function isDecoderAvailable(spec, isCalc, channel, compound, codeKey) {
+    const erasureOn = UI.erasureBox.checked;
+
+    if (isCalc) return spec.calc === true && (!erasureOn || spec.calcEra);
+    if (channel === "") return false;                       /* channel type not chosen yet */
+    if (!spec.input.includes(channel)) return false;
+
+    if (compound !== "") {                                  /* Prod / Concat */
+        if (!spec.compound) return false;
+    } else if (spec.codes !== "all" && !spec.codes.includes(codeKey)) {
+        return false;
+    }
+    if (spec.field && !spec.field(parseInt(UI.field.value), UI.extFieldBox.checked)) return false;
+    if (erasureOn && !spec.erasure) return false;
+    return true;
+}
+
 function updateDecodingOptions() {
-    let decodeOptions = {};
-    for (const decKey of Object.keys(Type.decoding)) {
-        decodeOptions[decKey] = UI.decode.querySelector(`option[value="${decKey}"]`);
-    }
-    if (UI.code.value === "RM") {
-        decodeOptions["RM_dec"].disabled = (UI.channelType.value === "soft");
-    } else {
-        decodeOptions["RM_dec"].disabled = true;
-    }
-    if (UI.code.value === "GRS" || UI.code.value === "Alt") {
-        decodeOptions["GSA_list_dec"].disabled = (UI.channelType.value === "soft");
-        decodeOptions["KVA_list_dec"].disabled = (UI.channelType.value === "hard");   
-    } else {
-        decodeOptions["GSA_list_dec"].disabled = true;
-        decodeOptions["KVA_list_dec"].disabled = true;
-    }
-    if (UI.code.value === "CC") {
-        decodeOptions["VI_list_dec"].disabled = (UI.channelType.value === "soft");
-    }  else {
-        decodeOptions["VI_list_dec"].disabled = true;
-    }
-    if (UI.code.value === "Gop") {
-        decodeOptions["Pat_dec"].disabled = (UI.channelType.value === "soft");
-    } else {
-        decodeOptions["Pat_dec"].disabled = true;
-    }
-    if (UI.compoundCode.value === "Prod") {
-        UI.Prod_dec_params.style.display = "block";
-    } else {
-        UI.Prod_dec_params.style.display = "none";
-    }
-    if (UI.typeRunning.value === "calc") { 
-        decodeOptions["ML_dec"].disabled = false;
-        /* ML-dec = Bhattacharyya bound (erasure OK), BD-dec = closed-form P_word (no erasure) */
-        UI.erasureBox.disabled = false;
-        decodeOptions["BD_dec"].disabled = UI.erasureBox.checked;
-        decodeOptions["ss_MAP_dec"].disabled = true;
-        decodeOptions["RM_dec"].disabled = true; 
-        decodeOptions["BP_dec"].disabled = true;
-        decodeOptions["LC_OS_dec"].disabled = true;
-        decodeOptions["VI_list_dec"].disabled = true;
-        decodeOptions["GSA_list_dec"].disabled = true;
-        decodeOptions["KVA_list_dec"].disabled = true;  
-        decodeOptions["Pat_dec"].disabled = true;         
+    const isCalc   = (UI.typeRunning.value === "calc");
+    const compound = UI.compoundCode.value;                 /* "" | "Prod" | "Concat" */
+    const codeKey  = UI.code.value;
+
+    /* Channel type & erasure checkbox first: they constrain the decoder list */
+    if (isCalc) {
         UI.channelType.value = "";
         UI.channelType.disabled = true;
+        setErasureAllowed(true);                            /* ML bound supports erasure */
     } else {
-        if (UI.channelType.value === "") {
-            decodeOptions["ML_dec"].disabled = true;
-            decodeOptions["BD_dec"].disabled = true;
-            decodeOptions["ss_MAP_dec"].disabled = true; 
-            decodeOptions["RM_dec"].disabled = true; 
-            decodeOptions["BP_dec"].disabled = true; 
-            decodeOptions["LC_OS_dec"].disabled = true; 
-            decodeOptions["VI_list_dec"].disabled = true;
-            decodeOptions["GSA_list_dec"].disabled = true;
-            decodeOptions["KVA_list_dec"].disabled = true; 
-            decodeOptions["Pat_dec"].disabled = true;                                      
-        } else {
-            decodeOptions["ML_dec"].disabled = false;
-            decodeOptions["BD_dec"].disabled = (UI.channelType.value === "soft");
-            decodeOptions["ss_MAP_dec"].disabled = (UI.channelType.value === "hard");
-            decodeOptions["BP_dec"].disabled = (UI.channelType.value === "hard");
-            decodeOptions["LC_OS_dec"].disabled = (UI.channelType.value === "hard");
-
-            /* No Erasure for soft-decision (clear box if needed) */
-            UI.erasureBox.disabled = (UI.channelType.value === "soft");
-            if (UI.channelType.value === "soft") UI.erasureBox.checked = false;
-        }
         UI.channelType.disabled = false;
+        if (UI.channelType.value !== "") setErasureAllowed(UI.channelType.value === "hard");
     }
-    /* Reset decoding selection if currently disabled */
-    for (const key in decodeOptions) {
-        if (decodeOptions[key].disabled && UI.decode.value === key) {
-            UI.decode.value = "";
-        }
+    const channel = UI.channelType.value;
+
+    /* Enable / disable every decoder; reset the selection if it became unavailable */
+    for (const decKey of Object.keys(Type.decoding)) {
+        const opt = UI.decode.querySelector(`option[value="${decKey}"]`);
+        opt.disabled = !isDecoderAvailable(DEC_SPEC[decKey], isCalc, channel, compound, codeKey);
+        if (opt.disabled && UI.decode.value === decKey) UI.decode.value = "";
     }
-    /* Showing parameters for LC-OS Decoding */
-    if (UI.decode.value === "LC_OS_dec") UI.lc_osd_params.style.display = "block";
-    else UI.lc_osd_params.style.display = "none";
-    /* Showing parameters for GSA List Decoding */
-    if (UI.decode.value === "GSA_list_dec") UI.GSA_params.style.display = "block";
-    else UI.GSA_params.style.display = "none";
-    /* Showing parameters for KVA List Decoding */
-    if (UI.decode.value === "KVA_list_dec") UI.KVA_params.style.display = "block";
-    else UI.KVA_params.style.display = "none";   
+
+    /* Parameter panels */
+    UI.Prod_dec_params.style.display = (compound === "Prod")                ? "block" : "none";
+    UI.lc_osd_params.style.display   = (UI.decode.value === "LC_OS_dec")    ? "block" : "none";
+    UI.GSA_params.style.display      = (UI.decode.value === "GSA_list_dec") ? "block" : "none";
+    UI.KVA_params.style.display      = (UI.decode.value === "KVA_list_dec") ? "block" : "none";
 }
 UI.code.addEventListener("change", updateDecodingOptions);
 UI.compoundCode.addEventListener("change", updateDecodingOptions);
@@ -445,6 +401,8 @@ UI.channelType.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
 UI.erasureBox.addEventListener("change", updateDecodingOptions);
+UI.field.addEventListener("change", updateDecodingOptions);        /* BP / LC-OSD / Pat depend on the field */
+UI.extFieldBox.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
 
 /* ------------------------ Calculate t_max for GSA Decoding --------------------------- */
@@ -706,12 +664,7 @@ window.addEventListener("load", () => {
             updateCodeInfo(simKey);
             /* Enable (if not) Erasure selection (slider) */
             const lenPerr = dataCache[simKey].lenPerr;
-            if (lenPerr > 1) {  /* Enable Erasure */
-                UI.erasureOut.value       = 0.0;
-                UI.erasureSlider.value    = 0;
-                UI.erasureSlider.max      = lenPerr - 1;                        
-                UI.erasureSlider.disabled = false; 
-            } else UI.erasureSlider.disabled = true;                          
+            setupErasureSlider(lenPerr);                     
             currTraceKey.value = simKey;    
             plotSingleData(dataCache[simKey], 0);
             updateCacheData();   
@@ -760,12 +713,7 @@ window.addEventListener("load", () => {
             /* Single data simulation support erasure */
             if(keys.length === 1) {
                 const lenPerr = dataCache[keys[0]].lenPerr;
-                if (lenPerr > 1) {  /* Enable Erasure */
-                    UI.erasureOut.value       = 0.0;
-                    UI.erasureSlider.value    = 0;
-                    UI.erasureSlider.max      = lenPerr - 1;                        
-                    UI.erasureSlider.disabled = false; 
-                } else UI.erasureSlider.disabled = true; 
+                setupErasureSlider(lenPerr);
                 currTraceKey.value = keys[0];  
                 plotSingleData(dataCache[keys[0]], 0);
             } 
@@ -824,13 +772,7 @@ window.addEventListener("load", () => {
         }
         const key = imported.simKey;
         dataCache[key] = structuredClone(imported);
-        if (imported.lenPerr > 1) {
-            UI.erasureOut.value       = 0.0;
-            UI.erasureSlider.value    = 0;
-            UI.erasureSlider.max      = imported.lenPerr - 1;
-            UI.erasureSlider.disabled = false;
-        } else UI.erasureSlider.disabled = true;
-
+        setupErasureSlider(imported.lenPerr);
         currTraceKey.value = key;
 
         plotSingleData(imported, 0);

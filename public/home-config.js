@@ -325,6 +325,69 @@ export const ExpConfig = {
     comps: []
 }
 
+/* Sections shown for each code-modification type (see updateModOptions in home.js)
+ *   show               : always shown for this type
+ *   showIfNotExtended  : shown only while the "extend" checkbox is NOT ticked
+ * Keys must match the names in UI.modSections: extend | pos0 | pos1 | vec */
+export const MOD_SPEC = {
+    Idle      : { show: [] },
+    Extend    : { show: ["extend"], showIfNotExtended: ["pos0", "vec"] },
+    Augment   : { show: ["pos0", "vec"] },
+    Lengthen  : { show: ["pos0", "vec"] },
+    Puncture  : { show: ["pos0"] },
+    Expurgate : { show: ["pos0"] },
+    Shorten   : { show: ["pos0", "pos1"] }
+};
+
+/* Support table for decoders (see "Showing Option for Decoding" in home.js)
+ *   field(q, ext): extra condition on the field
+ *       q   = base field value (UI.field), ext = extended-field checkbox state */
+export const DEC_SPEC = {
+    ML_dec       : { input: ["hard", "soft"], codes: "all",          erasure: true,  calc: true,  calcEra: true,  compound: true  },
+    BD_dec       : { input: ["hard"],         codes: "all",          erasure: true,  calc: true,  calcEra: false, compound: true  },
+    ss_MAP_dec   : { input: ["soft"],         codes: "all",          erasure: false, compound: false },
+    RM_dec       : { input: ["hard"],         codes: ["RM"],         erasure: true,  compound: false },
+    BP_dec       : { input: ["soft"],         codes: "all",          erasure: false, compound: false, field: (q, ext) => q === 2 },           /* GF(2) or GF(2^m) */
+    LC_OS_dec    : { input: ["soft"],         codes: "all",          erasure: false, compound: false, field: (q, ext) => q === 2 },           /* GF(2) or GF(2^m) */
+    GSA_list_dec : { input: ["hard"],         codes: ["GRS", "Alt"], erasure: true,  compound: false },
+    VI_list_dec  : { input: ["hard", "soft"], codes: "all",          erasure: false, compound: true  },
+    KVA_list_dec : { input: ["soft"],         codes: ["GRS", "Alt"], erasure: false, compound: false },
+    Pat_dec      : { input: ["hard"],         codes: ["Gop"],        erasure: false, compound: false, field: (q, ext) => q === 2 && ext }     /* GF(2) only */
+};
+
+/* Global line style for each error type */
+export const LINE_TYPES = { symErr: "solid", wordTot: "dashdot", wordErr: "dash", wordFail: "dot" };
+                        
+/* Global configuration for default PGF layout */
+export const PGF_LAYOUT = String.raw`
+\begin{axis}[
+    xlabel={$E_b/N_0$ (dB)},
+    ylabel={BER},
+    ymode=log,
+    grid=major,
+    legend pos=north west,
+    width=12cm,
+    height=8cm
+]
+`;
+export const LATEX_ESCAPES = {
+    "\\": "\\textbackslash ",
+    "&": "\\&",
+    "%": "\\%",
+    "$": "\\$",
+    "#": "\\#",
+    "_": "\\_",
+    "{": "\\{",
+    "}": "\\}",
+    "~": "\\textasciitilde ",
+    "^": "\\textasciicircum ",
+};
+export const UNESCAPES = {
+    "\\textbackslash ":    "\\",
+    "\\textasciitilde ":   "~",
+    "\\textasciicircum ":  "^",
+};
+
 export const dataComps = {};
 export const dataCache = {};
 export const infoCache = {};
