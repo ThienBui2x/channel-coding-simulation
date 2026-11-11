@@ -16,7 +16,7 @@
 import { UI, Config, ExpConfig, Type, MOD_SPEC, DEC_SPEC, dataCache, currTraceKey } from './home-config.js'
 import { plotSingleData, plotMultipleData, updateCurrPlot, getPlottingCheckBoxStates } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
-import { isDataAvailable, getDataNew, parseTexDataFile } from './home-data.js'
+import { isDataAvailable, getDataNew, parseTexDataFile, updateDropZonePlaceholder } from './home-data.js'
 import { updateCacheData, getSelectedCacheKeys, handleCacheClick, updateCodeInfo } from './home-data.js'
 import { isInfoAvailable, getInfoNew, setupErasureSlider, exportCacheDataToPGF } from './home-data.js'
 import { addComponentData, removeComponentData, combineComponentData } from './home-data.js'
@@ -331,10 +331,7 @@ function addChip(key) {
 UI.compDropZone.addEventListener('click', e => {
     if (!e.target.classList.contains('x')) return;
     e.target.closest('.chip').remove();
-    if (!UI.compDropZone.querySelector('.chip')) {
-        UI.compDropZone.classList.remove('has-items');
-        UI.compDropZone.textContent = 'Drop components here';
-    }
+    updateDropZonePlaceholder();
 });
 /* -------------------- End of Showing Option for Compound Code ------------------------ */
 

@@ -62,13 +62,20 @@ export function parseToConfig (type) {
     ExpConfig.poly = {};
     ExpConfig.comps = {};
     ExpConfig.comps.length = 0;
+    ExpConfig.shareURL = ``;
 
     /* Break condition for POLY_CALC_EVENT */
     if (type === "POLY_CALC_EVENT") {
-        Config.code.fieldVal = parseInt(UI.field.value);
-        Config.poly.deg = parseInt(UI.polyDeg.value);
-        Config.poly.vec = "0";
-        return 1;
+        if (UI.polyDegBox.checked) {
+            Config.code.fieldVal = parseInt(UI.field.value);
+            Config.poly.deg = parseInt(UI.polyDeg.value);
+            Config.poly.vec = "0";
+            return 1;
+        }
+        if (UI.polyVecBox.checked) {
+            Config.code.fieldVal = parseInt(UI.field.value);
+            Config.poly.vec = UI.polyVec.value;
+        }
     }
 
     if (parseFieldConfig(type) === 0) return 0;
@@ -197,7 +204,7 @@ function parseCodeConfig() {
     }
     else if (codeType === "RS" || codeType === "BCH") {
         setCodeParam("alpha", parseInt(UI.alpha[codeType].value));
-        setCodeParam("beta", parseInt(UI.beta[codeType].value));
+        setCodeParam("b", parseInt(UI.b[codeType].value));
         setCodeParam("paramVal", parseInt(UI.param[codeType].value));
     }
     else if (codeType === "GRS" || codeType === "Alt") {
@@ -302,7 +309,7 @@ function parseDecoderConfig() {
      *     }
      * }
      */
-    if (UI.channelType.value === "") {
+    if (UI.channelType.value === "" && UI.typeRunning.value === "sim") {
         UI.runOut.textContent = "Please Select Channel Type!";
         return 0;
     }
@@ -439,15 +446,17 @@ function getUniqueKey(type) {
     if (code.type === "Lin") key_infix += ` (Hash: ${code.matrix.hash})`;
     else if (code.type === "RM")
         key_infix += ` (Order: ${code.orderVal} Length: ${code.paramVal})`;
-    else if (code.type === "RS")
-        key_infix += ` (alpha: ${code.alpha} beta: ${code.beta} k: ${code.paramVal})`;
-    else if (code.type === "GRS")
+    else if (code.type === "RS" || code.type === "BCH")
+        key_infix += ` (alpha: ${code.alpha} b: ${code.b} k: ${code.paramVal})`;
+    else if (code.type === "GRS" || code.type === "Alt")
         key_infix += ` (a: ${code.locator} d: ${code.multiplier} k: ${code.paramVal})`;
+    else if (code.type === "Gop") {
+        key_infix += ` (a: ${code.locator} k: ${code.paramVal})`;
+    }
     else if (code.type === "CC")
         key_infix += ` (G_cc: ${code.octalList} L: ${code.paramVal})`;
     else if (code.type === "Prod") {
         key_prefix = `${code.type}<F${code.fieldVal}>`;
-        key_infix += ` (iteration: ${code.paramVal}) `;
         key_infix += ` [${getChipKeys().join(' X ')}]`;
     }
     else if (code.type === "Concat") {
@@ -490,14 +499,18 @@ function getUniqueKey(type) {
                           ` Strength: ${Config.dec.KVA.strength}` +
                           ` Size: ${Config.dec.KVA.size})`;
         }
+        else if (code.type === "Prod") {
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Iteration: ${code.paramVal})`;
+        }
         else key_posfix += ` (${UI.decode.value})`;
-        key_posfix += ` ( Goal ${Config.sim.goalVal}-Sym-errors Max:${Config.sim.maxVal}` +
-                      ` (${Config.sim.startVal}dB->${Config.sim.stopVal}dB` +
-                      ` Step: ${Config.sim.stepVal}) )`;
     }
     else {
         key_posfix = `(${UI.typeRunning.value}) (${UI.decode.value})`;
     }
+    key_posfix += ` ( Goal ${Config.sim.goalVal}-Sym-errors Max:${Config.sim.maxVal}` +
+                    ` (${Config.sim.startVal}dB->${Config.sim.stopVal}dB` +
+                    ` Step: ${Config.sim.stepVal}) )`;    
     if (UI.erasureBox.checked) key_posfix += ` (px: 0.0->${Config.sim.stopPxVal}-` +
                                              `Step:${Config.sim.stepPxVal})`;
 
@@ -705,14 +718,32 @@ export function addComponentData (inputKey = null, cfg) {
     });
 }
 
+/* Show the placeholder text when the drop zone has no chip left */
+export function updateDropZonePlaceholder() {
+    if (UI.compDropZone.querySelector('.chip')) return;
+    UI.compDropZone.classList.remove('has-items');
+    UI.compDropZone.textContent = 'Drop components here';
+}
 export function removeComponentData () {
     const keys = Array.from(UI.compsData.selectedOptions).map(opt => opt.value);
     if(keys.length === 0) return;
+    let chipRemoved = false;
     keys.forEach(key => {
-        /* Remove from dataComps and Web table */
+        /* Remove from dataComps, Web table and the compound drop zone */
         delete dataComps[key];
-        UI.compsData.querySelector(`option[value="${key}"]`).remove();
+        [...UI.compsData.options].find(o => o.value === key)?.remove();
+        UI.compDropZone.querySelectorAll('.chip').forEach(chip => {
+            if (chip.dataset.key !== key) return;
+            chip.remove();
+            chipRemoved = true;
+        });
     });
+
+    if (chipRemoved) {
+        updateDropZonePlaceholder();
+        Config.comps = [];      /* the combined components are outdated */
+        UI.compoundOut.textContent = "Removed component(s) also taken out of the drop zone";
+    }
 }
 
 export function combineComponentData () {
@@ -730,7 +761,13 @@ export function combineComponentData () {
         UI.compoundOut.textContent = "More than 2 components is not supported right now!";
         return 0;
     }
-
+    for (let i = 1; i < keys.length; i++) {
+        if (!dataComps[keys[i]]) {
+            /* The keys in dropzone are removed by user */
+            UI.compoundOut.textContent = "The component is removed, please add again";
+            return 0;
+        }
+    }
     const firstCode = dataComps[keys[0]].code;
     const comps = [firstCode];
     for (let i = 1; i < keys.length; i++) {
@@ -822,7 +859,7 @@ export function parseJSONSettingFile (text) {
     {
         UI.field.value = cfg.code.fieldVal;
         UI.extFieldBox.checked = cfg.poly.vec != "0";
-        triggerChange(UI.extFieldBox);  /* Event triggered required */
+        triggerChange(UI.extFieldBox);  
         UI.polyDeg.value = cfg.poly.deg;
         UI.polyVec.value = cfg.poly.vec;
     }
@@ -836,24 +873,29 @@ export function parseJSONSettingFile (text) {
         UI.stepEbNO.value = cfg.sim.stepVal;
         UI.seed.value = cfg.sim.seedVal;
         UI.erasureBox.checked = cfg.sim.stopPxVal != 0;
-        triggerChange(UI.erasureBox);   /* Event triggered required */
+        triggerChange(UI.erasureBox);   
         UI.erasureStop.value = cfg.sim.stopPxVal;
         UI.erasureStep.value = cfg.sim.stepPxVal;
     }
 
     /* Parsing Code Information */
     {
-        UI.dualBox.checked = cfg.code.isDual;
-        UI.systematicBox.checked = cfg.code.isSys;
         if (cfg.code.type === "Prod" || cfg.code.type === "Concat") {
             console.log("Compound code detected");
-            UI.code.value = "";     /* Compound code isn't defined in the selected list */
+            UI.code.value = "Rep";     /* default */
             UI.compoundBox.checked = true;
-            triggerChange(UI.compoundBox);  /* Event triggered required */
+            triggerChange(UI.compoundBox); 
+            UI.compoundCode.value = cfg.code.type;
+            triggerChange(UI.compoundCode);  
         }
-        else UI.code.value = cfg.code.type;
-        triggerChange(UI.code);     /* Event triggered required */
-        UI.param[cfg.code.type].value = cfg.code.paramVal;
+        else {
+            UI.code.value = cfg.code.type;
+        }
+        triggerChange(UI.code);   
+        UI.dualBox.checked = cfg.code.isDual;
+        UI.systematicBox.checked = cfg.code.isSys;          
+        if (cfg.code.type != "Gol")
+            UI.param[cfg.code.type].value = cfg.code.paramVal;
         switch (cfg.code.type) {
             case "Lin":
                 UI.GMatBox.checked = (cfg.code.matrix.type === "G");
@@ -865,12 +907,17 @@ export function parseJSONSettingFile (text) {
                 UI.order.value = cfg.code.orderVal;
                 break;
             case "RS":
-                UI.alpha.value = cfg.code.alpha;
-                UI.beta.value = cfg.code.beta;
+            case "BCH":
+                UI.alpha[cfg.code.type].value = cfg.code.alpha;
+                UI.b[cfg.code.type].value = cfg.code.b;
                 break;
             case "GRS":
-                UI.locator.value = cfg.code.locator;
-                UI.multiplier.value = cfg.code.multiplier;
+            case "Alt":
+                UI.locator[cfg.code.type].value = cfg.code.locator;
+                UI.multiplier[cfg.code.type].value = cfg.code.multiplier;
+                break;
+            case "Gop":
+                UI.locator[cfg.code.type].value = cfg.code.locator;
                 break;
             case "CC":
                 UI.octals.value = cfg.code.octalList;
@@ -882,10 +929,10 @@ export function parseJSONSettingFile (text) {
         /* Parsing Code Mod Information */
         {
             UI.mod.value = cfg.code.mod.op;
-            triggerChange(UI.mod);      /* Event triggered required */
+            triggerChange(UI.mod);      
             if (cfg.code.mod.op === "Extend") {
                 if (cfg.code.mod.vec != "") UI.extendModBox.checked = true;
-                triggerChange(UI.extendModBox);     /* Event triggered required */
+                triggerChange(UI.extendModBox);     
             }
             UI.vecMod.value = cfg.code.mod.vec;
             UI.pos0Mod.value = cfg.code.mod.pos[0];
@@ -903,26 +950,26 @@ export function parseJSONSettingFile (text) {
 
     /* Parsing Decoders Information */
     {
-        UI.channelType.value = cfg.dec.channel;
-        triggerChange(UI.channelType);  /* Event triggered required */
-        UI.decode.value = cfg.dec.type;
-        triggerChange(UI.decode);       /* Event triggered required */
         UI.typeRunning.value = cfg.dec.isSim;
-        triggerChange(UI.typeRunning);  /* Event triggered required */
+        triggerChange(UI.typeRunning);          
+        UI.channelType.value = cfg.dec.channel;
+        triggerChange(UI.channelType);  
+        UI.decode.value = cfg.dec.type;
+        triggerChange(UI.decode);       
 
         /* Parsing unique decoder parameters */
         switch (cfg.dec.type) {
             case "LC_OS_dec":
-                UI.lc_osd.delta.value = cfg.dec.lc_os_dec.delta;
-                UI.lc_osd.ellMax.value = cfg.dec.lc_os_dec.ellMax;
+                UI.lc_osd.delta.value = cfg.dec.LC_OS.delta;
+                UI.lc_osd.ellMax.value = cfg.dec.LC_OS.ellMax;
                 break;
             case "GSA_list_dec":
-                UI.GSA.mul.value = cfg.dec.GSA_list_dec.mul;
-                UI.GSA.size.value = cfg.dec.GSA_list_dec.size;
+                UI.GSA.mul.value = cfg.dec.GSA.mul;
+                UI.GSA.size.value = cfg.dec.GSA.size;
                 break;
             case "KVA_list_dec":
-                UI.KVA.strength.value = cfg.dec.KVA_list_dec.strength;
-                UI.KVA.size.value = cfg.dec.KVA_list_dec.size;
+                UI.KVA.strength.value = cfg.dec.KVA.strength;
+                UI.KVA.size.value = cfg.dec.KVA.size;
                 break;
             default:
                 break;
