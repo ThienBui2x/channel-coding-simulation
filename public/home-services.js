@@ -22,13 +22,12 @@ const TIMEOUT_MS = 10 * 60 * 1000;      /* give up waiting for the compilation *
 /* ------------------------------- 2. Message handler ------------------------------- */
 onmessage = async (e) => {
     const msg = e.data;
-    let Module;
     try {
         switch (msg.type) {
             case "POLY_CALC_EVENT": {
                 if (msg.isPolyDegBoxChecked === true) {
                     /* Always run with non-extend mode */
-                    Module = await loadWasm(msg.Config);
+                    const Module = await loadWasm(msg.Config);
                     const polyVec = Module.get_irr_poly_coe(msg.Config.poly.deg);
                     postMessage({
                         type: "POLY_VEC_CALC",
@@ -48,7 +47,7 @@ onmessage = async (e) => {
                 break;
             }
             case "LUT_TABLE_EXP_EVENT": {
-                Module = await loadWasm(msg.Config);
+                const Module = await loadWasm(msg.Config);
                 console.log("LUT_TABLE_EXP_EVENT");
                 console.log(Object.keys(Module));
                 const lutTable = {};
@@ -70,7 +69,7 @@ onmessage = async (e) => {
                 /* console.log("JS serCfgs:", JSON.stringify(serCfgs, null, 2)); */
 
                 /* Always run with non-extend mode */
-                Module = await loadWasm(msg.Config);
+                const Module = await loadWasm(msg.Config);
                 console.log("GEN_INFO_EVENT");
 
                 /* Get Simulation (info only) */
@@ -90,7 +89,7 @@ onmessage = async (e) => {
                 /* "calledRun" - Internal Emscripten state flag,
                  * used to avoid double initialization
                  */
-                Module = await loadWasm(msg.Config);
+                const Module = await loadWasm(msg.Config);
                 console.log("RUN_EVENT");
                 console.log(Object.keys(Module));
 
@@ -115,7 +114,7 @@ onmessage = async (e) => {
         /* full error msg */
         postMessage({
             success: false,
-            errorMsg: wasmErrorToString(err, Module)
+            errorMsg: wasmErrorToString(err)
         });
     }
 };
@@ -139,16 +138,19 @@ function toSerCfgs(Config) {
 function runSimulation(Module, serCfgs) {
     const convertPosMod = new Module.VectorSizet();
     const convertComps = new Module.VectorCodeConfig();
+    const compPosVecs = [];             /* C++ vectors of the components (freed afterwards) */
     try {
         /* At this stage, this posMod is a JS array (empty if no code modification) */
         for (const p of serCfgs.code.pos) convertPosMod.push_back(p);
 
-        /* At this stage, each comp still holds a JS array of posMod
-         * -> every comp receives the C++ vector of the top-level code */
+        /* At this stage, each comp still holds its own JS array of posMod */
         for (const c of serCfgs.comps) {
+            const posVec = new Module.VectorSizet();
+            compPosVecs.push(posVec);
+            for (const p of c.pos) posVec.push_back(p);
             convertComps.push_back({
                 ...c,
-                pos : convertPosMod
+                pos : posVec
             });
         }
 
@@ -162,6 +164,7 @@ function runSimulation(Module, serCfgs) {
     }
     finally {
         convertComps.delete();
+        compPosVecs.forEach(v => v.delete());
         convertPosMod.delete();
     }
 }
@@ -292,14 +295,10 @@ function instantiateWasm(Config, jsCode) {
 /* ================================================================================== *
  *  PART III - ERROR CONVERSION                                                       *
  * ================================================================================== */
-function wasmErrorToString(e, Module) {
+function wasmErrorToString(e) {
     if (typeof WebAssembly !== "undefined" && e instanceof WebAssembly.Exception) {
         /* e.message is ['std::invalid_argument', 'ERROR: ...'] */
         if (Array.isArray(e.message)) return `${e.message[0]}: ${e.message[1]}`;
-        if (Module?.getExceptionMessage) {
-            const [type, msg] = Module.getExceptionMessage(e);
-            return msg ? `${type}: ${msg}` : type;
-        }
     }
     return e?.message ?? String(e);
 }
