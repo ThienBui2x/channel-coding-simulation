@@ -11,6 +11,15 @@ export function isPrime(n) {
 }
 /* ----------------- End of Prime Number Availability for Finite Field ----------------- */
 
+/* --------------------- Extension Check for Concatenated codes  ----------------------- */
+export function isExtensionOf(outer, inner) {
+    if (inner === outer) return 0;  /* Cannot be the same field */
+    let v = inner;
+    while (v < outer) v *= inner;
+    return v === outer;
+}
+/* ----------------- End of Extension Check for Concatenated codes  -------------------- */
+
 /* ------------------- Direct Conversion from PolyVec to PolyDeg ----------------------- */
 export function polyVecToDeg(polyVecStr) {
     if (!polyVecStr) return 0;
@@ -33,7 +42,6 @@ export function polyVecToDeg(polyVecStr) {
             deg = i;
         }
     }
-
     return deg;
 }
 /* ----------------- End of Direct Conversion from PolyVec to PolyDeg ------------------ */
@@ -63,7 +71,7 @@ export function toCodeCfg(code) {
         matrix          : String(code.matrix.value),    
         order           : Number(code.orderVal),
         alpha           : Number(code.alpha),
-        beta            : Number(code.beta),
+        beta            : Number(code.b),
         locator         : String(code.locator),
         multiplier      : String(code.multiplier),
         octal           : String(code.octalList),
@@ -114,6 +122,10 @@ export function formatOctalList(octalList) {
 /* ------------ End of Format the Octal lists for Convolutional Code ------------------- */
 
 /* ------------------------------- Auxiliary functions  -------------------------------- */
+export function triggerChange(element) {
+    element.dispatchEvent(new Event("change"));
+}
+
 export function strToArray(str) {
     if (!str) return [];
     return str.split("_").map(x => parseInt(x));

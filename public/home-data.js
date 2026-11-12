@@ -17,7 +17,7 @@ import { UI, Type, Config, ExpConfig, MOD_SPEC } from './home-config.js'
 import { dataComps, dataCache, infoCache, currTraceKey } from './home-config.js'
 import { LINE_TYPES, PGF_LAYOUT, LATEX_ESCAPES, UNESCAPES } from './home-config.js'
 import { getPlotData, addPlotData, getCodeColor } from './home-plot.js'
-import { isPrime, toUnderscore, formatOctalList } from './home-utils.js'
+import { isExtensionOf, toUnderscore, formatOctalList, triggerChange } from './home-utils.js'
 
 let colorIndex = 1;     /* Global Color Index Counter */
 let lastIndex = null;   /* Global Index for Cached Data (Shift-click range selection) */
@@ -37,9 +37,6 @@ function setCodeParam(key, value) {
 function setSimParam(key, value) {
     Config.sim[key] = value;
     ExpConfig.sim[key] = value;
-}
-function triggerChange(element) {
-    element.dispatchEvent(new Event("change"));
 }
 /* Enable (or disable) the Erasure slider according to the number of erasure rates (px) */
 export function setupErasureSlider(lenPerr) {
@@ -100,12 +97,6 @@ function parseFieldConfig(type) {
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
     const polyVec = toUnderscore(UI.polyVec.value);
-
-    /* Assertion for finite field */
-    if (!isPrime(fieldVal)) {
-        UI.runOut.textContent = "Please Select Prime Field Number!";
-        return 0;
-    }
 
     if (UI.extFieldBox.checked === true) {
         UI.msgOut.textContent = `Currently run with Base-Field=${fieldVal} ` +
@@ -469,14 +460,16 @@ function getUniqueKey(type) {
     if (UI.mod.value != "Idle")
         key_infix += ` (Mod:${UI.mod.value}-p:[${code.mod.pos}]-v:${code.mod.vec})`;
 
+    let key_posfix = ``;
+    if (code.isSys === true) key_posfix += ` (sys)`;
+
     /* Building component code information only */
     if (type === "comp") {
-        return `${key_prefix}${key_infix}`;
-    }
+        return `${key_prefix}${key_infix}${key_posfix}`;
+    }    
 
-    let key_posfix = ``;
+    /* Duality not supported for Compound codes */
     if (code.isDual === true) key_posfix += ` (dual)`;
-    if (code.isSys === true) key_posfix += ` (sys)`;
 
     /* Running code information only */
     if (type === "info") return `${key_prefix}${key_infix}${key_posfix}`;
@@ -566,6 +559,8 @@ export function getDataNew (res) {
         wordErrName = `Bhattacharyya Bound of ${Config.code.type} ${codeTag}`;
 
     const dataNew = {
+        fieldVal    : Config.code.fieldVal,
+        polyDeg     : Config.poly.deg,
         codeLen     : res.codeLen,
         codeDim     : res.codeDim,
         lenPerr     : res.lenPerr,
@@ -782,6 +777,10 @@ export function combineComponentData () {
         }
         /* Combining for Concatenated code */
         if (UI.compoundCode.value === "Concat") {
+            if (!isExtensionOf(firstCode.fieldVal, tempCode.fieldVal)) {
+                UI.compoundOut.textContent = "Outer field must be an extension of the inner field";
+                return 0;
+            }            
             comps.push(tempCode);
         }
     }
@@ -1057,6 +1056,8 @@ export function parseTexDataFile(text) {
     const perrArr = [...perrByPx.values()];
 
     return {
+        fieldVal: Number(get("fieldVal")),
+        polyDeg: Number(get("polyDeg")),    
         codeLen: Number(get("codeLen")),
         codeDim: Number(get("codeDim")),
         lenPerr: perrArr.length,        /* number of px values actually parsed */
@@ -1084,14 +1085,16 @@ export function exportCacheDataToPGF(includeLayout = true) {
         const c = dataCache[key];
         return {
             /* meta, once per cache key */
-            codeLen:    c.codeLen,
-            codeDim:    c.codeDim,
-            pxPts:      c.lenPerr,
-            EbNO_const: c.EbNO_const,
-            peVals:     c.peVals,
-            decType:    c.decType,
-            infoKey:    c.infoKey,
-            simKey:     key,
+            fieldVal    : c.fieldVal,
+            polyDeg     : c.polyDeg,
+            codeLen     : c.codeLen,
+            codeDim     : c.codeDim,
+            pxPts       : c.lenPerr,
+            EbNO_const  : c.EbNO_const,
+            peVals      : c.peVals,
+            decType     : c.decType,
+            infoKey     : c.infoKey,
+            simKey      : key,
             /* one trace per (px value, error type), skipping traces without data */
             traces: c.perrArr.flatMap(perr =>
                 Type.errors

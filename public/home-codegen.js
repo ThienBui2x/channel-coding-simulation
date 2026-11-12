@@ -91,7 +91,7 @@ function buildCppCode() {
             code += `    LinearCode<F> Cd = C.get_dual();\n`;
     }
     else if (Config.code.type === "RS") {
-        code += `    RSCode<F> C(${Config.code.alpha}, ${Config.code.beta}, ${Config.code.paramVal});\n`;
+        code += `    RSCode<F> C(${Config.code.alpha}, ${Config.code.b}, ${Config.code.paramVal});\n`;
         if (Config.code.isDual) {
             code += `    LinearCode<F> Cd = C.get_dual();\n`;
             if (Config.code.isSys)
