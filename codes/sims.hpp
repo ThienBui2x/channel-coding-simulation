@@ -14,7 +14,7 @@ T codeword_field_helper(const LinearCode<T>&);
 template <class C>
 using codeword_field_t = decltype(codeword_field_helper(std::declval<const C&>()));
 
-inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
+inline int getNumOfPxPoints (const SERConfigs& cfg, const SimRes<double>& res) {
     double EbNOdB_sup_min = (double)cfg.sim.startEbNO - 10*log10(res.n) + 10*log10(res.k);
     AWGN awgn0 (EbNOdB_sup_min, 0.0, 2.0);
     double pxMin = min(1.0 - awgn0.get_pe(), (double)cfg.sim.stopPx); 
@@ -26,7 +26,7 @@ inline int getNumOfPxPoints (const BERConfigs& cfg, const SimRes<double>& res) {
 }
 
 template<class CodeType, class T = codeword_field_t<CodeType>>
-inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg, 
+inline void calcDataPoints (const CodeType& code, const SERConfigs& cfg, 
                             Perr<double>& perr, double pe) {
     SDMEC<T> channel(pe, perr.px);  
     switch (cfg.dec.type) {
@@ -48,6 +48,50 @@ inline void calcDataPoints (const CodeType& code, const BERConfigs& cfg,
     perr.wordFail.push_back(0);
 }
 
+// template <class T>
+// inline Vector<T> channelHard(Vector<T>& c, Perr<double>& perr, double pe) {
+//     SDMEC<SUB> channel(pe, perr.px);
+
+//     if constexpr (std::is_same_v<T, SUB>) return channel(c);
+//     else {
+//         constexpr size_t m = details::degree_over_prime_v<T>;
+//         constexpr size_t q = SUB::get_size();
+//         const size_t n = c.get_n();
+
+//         const Matrix<SUB> N = channel(c.template as_matrix<SUB>());   // m x n, noisy prime image
+
+//         Vector<T> res(n);
+//         for (size_t k = 0; k < n; ++k) {
+//             size_t label = 0, pw = 1;
+//             bool erased = false;
+//             for (size_t i = 0; i < m; ++i) {
+// #ifdef CECCO_ERASURE_SUPPORT
+//                 if (N(i, k).is_erased()) { erased = true; break; }
+// #endif
+//                 label += N(i, k).get_label() * pw;
+//                 pw *= q;
+//             }
+//             T s(label);
+// #ifdef CECCO_ERASURE_SUPPORT
+//             if (erased) s.erase();
+// #endif
+//             res.set_component(k, s);
+//         }
+//         return res;
+//     }
+// }
+
+// template <class T>
+// inline Matrix<T> channelHard(Matrix<T>& C, Perr<double>& perr, double pe) {
+//     Matrix<T> res(C.get_m(), C.get_n());
+//     for (size_t i = 0; i < C.get_m(); ++i) {
+//         Vector<T> row = C.get_row(i);
+//         const Vector<T> noisy = channelHard<T>(row, perr, pe);
+//         for (size_t j = 0; j < C.get_n(); ++j) res.set_component(i, j, noisy[j]);
+//     }
+//     return res;
+// }
+
 template <class T>
 inline Vector<T> channelHard (Vector<T>& c, Perr<double>& perr, double pe) {
     SDMEC<T> channel(pe, perr.px); 
@@ -59,21 +103,21 @@ inline Matrix<T> channelHard (Matrix<T>& C, Perr<double>& perr, double pe) {
     return channel(C);  
 }
 
-template <class T>
-inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
-#if FIELD_ID==2  
-    BI_AWGN bi_awgn(EbNOdB_sup);
-    LLRCalculator<T> LLRs(bi_awgn);
-    if constexpr (std::is_same_v<T, Fp<2>>) {
-        return LLRs(bi_awgn(c));
-    } else {
-        Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();   // expand F_2^m symbols to bits
-        return LLRs(bi_awgn(M));
-    } 
-#else
-    return Matrix<T>{};   // dummy, unreachable: blocked by frontend
-#endif /* FIELD_ID == 2 */   
-}
+// template <class T>
+// inline auto channelSoft (Vector<T>& c, double EbNOdB_sup) {
+// #if FIELD_ID==2  
+//     BI_AWGN bi_awgn(EbNOdB_sup);
+//     LLRCalculator<T> LLRs(bi_awgn);
+//     if constexpr (std::is_same_v<T, Fp<2>>) {
+//         return LLRs(bi_awgn(c));
+//     } else {
+//         Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();   // expand F_2^m symbols to bits
+//         return LLRs(bi_awgn(M));
+//     } 
+// #else
+//     return Matrix<T>{};   // dummy, unreachable: blocked by frontend
+// #endif /* FIELD_ID == 2 */   
+// }
 
 template <class T>
 inline auto channelSoft(Vector<T>& c, Perr<double>& perr, double pe) {
@@ -108,13 +152,13 @@ inline auto channelSoft(Vector<T>& c, Perr<double>& perr, double pe) {
 }
 
 template<class CodeType, class T = codeword_field_t<CodeType>>
-inline Vector<T> decodeHard (const CodeType& code, const BERConfigs& cfg, const Vector<T>& r) {
+inline Vector<T> decodeHard (const CodeType& code, const SERConfigs& cfg, const Vector<T>& r) {
     Vector<T> c_hat;
     ListProcessor lp;
     switch (cfg.dec.type) {
         case ML_DEC: c_hat = code.dec_ML(r); break;
         case BD_DEC: c_hat = code.dec_BD(r); break;
-        case REC_DEC: c_hat = code.dec_recursive(r); break;                       
+        case REC_DEC: c_hat = code.dec_recursive_EE(r); break;                       
         case GSA_LDEC: c_hat = lp(code.dec_GSA_list(r, cfg.dec.GSA.mul, cfg.dec.GSA.size)); break;
         case VI_LDEC: c_hat = lp(code.dec_Viterbi_list(r, cfg.code.param)); break; 
         case PAT_DEC: {
@@ -132,7 +176,7 @@ inline Vector<T> decodeHard (const CodeType& code, const BERConfigs& cfg, const 
 }
 
 template<class CodeType, class T = codeword_field_t<CodeType>>
-inline Vector<T> decodeSoft (const CodeType& code, const BERConfigs& cfg, const auto& L) {                        
+inline Vector<T> decodeSoft (const CodeType& code, const SERConfigs& cfg, const auto& L) {                        
     Vector<T> c_hat; 
     ListProcessor lp;
     switch (cfg.dec.type) {
@@ -145,21 +189,20 @@ inline Vector<T> decodeSoft (const CodeType& code, const BERConfigs& cfg, const 
         }
         case BP_DEC: c_hat = code.dec_BP(L); break;
         case LC_OS_DEC: c_hat = code.dec_LC_OSD(L, cfg.dec.lc_osd.delta, cfg.dec.lc_osd.ellMax); break;
-        case KVA_LDEC: c_hat = lp(code.dec_KVA_list(L, cfg.dec.KVA.strength, cfg.dec.KVA.size)); break; 
+        case KVA_LDEC: c_hat = lp(code.dec_KVA_list(L, cfg.dec.KVA.strength, cfg.dec.KVA.size)); break;
+        case VI_LDEC: c_hat = lp(code.dec_Viterbi_soft_list(L, cfg.code.param)); break; 
         default: throw std::invalid_argument("ERROR: Unsupported soft-decision decoder");
     }
     return c_hat; 
 }
 
 template<class CodeType, class T = codeword_field_t<CodeType>>
-inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
+inline void simDataPoints (const CodeType& code, const SERConfigs& cfg,
                            Perr<double>& perr, double pe,
                            double EbNOdB_sup, double EbNOdB_const) {
     SimCounter simCnt;
     auto k = code.get_k();  
-    /* bits per code symbol: 1 for a prime field, m for an extension field */
-    // constexpr size_t bitsPerSymbol = details::degree_over_prime_v<T>;  
-    // cout << "INFO: bits-per-symbol = " << bitsPerSymbol << endl;                        
+    constexpr size_t m = details::degree_over_prime_v<T>;                       
     while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
         try {
             if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
@@ -168,8 +211,8 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
                 cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                 break;
             }
-            // simCnt.totalSyms += k * bitsPerSymbol;
-            simCnt.totalSyms += k;                      // That could be 'symbol' error (not real 'bits) 
+            simCnt.totalSyms += k * m;
+            // simCnt.totalSyms += k;                      // That could be 'symbol' error (not real 'bits) 
             simCnt.totalWords++;
             
             /* ------------- Encoding ------------- */
@@ -190,11 +233,12 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
 
             /* Evaluation sym-error */
             auto u_diff = u - u_hat; 
-            simCnt.errorSyms += u_diff.wH();        // Could be 'Symbol' error (not real 'bits')
-            // if constexpr (std::is_same_v<T, SUB>)
-            //     simCnt.errorSyms += u_diff.wH();
-            // else
-            //     simCnt.errorSyms += u_diff.template as_matrix<SUB>().wH();          
+            // simCnt.errorSyms += u_diff.wH();        // Could be 'Symbol' error (not real 'bits')
+            constexpr size_t q = T::get_characteristic();
+            if constexpr (std::is_same_v<T, Fp<q>>)
+                simCnt.errorSyms += u_diff.wH();
+            else
+                simCnt.errorSyms += u_diff.template as_matrix<Fp<q>>().wH();          
             
             /* Evaluation word-error */
             if (u != u_hat) simCnt.errorWords++;       
@@ -210,7 +254,7 @@ inline void simDataPoints (const CodeType& code, const BERConfigs& cfg,
 }
 
 template<class CodeType>
-inline SimRes<double> getSimData (CodeType& code, BERConfigs cfg) {
+inline SimRes<double> getSimData (CodeType& code, SERConfigs cfg) {
     SimRes<double> res;
     
     /* ---------------------------- Get Code Info Only ---------------------------- */
@@ -266,7 +310,7 @@ inline SimRes<double> getSimData (CodeType& code, BERConfigs cfg) {
 template<class CodeTypeA, class CodeTypeB, class T = codeword_field_t<CodeTypeA>>
 inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA, 
                                                 const CodeTypeB& codeB, 
-                                                const BERConfigs& cfg) {
+                                                const SERConfigs& cfg) {
     auto G_a = codeA.get_G();
     auto G_b = codeB.get_G();
     auto n_a = codeA.get_n();
@@ -309,8 +353,7 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
             }
 
             SimCounter simCnt;
-            // /* bits per code symbol: 1 for a prime field, m for an extension field */
-            // constexpr size_t bitsPerSymbol = details::degree_over_prime_v<T>;           
+            constexpr size_t m = details::degree_over_prime_v<T>;           
             while ((simCnt.errorWords + simCnt.failureWords) < cfg.sim.errorWordsGoal) {
                 try {
                     if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
@@ -319,8 +362,8 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
                         cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                         break;
                     }
-                    // simCnt.totalSyms += res.k * bitsPerSymbol;  
-                    simCnt.totalSyms += res.k;
+                    simCnt.totalSyms += res.k * m;  
+                    // simCnt.totalSyms += res.k;
                     simCnt.totalWords++;   
 
                     /* ------------- Encoding ------------- */
@@ -351,11 +394,12 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
 
                     /* Evaluation sym-error */
                     auto U_diff = U - U_hat; 
-                    simCnt.errorSyms += U_diff.wH(); 
-                    // if constexpr (std::is_same_v<T, SUB>)
-                    //     simCnt.errorSyms += U_diff.wH();
-                    // else
-                    //     simCnt.errorSyms += U_diff.to_vector().template as_matrix<SUB>().wH();                      
+                    // simCnt.errorSyms += U_diff.wH(); 
+                    constexpr size_t q = T::get_characteristic();
+                    if constexpr (std::is_same_v<T, Fp<q>>)
+                        simCnt.errorSyms += U_diff.wH();
+                    else
+                        simCnt.errorSyms += U_diff.to_vector().template as_matrix<Fp<q>>().wH();                      
 
                     /* Evaluation word-error */
                     if (U != U_hat) simCnt.errorWords++;
@@ -374,11 +418,11 @@ inline SimRes<double> getSimDataForProductCode (const CodeTypeA& codeA,
     return res;                     
 }
 
-#if EXTEND_FIELD
+#if EXTEND_FIELD    /* Can using SUB directly */
 template <class OuterCode, class InnerCode>
 inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                                               const InnerCode& inner,
-                                              const BERConfigs& cfg) {
+                                              const SERConfigs& cfg) {
     auto n_o = outer.get_n(), k_o = outer.get_k();
     auto n_i = inner.get_n(), k_i = inner.get_k();
 
@@ -430,8 +474,8 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                         cout << " with EBNO constiuent = " << EbNOdB_const << " dB" << endl;
                         break;
                     }
-                    // simCnt.totalSyms += res.k;          // require "downcast" when accumulating errorSyms
-                    simCnt.totalSyms += k_o;            // means 'symbol' error (not real bit)  
+                    simCnt.totalSyms += res.k;          // require "downcast" when accumulating errorSyms
+                    // simCnt.totalSyms += k_o;            // means 'symbol' error (not real bit)  
                     simCnt.totalWords++;
 
                     /* ------------- Encoding ------------- */
@@ -499,12 +543,12 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     auto u_hat = outer.encinv(c_hat);                   // Vector<F>, length k_o
 
                     /* Evaluation sym-error (in SUB symbols) */
-                    // auto u_diff = u_o - u_hat;
-                    // simCnt.errorSyms += u_diff.template as_matrix<SUB>().wH();
+                    auto u_diff = u_o - u_hat;
+                    simCnt.errorSyms += u_diff.template as_matrix<SUB>().wH();
 
                     /* Evaluation sym-error (in F symbols) */
-                    auto u_diff = u_o - u_hat;
-                    simCnt.errorSyms += u_diff.wH();                    // For 'symbol' error (not real 'bits'
+                    // auto u_diff = u_o - u_hat;
+                    // simCnt.errorSyms += u_diff.wH();                    // For 'symbol' error (not real 'bits'
 
                     /* Evaluation word-error */
                     if (u_o != u_hat) simCnt.errorWords++;
@@ -525,7 +569,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
 /* Compile for all cases (variants) of SupportedCodes; 
     * Return the alternative/ active case
 */
-inline SimRes<double> getBERData (BERConfigs cfg) {
+inline SimRes<double> getSERData (SERConfigs cfg) {
     if (cfg.code.type == "Prod") {
         /* Assertion ensuring availability of 2 linear codes */
         if (cfg.comps.size() != 2) 

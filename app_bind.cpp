@@ -60,11 +60,11 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("lc_osd",        &DecConfig::lc_osd)
         .field("GSA",           &DecConfig::GSA)
         .field("KVA",           &DecConfig::KVA); 
-    emscripten::value_object<BERConfigs>("BERConfigs")
-        .field("sim",           &BERConfigs::sim)
-        .field("code",          &BERConfigs::code)
-        .field("dec",           &BERConfigs::dec)
-        .field("comps",         &BERConfigs::comps);
+    emscripten::value_object<SERConfigs>("SERConfigs")
+        .field("sim",           &SERConfigs::sim)
+        .field("code",          &SERConfigs::code)
+        .field("dec",           &SERConfigs::dec)
+        .field("comps",         &SERConfigs::comps);
     emscripten::value_object<Perr<double>>("PerrDouble")
         .field("px",            &Perr<double>::px)
         .field("symErr",        &Perr<double>::symErr)
@@ -78,5 +78,5 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("perr",          &SimRes<double>::perr)  
         .field("EbNO_const",    &SimRes<double>::EbNO_const)
         .field("peVals",        &SimRes<double>::peVals);
-    emscripten::function("getBERData",  &getBERData);
+    emscripten::function("getSERData",  &getSERData);
 }

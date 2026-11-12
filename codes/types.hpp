@@ -106,7 +106,7 @@ struct DecConfig {
     KVA_LDec KVA;
 };
 
-struct BERConfigs {
+struct SERConfigs {
     SimConfig sim;
     CodeConfig code;
     DecConfig dec;

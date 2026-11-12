@@ -6,7 +6,7 @@
 #include "sims.hpp"
 
 // codes/test/test_runner.hpp
-// Runs TestSuites through getBERData() and writes one HTML report per test .cpp:
+// Runs TestSuites through getSERData() and writes one HTML report per test .cpp:
 //   report/test-reports-for-<cpp stem>.html   (overwritten on every run)
 
 #include <chrono>
@@ -148,14 +148,14 @@ inline SuiteResult runSim(const TestSuite& suite) {
         const auto t0 = chrono::steady_clock::now();
 
         try {
-            BERConfigs cfg;
+            SERConfigs cfg;
             cfg.sim = tc.sim;
             cfg.sim.isInfoOnly = false;   // forced: test files cannot forget it
             cfg.code = tc.code;
             cfg.dec = tc.dec;
             cfg.comps = tc.comps;
 
-            SimRes<double> res = getBERData(cfg);
+            SimRes<double> res = getSERData(cfg);
 
             cr.n = static_cast<long long>(res.n);
             cr.k = static_cast<long long>(res.k);
