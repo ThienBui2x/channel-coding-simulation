@@ -11,7 +11,7 @@
  * ================================================================================== */
 
 /* ---------------------------------- 1. Imports ---------------------------------- */
-import { UI, Config, Type, dataCache, currTrace, currTraceKey } from './home-config.js'
+import { UI, Type, dataCache, currTrace, currTraceKey } from './home-config.js'
 
 /* ================================================================================== *
  *  PART I - PLOTTING CHECK BOXES                                                     *
@@ -37,6 +37,9 @@ function enableAllPlottingCheckBoxStates () {
  * ================================================================================== */
 /* Re-draw the current plot after a change of the check-box states ("status") */
 export function updateCurrPlot(status) {
+    /* Nothing plotted yet (or the plotted data was deleted) -> nothing to update */
+    if (currTraceKey.type !== "multiple" && !dataCache[currTraceKey.value]) return;
+
     /* Change the visibility of current traces */
     const decoders = Object.keys(Type.decoding);
     for (const dec of decoders) {
@@ -73,15 +76,15 @@ export function plotSingleData(dataBase, pxIdx) {
     const traces = [];
     clearCurrTraces();
 
-    if (dataBase.fieldVal === 2 &&dataBase.polyDeg === 1) {
-        /* Add Uncoded Curve as trace - for binary case only */
-        traces.push(...addUncodedToTraces(dataBase.EbNO_const));        
+    if (dataBase.fieldVal === 2 && dataBase.polyDeg === 1) {
+        /* Add Uncoded Curve as trace - for binary case only (GF(2), no extension) */
+        traces.push(...addUncodedToTraces(dataBase.EbNO_const));
     }
     /* Add Error Curves of specified "pxIdx" as traces */
     for (const errKey of Type.errors) {
         const trace = dataBase.perrArr[pxIdx][errKey].trace;
         trace.visible = true;   /* All traces are visible from start */
-        traces.push(...[trace]);
+        traces.push(trace);
         currTrace[dataBase.decType][errKey].traces.push(trace);       
     } 
     /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()" */
@@ -104,7 +107,7 @@ export function plotMultipleData(keys) {
         for (const errKey of Type.errors) {
             const trace = dataCache[key].perrArr[0][errKey].trace;
             trace.visible = true;   /* All traces are visible from start */
-            traces.push(...[trace]);
+            traces.push(trace);
             currTrace[dataCache[key].decType][errKey].traces.push(trace);               
         }
         /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()" */
@@ -139,7 +142,9 @@ function clearCurrTraces() {
 /* ================================================================================== *
  *  PART III - TRACE BUILDERS AND LAYOUT                                              *
  * ================================================================================== */
-/* Valid points of one error curve: everything before the first zero (log axis) */
+/* Valid points of one error curve: everything before the first zero.
+ * A zero (no error counted) cannot be shown on the log axis, and error rates decrease
+ * with Eb/N0, so cutting the curve at the first zero loses no information. */
 export function getPlotData(EbNO_const, PerrArr) {
     const y = []; 
     /* Extract valid y values */
@@ -173,56 +178,51 @@ export function addPlotData(x, y, name, color, lineType) {
     return trace;
 }
 
-function getPlotLayout() {
-    if (currTraceKey.type === "multiple") {
-        const layout = {
+/* Settings shared by the single and the multiple plot layout */
+function getBaseAxes() {
+    return {
         xaxis: {
-            title: { text: '<b>Eb/N0 constituent-channel (dB)</b>' },
-            font: { family: 'Arial Black, Arial, sans-serif', size: 14 }
+            title: { text: '<b>Eb/N0 constituent-channel (dB)</b>', 
+                     font: { family: 'Arial Black, Arial, sans-serif', size: 14 } }
         },
         yaxis: {
-            title: { text: '<b>Prime-symbol error rate (SER over F<sub>q</sub>)</b>' },
-            font: { family: 'Arial Black, Arial, sans-serif', size: 14 },
+            title: { text: '<b>Prime-symbol error rate (SER over F<sub>q</sub>)</b>',
+                     font: { family: 'Arial Black, Arial, sans-serif', size: 14 } },
             type: 'log',
             tickformat: ".0e"
-        },
-        shapes: currTrace.ShannonLimit.traces
+        }
     };
-    return layout;
-    }
+}
+
+/* Called by the plot actions AND by updateCurrPlot(), hence the plot mode and the plotted
+ * key are read from the global "currTraceKey" (type: "single" | "multiple", value: key) */
+function getPlotLayout() {
+    const { xaxis, yaxis } = getBaseAxes();
+    const layout = { xaxis, yaxis, shapes: currTrace.ShannonLimit.traces };
+
     if (currTraceKey.type === "single") {
         const dataBase = dataCache[currTraceKey.value];
         /* Round labels for nicer display */
         const EbNO_labels = dataBase.EbNO_const.map(v => Number(v.toFixed(2)));
         const pe_labels = dataBase.peVals.map(v => v.toExponential(2));
-        const layout = {
-            xaxis: {
-                title: { text: '<b>Eb/N0 constituent-channel (dB)</b>' },
-                font: { family: 'Arial Black, Arial, sans-serif', size: 14 },
-                tickvals: dataBase.EbNO_const,
-                ticktext: EbNO_labels,
-                zeroline: false
-            },
-            annotations: dataBase.EbNO_const.map((x, i) => ({
-                x: x,
-                y: 1.25,            /* position above the plot */
-                xref: 'x',
-                yref: 'paper',
-                text: `pₑ = ${pe_labels[i]}`,
-                textangle: -45,
-                showarrow: false
-            })),
-            yaxis: {
-                title: { text: '<b>Prime-symbol error rate (SER over F<sub>q</sub>)</b>' },
-                font: { family: 'Arial Black, Arial, sans-serif', size: 14 },
-                type: 'log',
-                tickformat: ".0e",
-                zeroline: false
-            },                 
-            shapes: currTrace.ShannonLimit.traces
-        };
-        return layout;
+
+        Object.assign(xaxis, {
+            tickvals: dataBase.EbNO_const,
+            ticktext: EbNO_labels,
+            zeroline: false
+        });
+        yaxis.zeroline = false;
+        layout.annotations = dataBase.EbNO_const.map((x, i) => ({
+            x: x,
+            y: 1.25,            /* position above the plot */
+            xref: 'x',
+            yref: 'paper',
+            text: `pₑ = ${pe_labels[i]}`,
+            textangle: -45,
+            showarrow: false
+        }));
     }
+    return layout;
 }
 
 /* ================================================================================== *
@@ -281,14 +281,13 @@ function getShannonLimit(dataBase) {
     const R = k / n;
     const ebnoLinear = (Math.pow(2, 2*R) - 1) / (2*R);
     const ebnoDb = 10 * Math.log10(ebnoLinear);
-    const x = [];
-    x.push(ebnoDb);
 
-    /* Add to "currTrace" for multiple plots */
+    /* Vertical line: x = ebnoDb in data units, y from bottom (0) to top (1) of the plot area
+     * ("paper" units) -> independent of the y-axis range */
     currTrace.ShannonLimit.traces.push({
         type: "line",
-        x0: x[0],
-        x1: x[0],
+        x0: ebnoDb,
+        x1: ebnoDb,
         y0: 0,
         y1: 1,
         xref: "x",
