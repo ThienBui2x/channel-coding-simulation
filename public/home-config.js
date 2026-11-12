@@ -69,9 +69,9 @@ export const UI = {
         RS          : document.getElementById("RS-alpha"),
         BCH         : document.getElementById("BCH-alpha"),
     },        
-    beta: {
-        RS          : document.getElementById("RS-beta"),
-        BCH         : document.getElementById("BCH-beta"),
+    b: {
+        RS          : document.getElementById("RS-b"),
+        BCH         : document.getElementById("BCH-b"),
     },         
     locator: {
         GRS         : document.getElementById("GRS-locator"),
@@ -274,9 +274,9 @@ export const Config = {
         paramVal: 3,
         orderVal: 2,
         alpha: 2,
-        beta: 0,
+        b: 0,
         locator: "{1,2,3}",     // alpha = 2
-        multiplier: "{1,2,3}",  // beta = 0 -> normalized
+        multiplier: "{1,2,3}",  // b = 0 -> normalized
         octalList: "{0}",
         matrix: {
             type: "G",
@@ -322,8 +322,30 @@ export const ExpConfig = {
     code: {},  
     dec:  {}, 
     sim:  {},
-    comps: []
+    comps: [],
+    shareURL: ``
 }
+/* Two mutually exclusive modes: each check box enables its own input field */
+export const POLY_MODES = [
+    { box: UI.polyDegBox, input: UI.polyDeg },
+    { box: UI.polyVecBox, input: UI.polyVec }
+];
+
+/* Per-code settings (see "Showing Option for Codes" in home.js)
+ *   field(q, ext) : q = base field (UI.field), ext = extension-field checkbox state;
+ *                   the option is disabled (and deselected) while it returns false
+ *   noStdForm     : code has no standard (systematic) form
+ *   noDual        : dual code not available
+ *   All keys are optional. */
+export const CODE_SPEC = {
+    Gol : { field: (q, ext) => (q === 2 || q === 3) && !ext, noDual: true },
+    RM  : { field: (q, ext) => q === 2 && !ext, noStdForm: true, noDual: true },
+    CC  : { field: (q, ext) => q === 2 && !ext, noStdForm: true, noDual: true },
+    BCH : { field: (q, ext) => ext, noStdForm: true, noDual: true },
+    RS  : { noDual: true },
+    Alt : { field: (q, ext) => ext, noStdForm: true, noDual: true },
+    Gop : { field: (q, ext) => ext, noStdForm: true, noDual: true }
+};
 
 /* Sections shown for each code-modification type (see updateModOptions in home.js)
  *   show               : always shown for this type
@@ -340,19 +362,50 @@ export const MOD_SPEC = {
 };
 
 /* Support table for decoders (see "Showing Option for Decoding" in home.js)
- *   field(q, ext): extra condition on the field
- *       q   = base field value (UI.field), ext = extended-field checkbox state */
+ *   input      : channel types the decoder accepts
+ *   codes      : codes it is implemented for ("all" = every code, incl. Prod / Concat)
+ *   exclude    : codes refused in one mode, as { hard | soft | calc : [code, ...] }
+ *   field(q, ext) : extra condition on the field
+ *   calc       : usable in "calc" mode (single codes only), calcEra: erasure possible there
+ *   noErasure  : decoder cannot run with the erasure channel (simulation) */
+const COMPOUND   = ["Prod", "Concat"];
+
 export const DEC_SPEC = {
-    ML_dec       : { input: ["hard", "soft"], codes: "all",          erasure: true,  calc: true,  calcEra: true,  compound: true  },
-    BD_dec       : { input: ["hard"],         codes: "all",          erasure: true,  calc: true,  calcEra: false, compound: true  },
-    ss_MAP_dec   : { input: ["soft"],         codes: "all",          erasure: false, compound: false },
-    RM_dec       : { input: ["hard"],         codes: ["RM"],         erasure: true,  compound: false },
-    BP_dec       : { input: ["soft"],         codes: "all",          erasure: false, compound: false, field: (q, ext) => q === 2 },           /* GF(2) or GF(2^m) */
-    LC_OS_dec    : { input: ["soft"],         codes: "all",          erasure: false, compound: false, field: (q, ext) => q === 2 },           /* GF(2) or GF(2^m) */
-    GSA_list_dec : { input: ["hard"],         codes: ["GRS", "Alt"], erasure: true,  compound: false },
-    VI_list_dec  : { input: ["hard", "soft"], codes: "all",          erasure: false, compound: true  },
-    KVA_list_dec : { input: ["soft"],         codes: ["GRS", "Alt"], erasure: false, compound: false },
-    Pat_dec      : { input: ["hard"],         codes: ["Gop"],        erasure: false, compound: false, field: (q, ext) => q === 2 && ext }     /* GF(2) only */
+    ML_dec: {
+        input: ["hard", "soft"], codes: "all", exclude: { soft: COMPOUND, calc: COMPOUND },
+        calc: true, calcEra: true
+    },
+    BD_dec: {
+        input: ["hard"], codes: "all", exclude: { calc: COMPOUND },
+        calc: true, calcEra: false
+    }, 
+    ss_MAP_dec: {
+        input: ["soft"], codes: "all", exclude: { soft: COMPOUND }
+    },
+    RM_dec: {
+        input: ["hard"], codes: ["RM"]
+    },
+    BP_dec: {
+        input: ["soft"], codes: "all", exclude: { soft: COMPOUND },
+        field: (q, ext) => q === 2 && !ext               /* GF(2) */
+    },
+    LC_OS_dec: {
+        input: ["soft"], codes: "all", exclude: { soft: COMPOUND },
+        field: (q, ext) => q === 2 && !ext               /* GF(2) */
+    },
+    GSA_list_dec: {
+        input: ["hard"], codes: ["GRS", "Alt", "Gop"],
+    },
+    VI_list_dec: {
+        input: ["hard", "soft"], codes: ["CC"]
+    },
+    KVA_list_dec: {
+        input: ["soft"], codes: ["GRS", "Alt", "Gop"]
+    },
+    Pat_dec: {
+        input: ["hard"], codes: ["Gop"], noErasure: true,
+        field: (q, ext) => q === 2 && ext               /* GF(2^m) */
+    }
 };
 
 /* Global line style for each error type */
@@ -362,7 +415,7 @@ export const LINE_TYPES = { symErr: "solid", wordTot: "dashdot", wordErr: "dash"
 export const PGF_LAYOUT = String.raw`
 \begin{axis}[
     xlabel={$E_b/N_0$ (dB)},
-    ylabel={BER},
+    ylabel={SER},
     ymode=log,
     grid=major,
     legend pos=north west,

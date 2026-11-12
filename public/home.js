@@ -13,7 +13,7 @@
  * ================================================================================== */
 
 /* ---------------------------------- 1. Imports ---------------------------------- */
-import { UI, Config, ExpConfig, Type, MOD_SPEC, DEC_SPEC, dataCache, currTraceKey } from './home-config.js'
+import { UI, Config, ExpConfig, Type, POLY_MODES, CODE_SPEC, MOD_SPEC, DEC_SPEC, dataCache, currTraceKey } from './home-config.js'
 import { plotSingleData, plotMultipleData, updateCurrPlot, getPlottingCheckBoxStates } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
 import { isDataAvailable, getDataNew, parseTexDataFile, updateDropZonePlaceholder } from './home-data.js'
@@ -22,7 +22,7 @@ import { isInfoAvailable, getInfoNew, setupErasureSlider, exportCacheDataToPGF }
 import { addComponentData, removeComponentData, combineComponentData } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
 import { generateLUTFile } from './home-lut.js'
-import { downloadBlob } from './home-utils.js'
+import { isPrime, downloadBlob, triggerChange } from './home-utils.js'
 
 /* -------------------------------- 2. Global state -------------------------------- */
 /* Web Workers */
@@ -66,48 +66,99 @@ window.addEventListener("DOMContentLoaded", async () => {
  *  (options shown / enabled depending on the user's selections)                      *
  * ================================================================================== */
 
-/* ------------------- Polynomial Vector/ Degree for Extended Field -------------------- */
-UI.extFieldBox.addEventListener("change", (e) => {
-    if (e.target.checked) {
-        UI.polyButton.disabled = false;
+/* ----------------------------- Showing Option for Fields ----------------------------- */
+/* Field values are restricted to prime numbers */
+let prevVal = parseInt(UI.field.value); /* Initial state */
+UI.field.addEventListener("input", (e) => {
+    const currVal  = parseInt(e.target.value);
 
-        UI.polyDegBox.disabled = false;
-        UI.polyVecBox.disabled = false;
-        UI.polyDegBox.checked = true;       // default
-        UI.polyDeg.disabled = false;        // default
-    } else {
-        UI.polyButton.disabled = true;
-
-        UI.polyDegBox.checked = false;
-        UI.polyVecBox.checked = false;
-
-        UI.polyDegBox.disabled = true;
-        UI.polyVecBox.disabled = true;
-        UI.polyDeg.disabled = true;
-        UI.polyVec.disabled = true;
+    if (currVal > prevVal) {
+        // user increased value
+        let n = currVal;
+        while (!isPrime(n)) n++;
+        e.target.value = n;
+    } else if (currVal < prevVal) {
+        // user decreased value
+        let n = currVal;
+        while (n >= 2 && !isPrime(n)) n--;
+        e.target.value = Math.max(2, n);
     }
+    prevVal = parseInt(e.target.value);
 });
-UI.polyDegBox.addEventListener("change", () => {
-    if (UI.polyDegBox.checked) {
-        UI.polyVecBox.checked = false;
 
-        UI.polyDeg.disabled = false;
-        UI.polyVec.disabled = true;
+/* Set all polynomial controls from the extension-field state and the chosen mode */
+function updatePolyControls(chosenBox = null) {
+    const ext = UI.extFieldBox.checked;
+
+    for (const { box, input } of POLY_MODES) {
+        if (!ext) box.checked = false;                              /* nothing selected */
+        else if (chosenBox) box.checked = (box === chosenBox);      /* mutual exclusion */
+        box.disabled = !ext;
+        input.disabled = !box.checked;
     }
-});
-UI.polyVecBox.addEventListener("change", () => {
-    if (UI.polyVecBox.checked) {
-        UI.polyDegBox.checked = false;
+    /* The calculation needs the extension field AND one chosen mode */
+    UI.polyButton.disabled = !POLY_MODES.some(({ box }) => box.checked);
+}
 
-        UI.polyDeg.disabled = true;
-        UI.polyVec.disabled = false;
+/* Extension field on: degree is the default mode */
+UI.extFieldBox.addEventListener("change", () => {
+    updatePolyControls(UI.extFieldBox.checked ? UI.polyDegBox : null);
+});
+/* A mode was selected or deselected */
+POLY_MODES.forEach(({ box }) => {
+    box.addEventListener("change", () => updatePolyControls(box.checked ? box : null));
+});
+updatePolyControls();       /* initial state */
+/* ------------------------- End of Showing Option for Fields -------------------------- */
+
+/* ----------------------------- Showing Option for Codes ------------------------------ */
+function updateCodeAvailability() {
+    const q = parseInt(UI.field.value);
+    const ext = UI.extFieldBox.checked;
+    let selectionReset = false;
+
+    for (const [codeKey, spec] of Object.entries(CODE_SPEC)) {
+        const opt = UI.code.querySelector(`option[value="${codeKey}"]`);
+        if (!opt) continue;
+        opt.disabled = spec.field ? !spec.field(q, ext) : false;
+        if (opt.disabled && UI.code.value === codeKey) {
+            UI.code.value = "";
+            selectionReset = true;
+        }
     }
-});
-/* ----------------- End of Polynomial Vector/ Degree for Extended Field --------------- */
+    /* Refresh the code sections and decoder options only if the selection was lost */
+    if (selectionReset) triggerChange(UI.code);
+}
+UI.field.addEventListener("change", updateCodeAvailability);
+UI.extFieldBox.addEventListener("change", updateCodeAvailability);
 
-/* --------------------- Channel Coding with Parameters Selection ---------------------- */
-UI.code.addEventListener("change", function () {
-    const value = this.value;
+/* Systematic (standard-form) and Dual availability: depends on the selected code AND on
+ * the compound mode, so both handlers call this one function */
+function updateFormBoxes() {
+    const compound = UI.compoundBox.checked;
+    const spec     = CODE_SPEC[UI.code.value];
+    const noStdForm = spec?.noStdForm === true;
+    const noDual    = spec?.noDual === true;
+
+    let sysNote = "", dualNote = "";
+    if (compound) sysNote = dualNote = "Not available for compound code";
+    else {
+        if (noStdForm) sysNote = "This code doesn't have standard-form";
+        if (noDual)    dualNote = "This code doesn't have a dual code";
+    }
+
+    UI.systematicBox.disabled = compound || noStdForm;
+    if (UI.systematicBox.disabled) UI.systematicBox.checked = false;
+    UI.systematicLabel.setAttribute("line1", sysNote);
+
+    UI.dualBox.disabled = compound || noDual;
+    if (UI.dualBox.disabled) UI.dualBox.checked = false;
+    UI.dualLabel.setAttribute("line1", dualNote);
+}
+
+/* Show the parameter sections and the check boxes of the selected code */
+function updateCodeSections() {
+    const codeKey = UI.code.value;
 
     /* Hide all code sections */
     Object.values(UI.singleCodeSection).forEach(sec => sec.style.display = "none");
@@ -119,82 +170,34 @@ UI.code.addEventListener("change", function () {
     UI.dualBox.checked = false;
 
     /* Show selected section */
-    if (UI.singleCodeSection[value]) {
-        UI.singleCodeSection[value].style.display = "block";
+    if (UI.singleCodeSection[codeKey]) {
+        UI.singleCodeSection[codeKey].style.display = "block";
         /* Show shared code-fields */
         UI.codeSections.style.display = "block";
-        UI.decSections.style.display = "block";        
+        UI.decSections.style.display = "block";
     }
 
-    /* Other checkboxes availability */
-    if (UI.code.value === "RM" || UI.code.value === "CC" || 
-        UI.code.value === "Alt" || UI.code.value === "BCH" || 
-        UI.code.value === "Gop") {
-        UI.systematicLabel.setAttribute("line1", "This code doesn't have standard-form");
-        UI.systematicBox.disabled = true;
-    } else {
-        UI.systematicLabel.setAttribute("line1", "");
-        UI.systematicBox.disabled = false;
-    }
-});
+    /* Standard-form & Duality availability */
+    updateFormBoxes();
+}
+UI.code.addEventListener("change", updateCodeSections);
+/* -------------------------- End of Showing Option for Codes -------------------------- */
 
+/* ---------------------------- Matrix Input for Linear Code --------------------------- */
 /* Example for matrix input format */
 UI.matrix.placeholder =
 `1 0 1 0
 0 1 1 0
 1 0 0 1`;
 
-function updateMatrixTypeInput(type) {
-    if (type === "generator") {
-        UI.GMatBox.checked = true;
-        UI.HMatBox.checked = false;
-    }
-    else if (type === "parity") {
-        UI.GMatBox.checked = false;
-        UI.HMatBox.checked = true;
-    }
-    else {
-        UI.GMatBox.checked = false;
-        UI.HMatBox.checked = false;
-    }
-}
+/* Generator / parity-check boxes are mutually exclusive (both may be unchecked) */
 UI.GMatBox.addEventListener("change", () => {
-    updateMatrixTypeInput(UI.GMatBox.checked ? "generator" : "none");
+    if (UI.GMatBox.checked) UI.HMatBox.checked = false;
 });
 UI.HMatBox.addEventListener("change", () => {
-    updateMatrixTypeInput(UI.HMatBox.checked ? "parity" : "none");
+    if (UI.HMatBox.checked) UI.GMatBox.checked = false;
 });
-/* ------------------- End of Channel Coding with Parameters Selection ----------------- */
-
-/* -------------------------- Showing Option for Golay Code ---------------------------- */
-function updateConstraintsForGolayCode() {
-    const fieldVal = parseInt(UI.field.value);
-    const isBinaryOrTernary = (fieldVal === 2 || fieldVal === 3);
-    const isExtFieldDisabled = (UI.extFieldBox.checked === false);
-    const enableGolay = isBinaryOrTernary && isExtFieldDisabled;
-
-    // Golay Code Visibility
-    const GolayOption = [...UI.code.options].find(opt => opt.value === "Gol");
-    GolayOption.disabled = !enableGolay;
-}
-UI.field.addEventListener("change", updateConstraintsForGolayCode);
-UI.extFieldBox.addEventListener("change", updateConstraintsForGolayCode);
-/* ----------------------- End of Showing Option for Golay Code ------------------------ */
-
-/* --------------------- Showing Option for Reed-Muller Code --------------------------- */
-function updateConstraintsForReedMullerCode() {
-    const fieldVal = parseInt(UI.field.value);
-    const isBinary = (fieldVal === 2);
-    const isExtFieldDisabled = (UI.extFieldBox.checked === false);
-    const enableRM = isBinary && isExtFieldDisabled;
-
-    // RM Code Visibility
-    const RMOption = [...UI.code.options].find(opt => opt.value === "RM");
-    RMOption.disabled = !enableRM;
-}
-UI.field.addEventListener("change", updateConstraintsForReedMullerCode);
-UI.extFieldBox.addEventListener("change", updateConstraintsForReedMullerCode);
-/* -------------------- End of Showing Option for Reed-Muller Code --------------------- */
+/* ------------------------- End of Matrix Input for Linear Code ----------------------- */
 
 /* -------------------- Showing Option for Stretch/Shrink Code ------------------------- */
 function updateModOptions() {
@@ -214,34 +217,20 @@ UI.extendModBox.addEventListener("change", updateModOptions);
 /* ---------------- End of Showing Option for Stretch/Shrink Code ---------------------- */
 
 /* ----------------------- Showing Option for Compound Code ---------------------------- */
-UI.compoundBox.addEventListener("change", (e) => {
-    if (e.target.checked) {
-        UI.compoundSection.style.display = "block";
-        
-        /* Standard-form & Duality availability */
-        UI.systematicBox.checked = false;
-        UI.systematicBox.disabled = true;
-        UI.systematicLabel.setAttribute("line1", "Not available for compound code");
-        UI.dualBox.checked = false;
-        UI.dualBox.disabled = true;
-        UI.dualLabel.setAttribute("line1", "Not available for compound code");
-    }        
-    else {
-        UI.compoundSection.style.display = "none";
+UI.compoundBox.addEventListener("change", () => {
+    const on = UI.compoundBox.checked;
+    UI.compoundSection.style.display = on ? "block" : "none";
+
+    if (!on) {
+        /* Programmatic change fires no event -> trigger it (updates the decoding options) */
         UI.compoundCode.value = "";
-
-        /* Reset parameters for Product code */
-        UI.Prod_dec_params.style.display = "none";
-
-        /* Standard-form & Duality availability */
-        UI.systematicBox.disabled = false;
-        UI.dualBox.disabled = false;  
-        UI.dualLabel.setAttribute("line1", "");
+        triggerChange(UI.compoundCode);
 
         /* Code Info availability */
         UI.genButton.disabled = false;
-        UI.genLabel.setAttribute("line1", "Only accept parameters from webpage");              
+        UI.genLabel.setAttribute("line1", "Only accept parameters from webpage");
     }
+    updateFormBoxes();
 });
 
 /* Drag & drop of cached components into the compound-code drop zone */
@@ -336,7 +325,11 @@ UI.compDropZone.addEventListener('click', e => {
 /* -------------------- End of Showing Option for Compound Code ------------------------ */
 
 /* --------------------------- Showing Option for Decoding ----------------------------- */
-/* Erasure only makes sense for hard input (or calc mode) */
+/* Erasure support of a decoder: in simulation only Patterson refuses it; in "calc" mode
+ * only the Bhattacharyya bound (ML) accepts it, not the closed-form P_word (BD) */
+function supportsErasure(spec, isCalc) {
+    return isCalc ? spec.calcEra === true : spec.noErasure !== true;
+}
 function setErasureAllowed(allowed) {
     UI.erasureBox.disabled = !allowed;
     if (!allowed) {
@@ -346,44 +339,50 @@ function setErasureAllowed(allowed) {
         UI.erasureStep.disabled = true;
     }
 }
-function isDecoderAvailable(spec, isCalc, channel, compound, codeKey) {
-    const erasureOn = UI.erasureBox.checked;
-
-    if (isCalc) return spec.calc === true && (!erasureOn || spec.calcEra);
-    if (channel === "") return false;                       /* channel type not chosen yet */
-    if (!spec.input.includes(channel)) return false;
-
-    if (compound !== "") {                                  /* Prod / Concat */
-        if (!spec.compound) return false;
-    } else if (spec.codes !== "all" && !spec.codes.includes(codeKey)) {
-        return false;
+function isDecoderAvailable(spec, isCalc, channel, codeKey) {
+    /* Running mode: "calc", or the channel type ("hard" | "soft") */
+    if (isCalc) {
+        if (spec.calc !== true) return false;
+    } else {
+        if (channel === "") return false;                   /* channel type not chosen yet */
+        if (!spec.input.includes(channel)) return false;
     }
-    if (spec.field && !spec.field(parseInt(UI.field.value), UI.extFieldBox.checked)) return false;
-    if (erasureOn && !spec.erasure) return false;
+    if (spec.codes !== "all" && !spec.codes.includes(codeKey)) return false;
+    if (spec.exclude?.[isCalc ? "calc" : channel]?.includes(codeKey)) return false;
+
+    const q = parseInt(UI.field.value);
+    if (spec.field && !spec.field(q, UI.extFieldBox.checked)) return false;
     return true;
 }
-
 function updateDecodingOptions() {
     const isCalc   = (UI.typeRunning.value === "calc");
     const compound = UI.compoundCode.value;                 /* "" | "Prod" | "Concat" */
-    const codeKey  = UI.code.value;
+    const codeKey  = compound || UI.code.value;             /* compound type or single code */
 
-    /* Channel type & erasure checkbox first: they constrain the decoder list */
+    /* 1. Channel type */
     if (isCalc) {
         UI.channelType.value = "";
         UI.channelType.disabled = true;
-        setErasureAllowed(true);                            /* ML bound supports erasure */
-    } else {
-        UI.channelType.disabled = false;
-        if (UI.channelType.value !== "") setErasureAllowed(UI.channelType.value === "hard");
-    }
+    } else UI.channelType.disabled = false;
     const channel = UI.channelType.value;
 
-    /* Enable / disable every decoder; reset the selection if it became unavailable */
+    /* 2. Availability of every decoder; reset the selection if it became unavailable */
+    const available = {};
+    for (const decKey of Object.keys(Type.decoding)) {
+        available[decKey] = isDecoderAvailable(DEC_SPEC[decKey], isCalc, channel, codeKey);
+        if (!available[decKey] && UI.decode.value === decKey) UI.decode.value = "";
+    }
+
+    /* 3. Erasure checkbox: only the selected decoder can forbid it */
+    const selected = DEC_SPEC[UI.decode.value];             /* undefined if nothing is selected */
+    setErasureAllowed(!selected || supportsErasure(selected, isCalc));
+
+    /* 4. Enable / disable the options (an active erasure checkbox excludes some decoders) */
+    const erasureOn = UI.erasureBox.checked;
     for (const decKey of Object.keys(Type.decoding)) {
         const opt = UI.decode.querySelector(`option[value="${decKey}"]`);
-        opt.disabled = !isDecoderAvailable(DEC_SPEC[decKey], isCalc, channel, compound, codeKey);
-        if (opt.disabled && UI.decode.value === decKey) UI.decode.value = "";
+        opt.disabled = !available[decKey] ||
+                       (erasureOn && !supportsErasure(DEC_SPEC[decKey], isCalc));
     }
 
     /* Parameter panels */
@@ -398,7 +397,7 @@ UI.channelType.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
 UI.erasureBox.addEventListener("change", updateDecodingOptions);
-UI.field.addEventListener("change", updateDecodingOptions);        /* BP / LC-OSD / Pat depend on the field */
+UI.field.addEventListener("change", updateDecodingOptions);     
 UI.extFieldBox.addEventListener("change", updateDecodingOptions);
 /* ----------------------- End of Showing Option for Decoding -------------------------- */
 
@@ -419,11 +418,10 @@ function getCodeInfos(text) {
         q = q ** parseInt(UI.polyDeg.value);
     }
     const n = q - 1;
-    const k = parseInt(UI.param["GRS"].value);
+    const k = parseInt(UI.param[UI.code.value].value);
     console.log("GSA -", text, " n =", n, " k =", k, " m =", m, " l =", l);
     return {n, k, m, l};
 }
-
 function N_delta(delta, w) {
     const l = Math.floor(delta / w);
     return ((l + 1) * (2 * (delta + 1) - w * l)) / 2;   // (l+1)(delta+1 - w*l/2)
