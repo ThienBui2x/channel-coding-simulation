@@ -45,7 +45,7 @@ EM_FLAGS =                        \
   -s MODULARIZE=1                 \
   -s EXPORT_NAME="createModule"   \
   -s DEFAULT_TO_CXX=1             \
-  -s ASSERTIONS=2                 \
+  -s ASSERTIONS=1                 \
   -s ALLOW_MEMORY_GROWTH=1        \
   -s INITIAL_MEMORY=64MB          \
   -lembind                        \
