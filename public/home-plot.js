@@ -1,5 +1,21 @@
+/* ================================================================================== *
+ *  home-plot.js - Plotting layer of the web front-end (Plotly)                       *
+ *                                                                                    *
+ *  Structure:                                                                        *
+ *    1. Imports                                                                      *
+ *    PART I   - Plotting check boxes (visibility of the curve groups)                *
+ *    PART II  - Plot actions (update, single plot, multiple plot, clear)             *
+ *    PART III - Trace builders and layout                                            *
+ *    PART IV  - Reference curves (uncoded BER, Shannon limit)                        *
+ *    PART V   - Miscellaneous helpers                                                *
+ * ================================================================================== */
+
+/* ---------------------------------- 1. Imports ---------------------------------- */
 import { UI, Config, Type, dataCache, currTrace, currTraceKey } from './home-config.js'
 
+/* ================================================================================== *
+ *  PART I - PLOTTING CHECK BOXES                                                     *
+ * ================================================================================== */
 export function getPlottingCheckBoxStates () {
     const state = {};
     for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
@@ -15,6 +31,11 @@ function enableAllPlottingCheckBoxStates () {
     }
     return state;
 }
+
+/* ================================================================================== *
+ *  PART II - PLOT ACTIONS                                                            *
+ * ================================================================================== */
+/* Re-draw the current plot after a change of the check-box states ("status") */
 export function updateCurrPlot(status) {
     /* Change the visibility of current traces */
     const decoders = Object.keys(Type.decoding);
@@ -47,15 +68,14 @@ export function updateCurrPlot(status) {
     Plotly.react("graph", traces, getPlotLayout());
 }
 
+/* Plot ONE simulation data set (erasure rate with index "pxIdx") */
 export function plotSingleData(dataBase, pxIdx) {
     const traces = [];
     clearCurrTraces();
 
-    if (Config.code.fieldVal === 2 && 
-        Config.poly.deg === 1 && 
-        Config.code.type === "Concat") {
+    if (dataBase.fieldVal === 2 &&dataBase.polyDeg === 1) {
         /* Add Uncoded Curve as trace - for binary case only */
-        traces.push(...addUndocedToTraces(dataBase.EbNO_const));        
+        traces.push(...addUncodedToTraces(dataBase.EbNO_const));        
     }
     /* Add Error Curves of specified "pxIdx" as traces */
     for (const errKey of Type.errors) {
@@ -64,7 +84,7 @@ export function plotSingleData(dataBase, pxIdx) {
         traces.push(...[trace]);
         currTrace[dataBase.decType][errKey].traces.push(trace);       
     } 
-    /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()"" */   
+    /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()" */
     getShannonLimit(dataBase);
 
     /* Identify plot type */
@@ -75,6 +95,7 @@ export function plotSingleData(dataBase, pxIdx) {
     Plotly.newPlot(UI.graph, traces, getPlotLayout());  
 }
 
+/* Plot SEVERAL cached data sets together (erasure index 0 only) */
 export function plotMultipleData(keys) {
     const traces = [];
     clearCurrTraces();
@@ -86,7 +107,7 @@ export function plotMultipleData(keys) {
             traces.push(...[trace]);
             currTrace[dataCache[key].decType][errKey].traces.push(trace);               
         }
-        /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()"" */  
+        /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()" */
         getShannonLimit(dataCache[key]);
     }
 
@@ -98,6 +119,9 @@ export function plotMultipleData(keys) {
     Plotly.newPlot("graph", traces, getPlotLayout()); 
 }
 
+/* Empty every "traces" list of currTrace:
+ *   - decoder nodes hold one list per error type:  currTrace[dec][err].traces
+ *   - reference nodes (uncoded, Shannon) hold one list: currTrace[node].traces */
 function clearCurrTraces() {
     for (const key in currTrace) {
         const node = currTrace[key];
@@ -112,6 +136,10 @@ function clearCurrTraces() {
     }
 }
 
+/* ================================================================================== *
+ *  PART III - TRACE BUILDERS AND LAYOUT                                              *
+ * ================================================================================== */
+/* Valid points of one error curve: everything before the first zero (log axis) */
 export function getPlotData(EbNO_const, PerrArr) {
     const y = []; 
     /* Extract valid y values */
@@ -137,7 +165,7 @@ export function addPlotData(x, y, name, color, lineType) {
         name: name || "",
         line: {
             color: color,
-            dash: lineType,     // 'solid', 'dash', 'dashdot', 'longdash' ...
+            dash: lineType,     /* 'solid', 'dash', 'dashdot', 'longdash' ... */
             width: 2
         },
         showlegend: !!name
@@ -149,10 +177,12 @@ function getPlotLayout() {
     if (currTraceKey.type === "multiple") {
         const layout = {
         xaxis: {
-            title: { text: 'Eb/N0 super-channel (dB)' },
+            title: { text: '<b>Eb/N0 constituent-channel (dB)</b>' },
+            font: { family: 'Arial Black, Arial, sans-serif', size: 14 }
         },
         yaxis: {
-            title: { text: 'BER' },
+            title: { text: '<b>Prime-symbol error rate (SER over F<sub>q</sub>)</b>' },
+            font: { family: 'Arial Black, Arial, sans-serif', size: 14 },
             type: 'log',
             tickformat: ".0e"
         },
@@ -160,23 +190,22 @@ function getPlotLayout() {
     };
     return layout;
     }
-
-    /* currTraceKey.type === "single" */
-    {
+    if (currTraceKey.type === "single") {
         const dataBase = dataCache[currTraceKey.value];
         /* Round labels for nicer display */
         const EbNO_labels = dataBase.EbNO_const.map(v => Number(v.toFixed(2)));
         const pe_labels = dataBase.peVals.map(v => v.toExponential(2));
         const layout = {
             xaxis: {
-                title: { text: 'Eb/N0 constituent-channel (dB)' },
+                title: { text: '<b>Eb/N0 constituent-channel (dB)</b>' },
+                font: { family: 'Arial Black, Arial, sans-serif', size: 14 },
                 tickvals: dataBase.EbNO_const,
                 ticktext: EbNO_labels,
                 zeroline: false
             },
             annotations: dataBase.EbNO_const.map((x, i) => ({
                 x: x,
-                y: 1.25,            // position above the plot
+                y: 1.25,            /* position above the plot */
                 xref: 'x',
                 yref: 'paper',
                 text: `pₑ = ${pe_labels[i]}`,
@@ -184,7 +213,8 @@ function getPlotLayout() {
                 showarrow: false
             })),
             yaxis: {
-                title: { text: 'BER' },
+                title: { text: '<b>Prime-symbol error rate (SER over F<sub>q</sub>)</b>' },
+                font: { family: 'Arial Black, Arial, sans-serif', size: 14 },
                 type: 'log',
                 tickformat: ".0e",
                 zeroline: false
@@ -195,13 +225,18 @@ function getPlotLayout() {
     }
 }
 
-function addUndocedToTraces(EbNO_const) {
+/* ================================================================================== *
+ *  PART IV - REFERENCE CURVES                                                        *
+ * ================================================================================== */
+/* ------------------------------- Uncoded BPSK bit error ------------------------------ */
+function addUncodedToTraces(EbNO_const) {
     const {x, y} = getUncodedData(EbNO_const);
     const trace = addPlotData(x, y, "Bit Error <Uncoded>", getCodeColor(0), 'longdash');
     currTrace.uncodedBitErr.traces.push(trace);
     return [trace];
 }
 
+/* BER = Q(sqrt(2 Eb/N0)) = 0.5 * erfc(sqrt(Eb/N0)) */
 function getUncodedData(EbNO_const) {
     const x = [];
     const y = [];
@@ -214,6 +249,7 @@ function getUncodedData(EbNO_const) {
     return { x, y };
 }
 
+/* Complementary error function (rational approximation, relative error < 1.2e-7) */
 function erfc(x) {
     const z = Math.abs(x);
     const t = 1 / (1 + 0.5 * z);
@@ -234,6 +270,7 @@ function erfc(x) {
     return x >= 0 ? ans : 2 - ans;
 }
 
+/* --------------------------------- Shannon limit ------------------------------------ */
 /* Shannon curves consider as "shape" NOT "trace",
  * to avoid affecting the y-axis scaling
  */
@@ -264,8 +301,11 @@ function getShannonLimit(dataBase) {
     });    
 }
 
+/* ================================================================================== *
+ *  PART V - MISCELLANEOUS                                                            *
+ * ================================================================================== */
 export function getCodeColor(index) {
-    const hueStep = 137.508; // golden angle (avoids clustering)
+    const hueStep = 137.508;    /* golden angle (avoids clustering) */
     const hue = (index * hueStep) % 360;
 
     return `hsl(${hue}, 70%, 50%)`;
