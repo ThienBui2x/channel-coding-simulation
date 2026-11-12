@@ -38,7 +38,7 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("matrix",        &CodeConfig::matrix)
         .field("order",         &CodeConfig::order)
         .field("alpha",         &CodeConfig::alpha)
-        .field("beta",          &CodeConfig::beta)
+        .field("b",             &CodeConfig::b)
         .field("locator",       &CodeConfig::locator)
         .field("multiplier",    &CodeConfig::multiplier)
         .field("octal",         &CodeConfig::octal)

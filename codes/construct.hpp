@@ -156,13 +156,13 @@ inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
             throw invalid_argument("ERROR: Reed-Muller code is only supported for binary field.");
 #endif
         }
-        if (cCfg.type == "RS")  return RSCode<F>(cCfg.alpha, cCfg.beta, cCfg.param);
+        if (cCfg.type == "RS")  return RSCode<F>(cCfg.alpha, cCfg.b, cCfg.param);
         if (cCfg.type == "GRS") return GRSCode<F>(getVector(cCfg.locator),
                                                   getVector(cCfg.multiplier), cCfg.param);
 #if EXTEND_FIELD
         if (cCfg.type == "Alt") return AlternantCode<GRSCode<F>>(getVector(cCfg.locator),
                                                                  getVector(cCfg.multiplier), cCfg.param);
-        if (cCfg.type == "BCH") return BCHCode<RSCode<F>>(cCfg.alpha, cCfg.beta, cCfg.param);
+        if (cCfg.type == "BCH") return BCHCode<RSCode<F>>(cCfg.alpha, cCfg.b, cCfg.param);
         if (cCfg.type == "Gop") return GoppaCode<F>(getVector(cCfg.locator), cCfg.param);
 #else
         if (cCfg.type == "Alt" || cCfg.type == "BCH" || cCfg.type == "Gop")

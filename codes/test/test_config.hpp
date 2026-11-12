@@ -76,7 +76,7 @@ inline CodeConfig RSCodeCfg(int alpha, int b, int k) {
     CodeConfig cfg = codeCfg();
     cfg.type = "RS";
     cfg.alpha = alpha;
-    cfg.beta = b;
+    cfg.b = b;
     cfg.param = k;
     return cfg;    
 }
@@ -88,11 +88,11 @@ inline CodeConfig GRSCodeCfg(string locator, string multiplier, int k) {
     cfg.param = k;
     return cfg;    
 }
-inline CodeConfig BCHCodeCfg(int alpha, int beta, int delta) {
+inline CodeConfig BCHCodeCfg(int alpha, int b, int delta) {
     CodeConfig cfg = codeCfg();
     cfg.type = "BCH";
     cfg.alpha = alpha;
-    cfg.beta = beta;
+    cfg.b = b;
     cfg.param = delta;
     return cfg;
 }

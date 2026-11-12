@@ -76,7 +76,7 @@ struct CodeConfig {
      * multiplier vector d of RS & BCH codes
      */
     int alpha;
-    int beta;  
+    int b;  
     
     /* Locator & multiplier vectors of GRS & Alternant codes */    
     string locator;

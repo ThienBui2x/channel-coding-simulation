@@ -82,7 +82,7 @@ export function toCodeCfg(code) {
         matrix          : String(code.matrix.value),
         order           : Number(code.orderVal),
         alpha           : Number(code.alpha),
-        beta            : Number(code.b),
+        b               : Number(code.b),
         locator         : String(code.locator),
         multiplier      : String(code.multiplier),
         octal           : String(code.octalList),
