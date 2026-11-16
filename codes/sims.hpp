@@ -39,13 +39,16 @@ inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
 
 template <class T>
 inline Vector<T> channelHard(Vector<T>& c, Perr<double>& perr, double pe) {
-    SDMEC<T> channel(pe, perr.px);
+    constexpr size_t m = details::degree_over_prime_v<T>;
+    const double pe_sym = 1.0 - std::pow(1.0 - pe, m);  // P(at least one of m bits flipped)
+    SDMEC<T> channel(pe_sym, perr.px);
     return channel(c);
 }
-
 template <class T>
 inline Matrix<T> channelHard(Matrix<T>& C, Perr<double>& perr, double pe) {
-    SDMEC<T> channel(pe, perr.px);
+    constexpr size_t m = details::degree_over_prime_v<T>;
+    const double pe_sym = 1.0 - std::pow(1.0 - pe, m);  // P(at least one of m bits flipped)
+    SDMEC<T> channel(pe_sym, perr.px);
     return channel(C);
 }
 
