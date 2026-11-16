@@ -19,7 +19,7 @@ inline CodeConfig codeCfg(void) {
     CodeConfig cfg{};
     cfg.isDual = false;
     cfg.isSys = false;  
-    cfg.op = OpType::IDLE;
+    cfg.mod = ModType::IDLE;
     return cfg;
 }
 inline CodeConfig RepCodeCfg(int length) {
@@ -111,17 +111,16 @@ inline CodeConfig GoppaCodeCfg(string locator, int delta) {
     cfg.param = delta;
     return cfg;
 }
-inline CodeConfig ModCodeCfg(CodeConfig baseCfg, unsigned op, std::vector<size_t> pos, string vec) {
+inline CodeConfig ModCodeCfg(CodeConfig baseCfg, unsigned mod, std::vector<size_t> pos, string vec) {
     CodeConfig cfg = baseCfg;
-    cfg.op = op;
+    cfg.mod = mod;
     cfg.pos = pos;
     cfg.vec = vec;
     return cfg;
 }
-inline CodeConfig ProdCodeCfg(int iteration) {
+inline CodeConfig ProdCodeCfg() {
     CodeConfig cfg = codeCfg();
     cfg.type = "Prod";
-    cfg.param = iteration;
     return cfg;
 }
 inline DecConfig decCfg(SimType channel, DecType type) {

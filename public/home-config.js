@@ -48,6 +48,7 @@ export const UI = {
     matrix          : document.getElementById("matrix-input"),
 
     codeSections   : document.getElementById("code-fields"),
+    
     /* Keys of 'codeParam' are values from "code-select" */
     param: {
         Rep         : document.getElementById("RepC-length"),
@@ -60,8 +61,7 @@ export const UI = {
         BCH         : document.getElementById("BCH-delta"),
         GRS         : document.getElementById("GRS-dim"),
         Alt         : document.getElementById("Alt-delta"),
-        Gop         : document.getElementById("Gop-delta"),
-        Prod        : document.getElementById("Prod-iteration"),
+        Gop         : document.getElementById("Gop-delta"),       
     },
     order           : document.getElementById("RM-order"),
     channelType     : document.getElementById("channel-select"),
@@ -102,9 +102,11 @@ export const UI = {
     dualBox         : document.getElementById("dualBox"),  
       
     /* ------------------- Decoder Information -------------------- */
-    decSections   : document.getElementById("decoding-fields"),
+    decSections     : document.getElementById("decoding-fields"),
     decode          : document.getElementById("decoding-select"),
     
+    bp_params       : document.getElementById("bp-params"),
+
     lc_osd_params   : document.getElementById("lc-osd-params"),
     lc_osd: {
         delta       : document.getElementById("lc-osd-delta"),
@@ -124,9 +126,18 @@ export const UI = {
     KVA: {
         strength    : document.getElementById("KVA-strength"),
         size        : document.getElementById("KVA-size"),
-    }, 
+    },  
+
+    VI_params       : document.getElementById("VI-params"),
+
+    Prod_dec_params : document.getElementById("Prod-dec-params"),    
     
-    Prod_dec_params : document.getElementById("Prod-dec-params"),
+    /* Keys of "decParam" are values from "dec-select" & Product codes */
+    decParam: {
+        BP_dec      : document.getElementById("bp-iteration-max"),
+        VI_list_dec : document.getElementById("VI-size"),
+        Prod        : document.getElementById("Prod-iteration"),         
+    },
 
     typeRunLabel    : document.getElementById("run-label"),
     typeRunning     : document.getElementById("run-select"),
@@ -212,7 +223,7 @@ export const UI = {
 }
 
 export const Type = {
-    op: {
+    mod: {
         "Idle"      : 0,
         "Extend"    : 1,
         "Unextend"  : 2,
@@ -284,7 +295,7 @@ export const Config = {
             value: "[1 0 1 1; 0 1 1 0]"
         },
         mod: {
-            op: Type.op.Idle,
+            op: Type.mod.Idle,
             pos: [],
             vec: ""
         },
@@ -295,8 +306,8 @@ export const Config = {
     dec: {
         simType: Type.channels["hard"],
         decType: Type.decoding["ML_dec"],
-
         isSim: Type.running["sim"],
+        param: 1,
         LC_OS: {
             delta: 4,
             ellMax: 1024

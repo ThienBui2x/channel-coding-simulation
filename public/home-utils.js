@@ -76,7 +76,7 @@ export function toCodeCfg(code) {
         type            : String(code.type),
         isDual          : Boolean(code.isDual),
         isSys           : Boolean(code.isSys),
-        op              : Number(code.mod.op),
+        mod             : Number(code.mod.op),
         param           : Number(code.paramVal),
         matType         : String(code.matrix.type),
         matrix          : String(code.matrix.value),
@@ -107,6 +107,7 @@ export function toDecCfg(dec) {
         channel         : Number(dec.channel),
         type            : Number(dec.type),
         isSim           : Boolean(dec.isSim),
+        param           : Number(dec.param),
         lc_osd          : lc_osd,
         GSA             : GSA,
         KVA             : KVA

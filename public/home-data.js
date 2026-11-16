@@ -221,7 +221,7 @@ function parseCodeConfig() {
         Config.code.mod.pos = [];   /* JS array (containing pos0 & pos1) */
         Config.code.mod.vec = "";
 
-        Config.code.mod.op = Type.op[UI.mod.value];
+        Config.code.mod.op = Type.mod[UI.mod.value];
         if (modKeys.includes("pos0")) Config.code.mod.pos.push(parseInt(UI.pos0Mod.value));
         if (modKeys.includes("pos1")) Config.code.mod.pos.push(parseInt(UI.pos1Mod.value));
         if (modKeys.includes("vec"))  Config.code.mod.vec = getVector(UI.vecMod.value);
@@ -289,17 +289,13 @@ function parseCompoundConfig() {
 
 /* Parsing Decoder Information */
 function parseDecoderConfig() {
-    /* Assertions for decoder types
-     * OLD (kept as a proof until the new method is presented): soft decoding was only
-     * allowed for finite fields of size 2^m
-     *
-     * if (UI.channelType.value === "soft") {
-     *     if (parseInt(UI.field.value) !== 2) {
-     *         UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
-     *         return 0;
-     *     }
-     * }
-     */
+    /* Assertions for decoder types */
+    if (UI.channelType.value === "soft") {
+        if (parseInt(UI.field.value) !== 2) {
+            UI.runOut.textContent = "Soft decoding is ONLY available for Finite Field of 2^m";
+            return 0;
+        }
+    }
     if (UI.channelType.value === "" && UI.typeRunning.value === "sim") {
         UI.runOut.textContent = "Please Select Channel Type!";
         return 0;
@@ -314,6 +310,16 @@ function parseDecoderConfig() {
         UI.runOut.textContent = "Please Select Decoding Type!";
         return 0;
     }
+    else if (UI.decode.value === "BP_dec" || UI.decode.value === "VI_list_dec") {
+        Config.dec.param = parseInt(UI.decParam[UI.decode.value].value);
+
+        /* Additional Decoding Information for produc-codes */
+        if (Config.code.type === "Prod")  
+            Config.dec.param = parseInt(UI.decParam["Prod"].value);
+
+        /* Parsing to Export Setting Config */
+        ExpConfig.dec.param = Config.dec.param;
+    }             
     else if (UI.decode.value === "LC_OS_dec") {
         Config.dec.LC_OS.delta = parseInt(UI.lc_osd.delta.value);
         Config.dec.LC_OS.ellMax = parseInt(UI.lc_osd.ellMax.value);
@@ -351,19 +357,6 @@ function parseDecoderConfig() {
     ExpConfig.dec.type = UI.decode.value;
     ExpConfig.dec.isSim = UI.typeRunning.value;
 
-    /* Additional Decoding Information for Compound-codes */
-    if (Config.code.type === "Prod") {
-        /* NOTE: "paramVal" is overwritten here
-           The old data is already read out by "addComponentData()"
-           Hence, required new allocation-space for ExpConfig */
-        Config.code.paramVal = parseInt(UI.param["Prod"].value);
-        /* Parsing to Export Setting Config */
-        ExpConfig.dec.iteration = Config.code.paramVal;
-    }
-    /* Force overwrite Config.code by the first comps configuration */
-    if (Config.code.type === "Concat") {
-        /* Nothing to do right now */
-    }
     return 1;
 }
 
@@ -475,31 +468,40 @@ function getUniqueKey(type) {
     if (type === "info") return `${key_prefix}${key_infix}${key_posfix}`;
 
     /* Running simulation or calculation */
+    const decode = Config.dec;
     if (UI.typeRunning.value === "sim") {
         key_posfix += ` (${UI.channelType.value})`;
-        if (UI.decode.value === "LC_OS_dec") {
+        if (UI.decode.value === "BP_dec") {
             key_posfix += ` (${UI.decode.value}` +
-                          ` Delta: ${Config.dec.LC_OS.delta}` +
-                          ` EllMax: ${Config.dec.LC_OS.ellMax})`;
+                          ` Iteration-max: ${decode.param})`;            
+        }
+        else if (UI.decode.value === "LC_OS_dec") {
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Delta: ${decode.LC_OS.delta}` +
+                          ` EllMax: ${decode.LC_OS.ellMax})`;
         }
         else if (UI.decode.value === "GSA_list_dec") {
             key_posfix += ` (${UI.decode.value}` +
-                          ` Multi: ${Config.dec.GSA.mul}` +
-                          ` Size: ${Config.dec.GSA.size})`;
+                          ` Multi: ${decode.GSA.mul}` +
+                          ` Size: ${decode.GSA.size})`;
         }
         else if (UI.decode.value === "KVA_list_dec") {
             key_posfix += ` (${UI.decode.value}` +
-                          ` Strength: ${Config.dec.KVA.strength}` +
-                          ` Size: ${Config.dec.KVA.size})`;
+                          ` Strength: ${decode.KVA.strength}` +
+                          ` Size: ${decode.KVA.size})`;
         }
-        else if (code.type === "Prod") {
+        if (UI.decode.value === "VI_list_dec") {
             key_posfix += ` (${UI.decode.value}` +
-                          ` Iteration: ${code.paramVal})`;
+                          ` Size: ${decode.param})`;            
         }
+        if (code.type === "Prod") {
+            key_posfix += ` (${UI.decode.value}` +
+                          ` Iteration: ${decode.param})`;            
+        }                
         else key_posfix += ` (${UI.decode.value})`;
     }
     else {
-        key_posfix = `(${UI.typeRunning.value}) (${UI.decode.value})`;
+        key_posfix = ` (${UI.typeRunning.value}) (${UI.decode.value})`;
     }
     key_posfix += ` ( Goal ${Config.sim.goalVal}-Sym-errors Max:${Config.sim.maxVal}` +
                     ` (${Config.sim.startVal}dB->${Config.sim.stopVal}dB` +
@@ -534,33 +536,43 @@ export function isInfoAvailable (reqKey) {
 }
 
 export function getDataNew (res) {
-    const codeTag = `[F${Config.code.fieldVal};${res.codeLen},${res.codeDim}]`;
-    let newName = `${Config.code.type} ${codeTag}`;
+    const code = Config.code;
+    const polyDeg = Config.poly.deg;
+    const decode = Config.dec;
+    const codeTag = `[F${code.fieldVal};${res.codeLen},${res.codeDim}]`;
+    let newName = `${code.type} ${codeTag}`;
     if (UI.mod.value != "Idle") newName += ` (${UI.mod.value})`;
     if (UI.typeRunning.value === "sim") {
         newName += ` ${UI.decode.value} (${UI.channelType.value})`;
-        /* Include 'iteration' for Product code */
-        if (Config.code.type === "Prod") newName += ` (it:${Config.code.paramVal})`;
-        /* Include 'delta' & 'ellMax' for LC-OS decoding */
+        /* Include 'max-iteration' for BP decoding */
+        if (UI.decode.value === "BP_dec")
+            newName += ` (it-max:${decode.param})`;                  
+        /* Include 'delta' & 'ellMax' for LC-OS list decoding */
         if (UI.decode.value === "LC_OS_dec")
-            newName += ` (d:${Config.dec.LC_OS.delta},e:${Config.dec.LC_OS.ellMax})`;
-        /* Include 'mul' & 'size' for GSA decoding */
+            newName += ` (d:${decode.LC_OS.delta},e:${decode.LC_OS.ellMax})`;
+        /* Include 'mul' & 'size' for GSA list decoding */
         if (UI.decode.value === "GSA_list_dec")
-            newName += ` (m:${Config.dec.GSA.mul},l:${Config.dec.GSA.size})`;
-        /* Include 'str' & 'size' for KVA decoding */
+            newName += ` (m:${decode.GSA.mul},l:${decode.GSA.size})`;
+        /* Include 'str' & 'size' for KVA list decoding */
         if (UI.decode.value === "KVA_list_dec")
-            newName += ` (s:${Config.dec.KVA.strength},l:${Config.dec.KVA.size})`;
+            newName += ` (s:${decode.KVA.strength},l:${decode.KVA.size})`;
+        /* Include "size" for VI list decoding */
+        if (UI.decode.value === "VI_list_dec")
+            newName += ` (l:${decode.param})`;   
+        /* Include 'iteration' for Product codes */       
+        if (code.type === "Prod")
+            newName += ` (it:${decode.param})`;        
     }
     else newName += ` ${UI.decode.value} (${UI.typeRunning.value})`;
 
     let wordErrName = `P<sub>w,err</sub> ${newName}`;
     /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
-    if (Config.dec.type === Type.decoding.ML_dec && !Config.dec.isSim)
-        wordErrName = `Bhattacharyya Bound of ${Config.code.type} ${codeTag}`;
+    if (decode.type === Type.decoding.ML_dec && !decode.isSim)
+        wordErrName = `Bhattacharyya Bound of ${code.type} ${codeTag}`;
 
     const dataNew = {
-        fieldVal    : Config.code.fieldVal,
-        polyDeg     : Config.poly.deg,
+        fieldVal    : code.fieldVal,
+        polyDeg     : polyDeg,
         codeLen     : res.codeLen,
         codeDim     : res.codeDim,
         lenPerr     : res.lenPerr,
@@ -892,9 +904,7 @@ export function parseJSONSettingFile (text) {
         }
         triggerChange(UI.code);   
         UI.dualBox.checked = cfg.code.isDual;
-        UI.systematicBox.checked = cfg.code.isSys;          
-        if (cfg.code.type != "Gol")
-            UI.param[cfg.code.type].value = cfg.code.paramVal;
+        UI.systematicBox.checked = cfg.code.isSys;           
         switch (cfg.code.type) {
             case "Lin":
                 UI.GMatBox.checked = (cfg.code.matrix.type === "G");
@@ -922,6 +932,8 @@ export function parseJSONSettingFile (text) {
                 UI.octals.value = cfg.code.octalList;
                 break;
             default:
+                if (cfg.code.type != "Gol")
+                    UI.param[cfg.code.type].value = cfg.code.paramVal;
                 break;
         }
 
@@ -958,6 +970,10 @@ export function parseJSONSettingFile (text) {
 
         /* Parsing unique decoder parameters */
         switch (cfg.dec.type) {
+            case "BP_dec":
+            case "VI_list_dec":
+                UI.decParam[cfg.dec.type].value = cfg.dec.param;
+                break;
             case "LC_OS_dec":
                 UI.lc_osd.delta.value = cfg.dec.LC_OS.delta;
                 UI.lc_osd.ellMax.value = cfg.dec.LC_OS.ellMax;
@@ -975,7 +991,7 @@ export function parseJSONSettingFile (text) {
         }
         /* Parsing unique decoder parameters for compound codes */
         if (cfg.code.type === "Prod")
-            UI.param["Prod"].value = cfg.dec.iteration;
+            UI.decParam["Prod"].value = cfg.dec.param;
     }
 }
 
@@ -988,21 +1004,17 @@ function latexUnescape(str) {
     );
 }
 
-export function parseTexDataFile(text) {
-    const marker = "% === dataset ===";
-    const start = text.indexOf(marker);
-    if (start < 0) throw new Error("No '% === dataset ===' block found");
-    const body = text.slice(start + marker.length);
-
+function parseDataset(body, seen) {
     const get  = name => body.match(new RegExp(`^% ${name}:[ \\t]*(.*)$`, "m"))?.[1]?.trim();
     const list = s => (s ? s.split(",").map(Number) : []);
 
     const simKey = get("simKey");
     if (!simKey) throw new Error("Missing '% simKey:' line");
-    if (dataCache[simKey]) {
+    if (dataCache[simKey] || seen.has(simKey)) {
         console.log("Skipping already cached key:", simKey);
-        return null;                    /* caller must handle null */
+        return null;
     }
+    seen.add(simKey);
 
     const EbNO_const = list(get("EbNO_const"));
 
@@ -1071,6 +1083,20 @@ export function parseTexDataFile(text) {
     };
 }
 
+export function parseTexDataFile(text) {
+    const marker = "% === dataset ===";
+    const blocks = text.split(marker).slice(1);      
+    if (blocks.length === 0) throw new Error("No '% === dataset ===' block found");
+    /* guards against duplicate simKeys inside one file */
+    const seen = new Set();                          
+    const datasets = [];
+    for (const body of blocks) {
+        const ds = parseDataset(body, seen);
+        /* skip cached / duplicate datasets */
+        if (ds) datasets.push(ds);                   
+    }
+    return datasets;
+}
 /* ================================================================================== *
  *  PART VI - EXPORT (.tex / PGF)                                                     *
  * ================================================================================== */

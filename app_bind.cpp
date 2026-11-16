@@ -32,7 +32,7 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("type",          &CodeConfig::type)
         .field("isDual",        &CodeConfig::isDual)
         .field("isSys",         &CodeConfig::isSys)
-        .field("op",            &CodeConfig::op)
+        .field("mod",           &CodeConfig::mod)
         .field("param",         &CodeConfig::param)
         .field("matType",       &CodeConfig::matType)
         .field("matrix",        &CodeConfig::matrix)
@@ -57,6 +57,7 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("channel",       &DecConfig::channel) 
         .field("type",          &DecConfig::type)
         .field("isSim",         &DecConfig::isSim)
+        .field("param",         &DecConfig::param)
         .field("lc_osd",        &DecConfig::lc_osd)
         .field("GSA",           &DecConfig::GSA)
         .field("KVA",           &DecConfig::KVA); 

@@ -361,7 +361,7 @@ function updateDecodingOptions() {
 
     /* 1. Channel type */
     if (isCalc) {
-        UI.channelType.value = "";
+        UI.channelType.value = "hard";
         UI.channelType.disabled = true;
     } else UI.channelType.disabled = false;
     const channel = UI.channelType.value;
@@ -386,10 +386,12 @@ function updateDecodingOptions() {
     }
 
     /* Parameter panels */
-    UI.Prod_dec_params.style.display = (compound === "Prod")                ? "block" : "none";
+    UI.bp_params.style.display       = (UI.decode.value === "BP_dec")       ? "block" : "none";
     UI.lc_osd_params.style.display   = (UI.decode.value === "LC_OS_dec")    ? "block" : "none";
     UI.GSA_params.style.display      = (UI.decode.value === "GSA_list_dec") ? "block" : "none";
     UI.KVA_params.style.display      = (UI.decode.value === "KVA_list_dec") ? "block" : "none";
+    UI.VI_params.style.display       = (UI.decode.value === "VI_list_dec")  ? "block" : "none";
+    UI.Prod_dec_params.style.display = (compound === "Prod")                ? "block" : "none";
 }
 UI.code.addEventListener("change", updateDecodingOptions);
 UI.compoundCode.addEventListener("change", updateDecodingOptions);
@@ -407,31 +409,27 @@ function getCodeInfos(text) {
     UI.tmaxOut.textContent = "";
     UI.GSA.tmax.style.backgroundColor = "#e0e0e0"; 
 
-    /* Assertion for relation between m and l */
-    const m = parseInt(UI.GSA.mul.value);
-    const l = parseInt(UI.GSA.size.value); 
-
     /* This action occurs before the parseToConfig function 
      * -> Manually acqure q, n and k values from webpage */
     let q = parseInt(UI.field.value);
-    if (UI.extFieldBox.checked) { /* Extended-field */
+    if (UI.extFieldBox.checked) {
         q = q ** parseInt(UI.polyDeg.value);
     }
     const n = q - 1;
     const k = parseInt(UI.param[UI.code.value].value);
+    const m = parseInt(UI.GSA.mul.value);
+    const l = parseInt(UI.GSA.size.value);     
     console.log("GSA -", text, " n =", n, " k =", k, " m =", m, " l =", l);
     return {n, k, m, l};
 }
 function N_delta(delta, w) {
     const l = Math.floor(delta / w);
-    return ((l + 1) * (2 * (delta + 1) - w * l)) / 2;   // (l+1)(delta+1 - w*l/2)
+    return ((l + 1) * (2 * (delta + 1) - w * l)) / 2; 
 }
 function findDeltaMax(n, k, m) {
     const E = n * m * (m + 1) / 2;
-    // candidate from Exercise 313(a), usable only if its own square >= k
     const cand2 = Math.ceil(Math.sqrt(2 * (k - 1) * E + 1));
     if (k > 1 && cand2 * cand2 >= k) return cand2;
-    // otherwise Exercise 313(b), always valid
     return Math.ceil(Math.sqrt(2 * k * E));
 }
 function HuffmannDerivation(text) {
@@ -477,7 +475,8 @@ function RonRothDerivation(text) {
         }
         if (t_temp == t_max) m_list.push(r);
     }
-    /* Take the smallest (1st) value if not in the list */
+    /* Keep the user's multiplicity if it already achieves the max radius;
+    * otherwise fall back to the smallest (cheapest) optimal one */
     if (!m_list.includes(m)) UI.GSA.mul.value = m_list[0];
 
     /* Display new decoding radius */
@@ -765,12 +764,21 @@ window.addEventListener("load", () => {
             UI.runOut.textContent = "Cannot read the .tex file format";
             return;
         }
-        const key = imported.simKey;
-        dataCache[key] = structuredClone(imported);
-        setupErasureSlider(imported.lenPerr);
-        currTraceKey.value = key;
-
-        plotSingleData(imported, 0);
+        if (imported.length === 0) {
+            UI.runOut.textContent = "No new datasets found";
+            return;
+        }
+        for (const ds of imported) dataCache[ds.simKey] = structuredClone(ds);
+        if (imported.length === 1) {
+            const ds = imported[0];
+            setupErasureSlider(ds.lenPerr);
+            currTraceKey.value = ds.simKey;
+            plotSingleData(ds, 0);
+        } else {
+            /* Multiple datasets: erasure NOT supported */
+            UI.erasureSlider.disabled = true;
+            plotMultipleData(imported.map(ds => ds.simKey));
+        }
         updateCacheData();
     });
 
