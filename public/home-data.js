@@ -430,13 +430,16 @@ function getUniqueKey(type) {
     if (code.type === "Lin") key_infix += ` (Hash: ${code.matrix.hash})`;
     else if (code.type === "RM")
         key_infix += ` (Order: ${code.orderVal} Length: ${code.paramVal})`;
-    else if (code.type === "RS" || code.type === "BCH")
+    else if (code.type === "RS")
         key_infix += ` (alpha: ${code.alpha} b: ${code.b} k: ${code.paramVal})`;
-    else if (code.type === "GRS" || code.type === "Alt")
+    else if (code.type === "BCH")
+        key_infix += ` (alpha: ${code.alpha} b: ${code.b} d: ${code.paramVal})`;
+    else if (code.type === "GRS")
         key_infix += ` (a: ${code.locator} d: ${code.multiplier} k: ${code.paramVal})`;
-    else if (code.type === "Gop") {
+    else if (code.type === "Alt") 
+        key_infix += ` (a: ${code.locator} d: ${code.multiplier} d: ${code.paramVal})`;
+    else if (code.type === "Gop")
         key_infix += ` (a: ${code.locator} k: ${code.paramVal})`;
-    }
     else if (code.type === "CC")
         key_infix += ` (G_cc: ${code.octalList} L: ${code.paramVal})`;
     else if (code.type === "Prod") {
