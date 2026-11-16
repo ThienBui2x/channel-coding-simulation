@@ -28,9 +28,9 @@ INCLUDES =                        \
   -I$(CECCO_WEB_ROOT)/codes       \
   -I$(CECCO_WEB_ROOT)/codes/test  \
 
-EXTEND_FIELD ?= 0
-FIELD_ID ?= 3
-POLY_VEC ?= std::array{1,1,1,1,1}
+EXTEND_FIELD ?= 1
+FIELD_ID ?= 2
+POLY_VEC ?= std::array{1,0,1,1}
 
 DEFINES =                         \
   -DEXTEND_FIELD=$(EXTEND_FIELD)	\
@@ -47,7 +47,8 @@ EM_FLAGS =                        \
   -s DEFAULT_TO_CXX=1             \
   -s ASSERTIONS=1                 \
   -s ALLOW_MEMORY_GROWTH=1        \
-  -s INITIAL_MEMORY=64MB          \
+  -s INITIAL_MEMORY=128MB         \
+  -s STACK_SIZE=8MB               \
   -lembind                        \
   $(INCLUDES)                     \
   -s ENVIRONMENT=web,worker       \
