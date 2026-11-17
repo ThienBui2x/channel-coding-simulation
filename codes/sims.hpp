@@ -37,18 +37,18 @@ inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
  * 2. Channels
  * ---------------------------------------------------------------------------------------------- */
 template <class T>
-constexpr double symbolErrorProb(double pe) {
+inline double symbolErrorProb(double pe) {
     constexpr size_t m = details::degree_over_prime_v<T>;
     return 1.0 - std::pow(1.0 - pe, m);
 }
 template <class T>
 inline Vector<T> channelHard(Vector<T>& c, Perr<double>& perr, double ps) {
-    SDMEC<T> channel(ps, perr.px); 
+    SDMEC<T> channel(ps, perr.px);
     return channel(c);
 }
 template <class T>
 inline Matrix<T> channelHard(Matrix<T>& C, Perr<double>& perr, double ps) {
-    SDMEC<T> channel(ps, perr.px); 
+    SDMEC<T> channel(ps, perr.px);
     return channel(C);
 }
 
@@ -135,8 +135,8 @@ inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
                            Perr<double>& perr, double pe) {
     switch (static_cast<DecType>(cfg.dec.type)) {
         /* Bhattacharyya bound (stored in word-error) */
-        case DecType::ML_DEC: 
-            const ps = symbolErrorProb<SUB>(pe);
+        case DecType::ML_DEC: {
+            auto ps = symbolErrorProb<SUB>(pe);
             SDMEC<SUB> channel(ps, perr.px);
             auto gamma = channel.get_Bhattacharyya_param();
             perr.wordErr.push_back(code.Bhattacharyya_bound(gamma));
@@ -144,7 +144,7 @@ inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
         }
         /* Word-error by closed-form formula */
         case DecType::BD_DEC: {
-            const ps = symbolErrorProb<T>(pe);     
+            auto ps = symbolErrorProb<T>(pe);
             perr.wordErr.push_back(code.P_word(ps));
             break;
         }
@@ -311,7 +311,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
             double EbNOdB_sup = EbNOdB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
             AWGN awgn(EbNOdB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
-            const double ps = symbolErrorProb<T>(pe);
+            auto ps = symbolErrorProb<T>(pe);  
 
             /* Store EbNO_const (dB) and p_e: x-axis (upper and lower) of the graphs */
             if (j == 0) {
@@ -388,7 +388,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
  * ---------------------------------------------------------------------------------------------- */
 
 #if EXTEND_FIELD
-template <class OuterCode, class InnerCode>
+template <class OuterCode, class InnerCode, class T = codeword_field_t<OuterCode>>
 inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                                               const InnerCode& inner,
                                               const SERConfigs& cfg) {
@@ -396,7 +396,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
     auto n_i = inner.get_n(), k_i = inner.get_k();
 
     /* m = [F : SUB]; the inner dimension must match it */
-    const auto m = F().template as_vector<SUB>().get_n();
+    constexpr size_t m = details::degree_over_prime_v<T>;
     if (k_i != m)
         throw std::invalid_argument(
             "ERROR: Concatenated code requires inner dimension k = [F:SUB] = " +
@@ -429,7 +429,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
             double EbNOdB_sup = EbNOdB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
             AWGN awgn(EbNOdB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
-            const double ps = symbolErrorProb<T>(pe);
+            auto ps = symbolErrorProb<T>(pe);
 
             if (j == 0) {
                 res.EbNO_const.push_back(EbNOdB_const);
@@ -458,7 +458,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                      * 4. Multiply by the inner generator matrix G (m x n_i): row j of C is the
                      *    inner codeword of block j, so C is n_o x n_i over SUB. This is the
                      *    same layout the decoder reads back with R.get_row(b). */
-                    auto u_o = Vector<F>(k_o).randomize();
+                    auto u_o = Vector<T>(k_o).randomize();
                     auto c_o = outer.enc(u_o);
                     auto Mo = c_o.template as_matrix<SUB>();
                     Mo.transpose();
@@ -504,7 +504,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                             w.set_component(b, 0.0);
                         }
                     }
-                    auto r_o = D.template as_vector<F>();
+                    auto r_o = D.template as_vector<T>();
 
                     /* ------------- Outer decoding: GMD ------------- */
                     auto c_hat = outer.dec_GMD(r_o, w);     /* erases least reliable blocks */
