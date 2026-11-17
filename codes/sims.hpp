@@ -36,19 +36,19 @@ inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
 /* ------------------------------------------------------------------------------------------------
  * 2. Channels
  * ---------------------------------------------------------------------------------------------- */
-
 template <class T>
-inline Vector<T> channelHard(Vector<T>& c, Perr<double>& perr, double pe) {
+constexpr double symbolErrorProb(double pe) {
     constexpr size_t m = details::degree_over_prime_v<T>;
-    const double pe_sym = 1.0 - std::pow(1.0 - pe, m);  // P(at least one of m bits flipped)
-    SDMEC<T> channel(pe_sym, perr.px);
+    return 1.0 - std::pow(1.0 - pe, m);
+}
+template <class T>
+inline Vector<T> channelHard(Vector<T>& c, Perr<double>& perr, double ps) {
+    SDMEC<T> channel(ps, perr.px); 
     return channel(c);
 }
 template <class T>
-inline Matrix<T> channelHard(Matrix<T>& C, Perr<double>& perr, double pe) {
-    constexpr size_t m = details::degree_over_prime_v<T>;
-    const double pe_sym = 1.0 - std::pow(1.0 - pe, m);  // P(at least one of m bits flipped)
-    SDMEC<T> channel(pe_sym, perr.px);
+inline Matrix<T> channelHard(Matrix<T>& C, Perr<double>& perr, double ps) {
+    SDMEC<T> channel(ps, perr.px); 
     return channel(C);
 }
 
@@ -133,17 +133,19 @@ inline Vector<T> decodeSoft(const CodeType& code, const SERConfigs& cfg, const a
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
                            Perr<double>& perr, double pe) {
-    SDMEC<T> channel(pe, perr.px);
     switch (static_cast<DecType>(cfg.dec.type)) {
         /* Bhattacharyya bound (stored in word-error) */
-        case DecType::ML_DEC: {
+        case DecType::ML_DEC: 
+            const ps = symbolErrorProb<SUB>(pe);
+            SDMEC<SUB> channel(ps, perr.px);
             auto gamma = channel.get_Bhattacharyya_param();
             perr.wordErr.push_back(code.Bhattacharyya_bound(gamma));
             break;
         }
         /* Word-error by closed-form formula */
         case DecType::BD_DEC: {
-            perr.wordErr.push_back(code.P_word(pe));
+            const ps = symbolErrorProb<T>(pe);     
+            perr.wordErr.push_back(code.P_word(ps));
             break;
         }
         default:
@@ -156,7 +158,7 @@ inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
 /* Monte-Carlo simulation of one data point */
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
-                          Perr<double>& perr, double pe,
+                          Perr<double>& perr, double ps,
                           double EbNOdB_sup, double EbNOdB_const) {
     SimCounter simCnt;
     auto k = code.get_k();
@@ -178,7 +180,7 @@ inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
             /* ------------- Decoding ------------- */
             Vector<T> c_hat;
             if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD) {
-                auto r = channelHard(c, perr, pe);
+                auto r = channelHard(c, perr, ps);
                 c_hat = decodeHard(code, cfg, r);
             } else { /* SimType::SOFT */
 #if FIELD_ID==2
@@ -212,7 +214,7 @@ inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
 }
 
 /* Sweep over all px values and Eb/N0 points of a single code */
-template <class CodeType>
+template <class CodeType, class T = codeword_field_t<CodeType>>
 inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
     SimRes<double> res;
 
@@ -246,11 +248,12 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
             double EbNOdB_sup = EbNOdB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
             AWGN awgn(EbNOdB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
+            auto ps = symbolErrorProb<T>(pe);
 
             /* Store EbNO_const (dB) and p_e: x-axis (upper and lower) of the graphs */
             if (j == 0) {
                 res.EbNO_const.push_back(EbNOdB_const);
-                res.peVals.push_back(pe);
+                res.peVals.push_back(ps);
             }
 
             /* Calculation of data points */
@@ -259,7 +262,7 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
 
             /* Simulation of data points */
             if (cfg.dec.isSim == true)
-                simDataPoints(code, cfg, perr, pe, EbNOdB_sup, EbNOdB_const);
+                simDataPoints(code, cfg, perr, ps, EbNOdB_sup, EbNOdB_const);
         }
         res.perr.push_back(perr);
     }
@@ -308,11 +311,12 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
             double EbNOdB_sup = EbNOdB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
             AWGN awgn(EbNOdB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
+            const double ps = symbolErrorProb<T>(pe);
 
             /* Store EbNO_const (dB) and p_e: x-axis (upper and lower) of the graphs */
             if (j == 0) {
                 res.EbNO_const.push_back(EbNOdB_const);
-                res.peVals.push_back(pe);
+                res.peVals.push_back(ps);
             }
 
             SimCounter simCnt;
@@ -334,7 +338,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
                     auto C = transpose(transpose(U * G_a) * G_b);
 
                     /* ----- Channel (on F symbols) ----- */
-                    auto R = channelHard(C, perr, pe);
+                    auto R = channelHard(C, perr, ps);
 
                     /* ------------- Decoding ------------- */
                     for (size_t it = 0; it < cfg.dec.param; ++it) {
@@ -425,10 +429,11 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
             double EbNOdB_sup = EbNOdB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
             AWGN awgn(EbNOdB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
+            const double ps = symbolErrorProb<T>(pe);
 
             if (j == 0) {
                 res.EbNO_const.push_back(EbNOdB_const);
-                res.peVals.push_back(pe);
+                res.peVals.push_back(ps);
             }
 
             SimCounter simCnt;
@@ -460,7 +465,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     auto C = Mo * inner.get_G();
 
                     /* ----- Channel (on SUB symbols) ----- */
-                    auto R = channelHard(C, perr, pe);
+                    auto R = channelHard(C, perr, ps);
 
                     /* ------------- Decoding -------------
                      * Inner-decoding setup:
