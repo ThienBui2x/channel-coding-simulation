@@ -313,13 +313,17 @@ function parseDecoderConfig() {
     else if (UI.decode.value === "BP_dec" || UI.decode.value === "VI_list_dec") {
         Config.dec.param = parseInt(UI.decParam[UI.decode.value].value);
 
-        /* Additional Decoding Information for produc-codes */
-        if (Config.code.type === "Prod")  
-            Config.dec.param = parseInt(UI.decParam["Prod"].value);
+        /* Parsing to Export Setting Config */
+        ExpConfig.dec.param = Config.dec.param;        
+    }
+
+    /* Additional Decoding Information for produc-codes */
+    else if (Config.code.type === "Prod")  {
+        Config.dec.param = parseInt(UI.decParam["Prod"].value);
 
         /* Parsing to Export Setting Config */
         ExpConfig.dec.param = Config.dec.param;
-    }             
+    }           
     else if (UI.decode.value === "LC_OS_dec") {
         Config.dec.LC_OS.delta = parseInt(UI.lc_osd.delta.value);
         Config.dec.LC_OS.ellMax = parseInt(UI.lc_osd.ellMax.value);
