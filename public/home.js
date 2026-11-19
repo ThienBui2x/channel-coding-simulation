@@ -440,18 +440,14 @@ function HuffmannDerivation(text) {
     let delta = 0;
     while (delta <= deltaMax && N_delta(delta, w) <= E) delta++;
     const t = Math.floor(delta / m) + 1;
-
-    /* Display new decoding radius */
-    UI.GSA.tmax.value = n - t; 
-    UI.GSA.tmax.style.backgroundColor = "#e6ffe6";
     
     /* Calculate bounds for list-size */
     const l_sat = Math.floor(delta/w);
-    const l_min = (m == 1) ? 1 : Math.ceil(delta/t) + 1;
+    UI.GSA.size.value = l_sat;
     
-    /* Update new suitable list-size (if needed) */
-    if (l >= l_min && l <= l_sat) return;
-    else UI.GSA.size.value = l_min;
+    /* Display new decoding radius */
+    UI.GSA.tmax.value = n - t; 
+    UI.GSA.tmax.style.backgroundColor = "#e6ffe6";    
     return;
 }
 UI.GSA.mul.addEventListener("input", () => HuffmannDerivation("Huffmann"));
