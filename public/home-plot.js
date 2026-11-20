@@ -217,7 +217,7 @@ function getPlotLayout() {
             y: 1.25,            /* position above the plot */
             xref: 'x',
             yref: 'paper',
-            text: `pₑ = ${pe_labels[i]}`,
+            text: `p<sub>s</sub> = ${pe_labels[i]}`,
             textangle: -45,
             showarrow: false
         }));

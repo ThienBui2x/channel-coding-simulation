@@ -327,7 +327,8 @@ UI.compDropZone.addEventListener('click', e => {
 /* --------------------------- Showing Option for Decoding ----------------------------- */
 /* Erasure support of a decoder: in simulation only Patterson refuses it; in "calc" mode
  * only the Bhattacharyya bound (ML) accepts it, not the closed-form P_word (BD) */
-function supportsErasure(spec, isCalc) {
+function supportsErasure(spec, isCalc, channel) {
+     if (channel === "soft") return false;         /* BI-AWGN has no erasures */
     return isCalc ? spec.calcEra === true : spec.noErasure !== true;
 }
 function setErasureAllowed(allowed) {
@@ -375,7 +376,7 @@ function updateDecodingOptions() {
 
     /* 3. Erasure checkbox: only the selected decoder can forbid it */
     const selected = DEC_SPEC[UI.decode.value];             /* undefined if nothing is selected */
-    setErasureAllowed(!selected || supportsErasure(selected, isCalc));
+    setErasureAllowed(!selected || supportsErasure(selected, isCalc, channel));
 
     /* 4. Enable / disable the options (an active erasure checkbox excludes some decoders) */
     const erasureOn = UI.erasureBox.checked;
@@ -679,7 +680,8 @@ window.addEventListener("load", () => {
         simRunWorker.terminate();
         simRunWorker = createWorker();        
 
-        UI.runOut.textContent = "Aborted current simulation and info generation";
+        UI.runOut.textContent = "Aborted current simulation";
+        UI.genOut.textContent = "Aborted current info generation";
         UI.genButton.disabled = false;
         UI.runButton.disabled = false;
     });
