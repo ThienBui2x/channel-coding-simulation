@@ -542,35 +542,50 @@ export function isInfoAvailable (reqKey) {
     return null;
 }
 
-export function getDataNew (res) {
-    const code = Config.code;
-    const polyDeg = Config.poly.deg;
-    const decode = Config.dec;
+export function getIdDataNew () {
+    return {
+        code: Config.code,
+        polyDeg: Config.poly.deg,
+        decode: Config.dec,
+        infoKey: getUniqueKey("info"),
+        key: getUniqueKey("default"),
+        UI: {
+            mod: UI.mod.value,
+            typeRunning: UI.typeRunning.value,
+            decode: UI.decode.value,
+            channelType: UI.channelType.value
+        }
+    };
+}
+export function parseDataNew (res, id) {
+    const code = id.code;
+    const polyDeg = id.polyDeg;
+    const decode = id.decode;
     const codeTag = `[F${code.fieldVal};${res.codeLen},${res.codeDim}]`;
     let newName = `${code.type} ${codeTag}`;
-    if (UI.mod.value != "Idle") newName += ` (${UI.mod.value})`;
-    if (UI.typeRunning.value === "sim") {
-        newName += ` ${UI.decode.value} (${UI.channelType.value})`;
+    if (id.UI.mod != "Idle") newName += ` (${id.UI.mod})`;
+    if (id.UI.typeRunning === "sim") {
+        newName += ` ${id.UI.decode} (${id.UI.channelType})`;
         /* Include 'max-iteration' for BP decoding */
-        if (UI.decode.value === "BP_dec")
+        if (id.UI.decode === "BP_dec")
             newName += ` (it-max:${decode.param})`;                  
         /* Include 'delta' & 'ellMax' for LC-OS list decoding */
-        if (UI.decode.value === "LC_OS_dec")
+        if (id.UI.decode === "LC_OS_dec")
             newName += ` (d:${decode.LC_OS.delta},e:${decode.LC_OS.ellMax})`;
         /* Include 'mul' & 'size' for GSA list decoding */
-        if (UI.decode.value === "GSA_list_dec")
+        if (id.UI.decode === "GSA_list_dec")
             newName += ` (m:${decode.GSA.mul},l:${decode.GSA.size})`;
         /* Include 'str' & 'size' for KVA list decoding */
-        if (UI.decode.value === "KVA_list_dec")
+        if (id.UI.decode === "KVA_list_dec")
             newName += ` (s:${decode.KVA.strength},l:${decode.KVA.size})`;
         /* Include "size" for VI list decoding */
-        if (UI.decode.value === "VI_list_dec")
+        if (id.UI.decode === "VI_list_dec")
             newName += ` (l:${decode.param})`;   
         /* Include 'iteration' for Product codes */       
         if (code.type === "Prod")
             newName += ` (it:${decode.param})`;        
     }
-    else newName += ` ${UI.decode.value} (${UI.typeRunning.value})`;
+    else newName += ` ${id.UI.decode} (${id.UI.typeRunning})`;
 
     let wordErrName = `P<sub>w,err</sub> ${newName}`;
     /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
@@ -586,8 +601,8 @@ export function getDataNew (res) {
         EbNO_const  : res.EbNO_const,
         peVals      : res.peVals,
         Shannons    : res.Shannons,
-        decType     : UI.decode.value,
-        infoKey     : getUniqueKey("info"),
+        decType     : id.UI.decode,
+        infoKey     : id.infoKey,
         perrArr     : [],
         trace       : []
     };
@@ -627,7 +642,7 @@ export function getDataNew (res) {
     }
 
     /* Store in dataCache */
-    const key = getUniqueKey("default");
+    const key = id.key;
     dataCache[key] = structuredClone(dataNew);
 
     /* Initialize Erasure rate in "Plotting area" */
@@ -636,12 +651,19 @@ export function getDataNew (res) {
     return dataNew;
 }
 
-export function getInfoNew (res) {
-    const key = getUniqueKey("info");
+export function getIdInfoNew () {
+    return {
+        key: getUniqueKey("info"),
+        code: UI.code.value,
+        hash: Config.code.matrix.hash
+    };
+}
+export function parseInfoNew (res, id) {
+    const key = id.key;
     /* Matrix Hash applies only for LinearCode type */
     let hash = NO_HASH;
-    if (UI.code.value === "Lin") {
-        hash = Config.code.matrix.hash;
+    if (id.code === "Lin") {
+        hash = id.hash;
     }
     /* Remove 'bold' text from msg */
     const info = res.infoMsg.replace(/\x1B\[[0-9;]*m/g, '');
