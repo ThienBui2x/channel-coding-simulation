@@ -405,13 +405,13 @@ export const DEC_SPEC = {
         field: (q, ext) => q === 2 && !ext               /* GF(2) */
     },
     GSA_list_dec: {
-        input: ["hard"], codes: ["GRS", "RS", "Alt", "BCH", "Gop"]
+        input: ["hard"], codes: ["GRS", "RS"]
     },
     VI_list_dec: {
         input: ["hard", "soft"], codes: ["CC"]
     },
     KVA_list_dec: {
-        input: ["soft"], codes: ["GRS", "RS", "Alt", "BCH", "Gop"]
+        input: ["soft"], codes: ["GRS", "RS"]
     },
     Pat_dec: {
         input: ["hard"], codes: ["Gop"], noErasure: true,
