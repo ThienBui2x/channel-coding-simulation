@@ -13,6 +13,7 @@ EMSCRIPTEN_BINDINGS(my_lut_tables) {
 
 EMSCRIPTEN_BINDINGS(my_simulations) {
     /* Standard (nested) vector need to be explicitly registered */
+    emscripten::register_vector<int>("VectorInt");
     emscripten::register_vector<double>("VectorDouble");
     emscripten::register_vector<size_t>("VectorSizet");
     emscripten::register_vector<Perr<double>>("VectorPerrDouble");
