@@ -180,7 +180,7 @@ inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
     if (cCfg.type == "Rep")  return RepetitionCode<T>(cCfg.param);
     if (cCfg.type == "SPC")  return SingleParityCheckCode<T>(cCfg.param);
     if (cCfg.type == "Ham")  return HammingCode<T>(cCfg.param);
-    if (cCfg.type == "Simp") return SimplexCode<T>(cCfg.param);
+    if (cCfg.type == "Sim") return SimplexCode<T>(cCfg.param);
     if (cCfg.type == "Lin")  return buildLinearCode<T>(cCfg);   /* needs the template, see 3. */
 
     /* Codes that exist only over the main field F */

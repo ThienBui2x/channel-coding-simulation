@@ -309,7 +309,7 @@ function addChip(key) {
     chip.dataset.key = key;
 
     const label = document.createElement('span');
-    label.textContent = key;            // safe: shows "Ham<F2> (PolyVec 0)..." literally
+    label.textContent = key;
 
     const x = document.createElement('span');
     x.className = 'x';

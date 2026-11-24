@@ -81,7 +81,7 @@ struct CodeConfig {
      * |-Rep : code length n
      * |-SPC : code size n
      * |-Ham : code parameter s
-     * |-Simp: code parameter s
+     * |-Sim : code parameter s
      * |-RM  : exponent m for code length (2^m)
      * |-RS  : code dimension k
      * |-GRS : code dimension k
