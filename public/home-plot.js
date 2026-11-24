@@ -88,7 +88,7 @@ export function plotSingleData(dataBase, pxIdx) {
         currTrace[dataBase.decType][errKey].traces.push(trace);       
     } 
     /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()" */
-    getShannonLimit(dataBase);
+    getShannonLimit(dataBase, pxIdx);
 
     /* Identify plot type */
     currTraceKey.type = "single";
@@ -111,7 +111,7 @@ export function plotMultipleData(keys) {
             currTrace[dataCache[key].decType][errKey].traces.push(trace);               
         }
         /* Add ShannonLimit Curve as shape --> added in "getPlotLayout()" */
-        getShannonLimit(dataCache[key]);
+        getShannonLimit(dataCache[key], 0);
     }
 
     /* Identify plot type */
@@ -274,14 +274,16 @@ function erfc(x) {
 /* Shannon curves consider as "shape" NOT "trace",
  * to avoid affecting the y-axis scaling
  */
-function getShannonLimit(dataBase) {
-    const n = dataBase.codeLen;
-    const k = dataBase.codeDim;
-    const color = dataBase.perrArr[0].wordErr.color;
-    const R = k / n;
-    const ebnoLinear = (Math.pow(2, 2*R) - 1) / (2*R);
-    const ebnoDb = 10 * Math.log10(ebnoLinear);
+function getShannonLimit(dataBase, pxIdx) {
+    // const n = dataBase.codeLen;
+    // const k = dataBase.codeDim;
+    // const R = k / n;
+    // const ebnoLinear = (Math.pow(2, 2*R) - 1) / (2*R);
+    // const ebnoDb = 10 * Math.log10(ebnoLinear);
 
+    const ebnoDb = dataBase.Shannons[pxIdx];
+
+    const color = dataBase.perrArr[0].wordErr.color;
     /* Vertical line: x = ebnoDb in data units, y from bottom (0) to top (1) of the plot area
      * ("paper" units) -> independent of the y-axis range */
     currTrace.ShannonLimit.traces.push({

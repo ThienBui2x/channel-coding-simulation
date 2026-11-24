@@ -191,4 +191,5 @@ struct SimRes {
     std::vector<Perr<T>> perr;
     std::vector<T> EbNO_const;
     std::vector<T> peVals;
+    std::vector<T> Shannons;
 };

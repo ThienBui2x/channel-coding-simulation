@@ -78,6 +78,7 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("lenPerr",       &SimRes<double>::lenPerr)  
         .field("perr",          &SimRes<double>::perr)  
         .field("EbNO_const",    &SimRes<double>::EbNO_const)
-        .field("peVals",        &SimRes<double>::peVals);
+        .field("peVals",        &SimRes<double>::peVals)
+        .field("Shannons",      &SimRes<double>::Shannons);
     emscripten::function("getSERData",  &getSERData);
 }

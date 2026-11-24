@@ -184,6 +184,7 @@ function toPlainSimData(wasmRaw) {
         })),
         EbNO_const: Array.from(wasmRaw.EbNO_const),
         peVals: Array.from(wasmRaw.peVals),
+        Shannons: Array.from(wasmRaw.Shannons),
     };
 }
 

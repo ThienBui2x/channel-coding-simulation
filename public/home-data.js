@@ -585,6 +585,7 @@ export function getDataNew (res) {
         lenPerr     : res.lenPerr,
         EbNO_const  : res.EbNO_const,
         peVals      : res.peVals,
+        Shannons    : res.Shannons,
         decType     : UI.decode.value,
         infoKey     : getUniqueKey("info"),
         perrArr     : [],
@@ -1082,6 +1083,7 @@ function parseDataset(body, seen) {
         lenPerr: perrArr.length,        /* number of px values actually parsed */
         EbNO_const,
         peVals:  list(get("peVals")),
+        Shannons: list(get("Shannons")),
         decType: get("decType"),
         infoKey: get("infoKey"),
         simKey,
@@ -1125,6 +1127,7 @@ export function exportCacheDataToPGF(includeLayout = true) {
             pxPts       : c.lenPerr,
             EbNO_const  : c.EbNO_const,
             peVals      : c.peVals,
+            Shannons    : c.Shannons,
             decType     : c.decType,
             infoKey     : c.infoKey,
             simKey      : key,
@@ -1175,6 +1178,7 @@ export function exportCacheDataToPGF(includeLayout = true) {
 % pxPts: ${m.pxPts}
 % EbNO_const: ${m.EbNO_const}
 % peVals: ${m.peVals}
+% Shannons: ${m.Shannons}
 % decType: ${m.decType}
 % infoKey: ${m.infoKey}
 % simKey: ${m.simKey}

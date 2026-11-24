@@ -5,6 +5,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <limits>
 #include "commons.hpp"
 #include "types.hpp"
 #include "construct.hpp"
@@ -31,16 +32,65 @@ inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
     std::cout << " VS pxStop from user = " << cfg.sim.stopPx << std::endl;
 
     return static_cast<int>(std::floor(pxMin / cfg.sim.stepPx + 1));
-}
+} 
 
-/* ------------------------------------------------------------------------------------------------
- * 2. Channels
- * ---------------------------------------------------------------------------------------------- */
+/* Symbol error probabilitiy (p_s) for non-binary cases */
 template <class T>
 inline double symbolErrorProb(double pe) {
     constexpr size_t m = details::degree_over_prime_v<T>;
     return 1.0 - std::pow(1.0 - pe, m);
 }
+
+/* Shannon limit for hard input: Eb/N0_const (dB) where SDMEC capacity (per symbol) equals R */
+template <class T>
+inline double ShannonsHard(double px, int k, int n) {
+    const double R = (double)k / n;
+    const double penalty = 10 * std::log10((double)n) - 10 * std::log10((double)k);
+
+    /* capacity as a function of the super-channel SNR */
+    auto capacity = [&](double EbNOdB_sup) {
+        AWGN awgn(EbNOdB_sup, 0.0, 2.0);
+        double ps = symbolErrorProb<T>(awgn.get_pe());
+        SDMEC<T> ch(ps, px);
+        return ch.get_capacity() / std::log2((double)T::get_size());
+    };
+
+    double lo = -5.0, hi = 30.0;
+    if (capacity(hi) < R || capacity(lo) > R) return std::numeric_limits<double>::quiet_NaN();
+
+    for (int i = 0; i < 50; ++i) {
+        double mid = 0.5 * (lo + hi);
+        if (capacity(mid) >= R) hi = mid;
+        else                    lo = mid;
+    }
+    return hi + penalty;   // convert to the plot's x-axis (EbNOdB_const)
+}
+
+#if FIELD_ID==2
+/* Shannon limit for soft input: Eb/N0_const (dB) where BI-AWGN capacity (per bit) equals R */
+inline double ShannonsSoft(int k, int n) {
+    const double R = (double)k / n;
+    const double penalty = 10 * std::log10((double)n) - 10 * std::log10((double)k);
+
+    auto capacity = [](double EbNOdB_sup) {
+        BI_AWGN ch(EbNOdB_sup);
+        return ch.get_capacity();
+    };
+
+    double lo = -5.0, hi = 30.0;
+    if (capacity(hi) < R || capacity(lo) > R) return std::numeric_limits<double>::quiet_NaN();
+
+    for (int i = 0; i < 50; ++i) {
+        double mid = 0.5 * (lo + hi);
+        if (capacity(mid) >= R) hi = mid;
+        else                    lo = mid;
+    }
+    return hi + penalty;
+}
+#endif
+/* ------------------------------------------------------------------------------------------------
+ * 2. Channels
+ * ---------------------------------------------------------------------------------------------- */
 template <class T>
 inline Vector<T> channelHard(Vector<T>& c, Perr<double>& perr, double ps) {
     SDMEC<T> channel(ps, perr.px);
@@ -182,15 +232,13 @@ inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
             if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD) {
                 auto r = channelHard(c, perr, ps);
                 c_hat = decodeHard(code, cfg, r);
-            } else { /* SimType::SOFT */
-#if FIELD_ID==2
+            } 
+    #if FIELD_ID==2
+            else { 
                 auto L = channelSoft(c, EbNOdB_sup);
                 c_hat = decodeSoft(code, cfg, L);
-#else
-                throw std::invalid_argument("ERROR: Soft decoding is only available for "
-                                            "Field 2^m");
-#endif
             }
+    #endif
             auto u_hat = code.encinv(c_hat);
 
             /* Evaluation sym-error */
@@ -234,12 +282,19 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
     res.k = code.get_k();
     res.lenPerr = getNumOfPxPoints(cfg, res);
     res.perr.reserve(res.lenPerr);
+    res.Shannons.reserve(res.lenPerr);
 
     int points = (cfg.sim.stopEbNO - cfg.sim.startEbNO) / cfg.sim.stepEbNO;
     for (int j = 0; j < res.lenPerr; j++) {
         /* Initialize simulation data for each px value */
         Perr<double> perr;
         perr.px = j * cfg.sim.stepPx;
+
+        if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD)
+            res.Shannons.push_back(ShannonsHard<T>(perr.px, res.k, res.n));
+    #if FIELD_ID==2
+        else res.Shannons.push_back(ShannonsSoft(res.k, res.n));
+    #endif        
 
         for (int i = 0; i <= points; i++) {
             /* Eb per msg symbol (Eb constituent) in dB */
@@ -297,12 +352,19 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
     res.k = k_a * k_b;
     res.lenPerr = getNumOfPxPoints(cfg, res);
     res.perr.reserve(res.lenPerr);
+    res.Shannons.reserve(res.lenPerr);
 
     int points = (cfg.sim.stopEbNO - cfg.sim.startEbNO) / cfg.sim.stepEbNO;
     for (int j = 0; j < res.lenPerr; j++) {
         /* Initialize simulation data for each px value */
         Perr<double> perr;
         perr.px = j * cfg.sim.stepPx;
+
+        if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD)
+            res.Shannons.push_back(ShannonsHard<T>(perr.px, res.k, res.n));
+    #if FIELD_ID==2
+        else res.Shannons.push_back(ShannonsSoft(res.k, res.n));
+    #endif           
 
         for (int i = 0; i <= points; i++) {
             /* Eb per msg symbol (Eb constituent) in dB */
@@ -417,11 +479,19 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
     res.k = k_o * m;              /* in SUB symbols */
     res.lenPerr = getNumOfPxPoints(cfg, res);
     res.perr.reserve(res.lenPerr);
+    res.Shannons.reserve(res.lenPerr);
 
     int points = (cfg.sim.stopEbNO - cfg.sim.startEbNO) / cfg.sim.stepEbNO;
     for (int j = 0; j < res.lenPerr; j++) {
+        /* Initialize simulation data for each px value */
         Perr<double> perr;
         perr.px = j * cfg.sim.stepPx;
+
+        if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD)
+            res.Shannons.push_back(ShannonsHard<T>(perr.px, res.k, res.n));
+    #if FIELD_ID==2
+        else res.Shannons.push_back(ShannonsSoft(res.k, res.n));
+    #endif           
 
         for (int i = 0; i <= points; i++) {
             double EbNOdB_const = (double)(cfg.sim.startEbNO + i * cfg.sim.stepEbNO);
