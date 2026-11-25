@@ -14,9 +14,9 @@ export const UI = {
 
     /* ----------------- Simulation Information ------------------- */
     goal            : document.getElementById("goal-select"),
-    startEbNO       : document.getElementById("start-select"),
-    stopEbNO        : document.getElementById("stop-select"),
-    stepEbNO        : document.getElementById("step-select"),
+    startEbN0       : document.getElementById("start-select"),
+    stopEbN0        : document.getElementById("stop-select"),
+    stepEbN0        : document.getElementById("step-select"),
     max             : document.getElementById("max-select"),
     seed            : document.getElementById("seed-select"),
     

@@ -7,9 +7,9 @@ inline SimConfig simCfg(void) {
     SimConfig cfg{};
     cfg.errorWordsGoal = 100;
     cfg.maxTotalWords = 1000000;
-    cfg.startEbNO = -2;
-    cfg.stopEbNO = 8;
-    cfg.stepEbNO = 2;
+    cfg.startEbN0 = -2;
+    cfg.stopEbN0 = 8;
+    cfg.stepEbN0 = 2;
     cfg.seed = 1234;
     cfg.stopPx = 0.0;                       // Set '0.0' for no Erasure
     cfg.stepPx = 0.1;    

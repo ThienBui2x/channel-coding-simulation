@@ -182,7 +182,7 @@ function toPlainSimData(wasmRaw) {
             wordErr: Array.from(p.wordErr),
             wordFail: Array.from(p.wordFail)
         })),
-        EbNO_const: Array.from(wasmRaw.EbNO_const),
+        EbN0_const: Array.from(wasmRaw.EbN0_const),
         peVals: Array.from(wasmRaw.peVals),
         Shannons: Array.from(wasmRaw.Shannons),
     };

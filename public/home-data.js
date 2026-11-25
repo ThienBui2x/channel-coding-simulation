@@ -117,9 +117,9 @@ function parseSimConfig() {
     Config.sim.isInfoOnly = false;
     setSimParam("goalVal", parseInt(UI.goal.value));
     setSimParam("maxVal", parseInt(UI.max.value));
-    setSimParam("startVal", parseInt(UI.startEbNO.value));
-    setSimParam("stopVal", parseInt(UI.stopEbNO.value));
-    setSimParam("stepVal", parseFloat(UI.stepEbNO.value));
+    setSimParam("startVal", parseInt(UI.startEbN0.value));
+    setSimParam("stopVal", parseInt(UI.stopEbN0.value));
+    setSimParam("stepVal", parseFloat(UI.stepEbN0.value));
     setSimParam("seedVal", parseInt(UI.seed.value));
     if (UI.erasureBox.checked) {
         setSimParam("stopPxVal", parseFloat(UI.erasureStop.value));
@@ -577,7 +577,7 @@ export function getDataNew (res, id) {
         codeLen     : res.codeLen,
         codeDim     : res.codeDim,
         lenPerr     : res.lenPerr,
-        EbNO_const  : res.EbNO_const,
+        EbN0_const  : res.EbN0_const,
         peVals      : res.peVals,
         Shannons    : res.Shannons,
         decType     : id.UI.decode,
@@ -611,7 +611,7 @@ export function getDataNew (res, id) {
         /* Add Sym-Error and Word-Error traces for each px value */
         for (const errKey of Type.errors) {
             if (perr[errKey].value == null) continue;
-            const {x, y} = getPlotData(res.EbNO_const, perr[errKey].value);
+            const {x, y} = getPlotData(res.EbN0_const, perr[errKey].value);
             perr[errKey].trace = addPlotData(x, y,
                                              perr[errKey].name,
                                              perr[errKey].color,
@@ -888,9 +888,9 @@ export function parseJSONSettingFile (text) {
     {
         UI.goal.value = cfg.sim.goalVal;
         UI.max.value = cfg.sim.maxVal;
-        UI.startEbNO.value = cfg.sim.startVal;
-        UI.stopEbNO.value = cfg.sim.stopVal;
-        UI.stepEbNO.value = cfg.sim.stepVal;
+        UI.startEbN0.value = cfg.sim.startVal;
+        UI.stopEbN0.value = cfg.sim.stopVal;
+        UI.stepEbN0.value = cfg.sim.stepVal;
         UI.seed.value = cfg.sim.seedVal;
         UI.erasureBox.checked = cfg.sim.stopPxVal != 0;
         triggerChange(UI.erasureBox);   
@@ -1024,7 +1024,7 @@ function parseDataset(body, seen) {
     }
     seen.add(simKey);
 
-    const EbNO_const = list(get("EbNO_const"));
+    const EbN0_const = list(get("EbN0_const"));
 
     /* one colour index per error type */
     const colors = {};
@@ -1069,7 +1069,7 @@ function parseDataset(body, seen) {
 
         entry.value = [...coords.matchAll(/\(\s*[^,]+,\s*([^)]+)\)/g)].map(m => Number(m[1]));
 
-        const { x, y } = getPlotData(EbNO_const, entry.value);
+        const { x, y } = getPlotData(EbN0_const, entry.value);
         entry.trace = addPlotData(x, y, entry.name, entry.color, entry.lineType);
     }
 
@@ -1081,7 +1081,7 @@ function parseDataset(body, seen) {
         codeLen: Number(get("codeLen")),
         codeDim: Number(get("codeDim")),
         lenPerr: perrArr.length,        /* number of px values actually parsed */
-        EbNO_const,
+        EbN0_const,
         peVals:  list(get("peVals")),
         Shannons: list(get("Shannons")),
         decType: get("decType"),
@@ -1125,7 +1125,7 @@ export function exportCacheDataToPGF(includeLayout = true) {
             codeLen     : c.codeLen,
             codeDim     : c.codeDim,
             pxPts       : c.lenPerr,
-            EbNO_const  : c.EbNO_const,
+            EbN0_const  : c.EbN0_const,
             peVals      : c.peVals,
             Shannons    : c.Shannons,
             decType     : c.decType,
@@ -1137,7 +1137,7 @@ export function exportCacheDataToPGF(includeLayout = true) {
                     .filter(errKey => perr[errKey].value != null)
                     .map(errKey => {
                         const { name, lineType, color, value } = perr[errKey];
-                        const { x, y } = getPlotData(c.EbNO_const, value);
+                        const { x, y } = getPlotData(c.EbN0_const, value);
                         return { errKey, name, style: lineType, color, pxVal: perr.px, x, y };
                     })
             ),
@@ -1176,7 +1176,7 @@ export function exportCacheDataToPGF(includeLayout = true) {
 % codeLen: ${m.codeLen}
 % codeDim: ${m.codeDim}
 % pxPts: ${m.pxPts}
-% EbNO_const: ${m.EbNO_const}
+% EbN0_const: ${m.EbN0_const}
 % peVals: ${m.peVals}
 % Shannons: ${m.Shannons}
 % decType: ${m.decType}

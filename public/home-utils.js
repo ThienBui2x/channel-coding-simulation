@@ -62,9 +62,9 @@ export function toSimCfg(sim) {
     return {
         errorWordsGoal  : Number(sim.goalVal),
         maxTotalWords   : Number(sim.maxVal),
-        startEbNO       : Number(sim.startVal),
-        stopEbNO        : Number(sim.stopVal),
-        stepEbNO        : Number(sim.stepVal),
+        startEbN0       : Number(sim.startVal),
+        stopEbN0        : Number(sim.stopVal),
+        stepEbN0        : Number(sim.stepVal),
         seed            : Number(sim.seedVal),
         stopPx          : Number(sim.stopPxVal),
         stepPx          : Number(sim.stepPxVal),

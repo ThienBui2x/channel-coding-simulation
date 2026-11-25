@@ -17,9 +17,9 @@ int main() {
     Encinv encinv(RepC);
 
     /* Eb per msg symbol (Eb constituent) - in dB */
-    double EbNOdB = 4.0;
+    double EbN0dB = 4.0;
     /* Eb per msg symbol (Eb super channel) - in dB */
-    EbNOdB = EbNOdB - 10 * log10(n) + 10 * log10(k);
+    EbN0dB = EbN0dB - 10 * log10(n) + 10 * log10(k);
 
     auto u = Vector <F>(k).randomize();
     std::cout << "Random message:    u = " << u << std::endl;
@@ -188,7 +188,7 @@ function buildCppChannel() {
     let channel = ``;
     if (UI.channelType.value === "hard") {
         channel += 
-`    AWGN awgn(EbNOdB, 0.0, 2.0);
+`    AWGN awgn(EbN0dB, 0.0, 2.0);
     auto pe = awgn.get_pe(); 
     SDMC<F> channel(pe);
 
@@ -202,7 +202,7 @@ function buildCppChannel() {
     DEMUX<F, F2> demux;\n`;
         }
         channel += 
-`    BI_AWGN bi_awgn(EbNOdB);
+`    BI_AWGN bi_awgn(EbN0dB);
     LLRCalculator<F> LLRs(bi_awgn);
     
     u >> enc >> bi_awgn >> LLRs >> dec >> encinv >> u_hat;`;

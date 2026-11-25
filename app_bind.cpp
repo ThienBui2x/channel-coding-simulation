@@ -24,9 +24,9 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("maxTotalWords", &SimConfig::maxTotalWords)
         .field("seed",          &SimConfig::seed)
         .field("isInfoOnly",    &SimConfig::isInfoOnly)
-        .field("startEbNO",     &SimConfig::startEbNO)
-        .field("stopEbNO",      &SimConfig::stopEbNO)
-        .field("stepEbNO",      &SimConfig::stepEbNO) 
+        .field("startEbN0",     &SimConfig::startEbN0)
+        .field("stopEbN0",      &SimConfig::stopEbN0)
+        .field("stepEbN0",      &SimConfig::stepEbN0) 
         .field("stopPx",        &SimConfig::stopPx)   
         .field("stepPx",        &SimConfig::stepPx);  
     emscripten::value_object<CodeConfig>("CodeConfig")
@@ -78,7 +78,7 @@ EMSCRIPTEN_BINDINGS(my_simulations) {
         .field("codeDim",       &SimRes<double>::k)   
         .field("lenPerr",       &SimRes<double>::lenPerr)  
         .field("perr",          &SimRes<double>::perr)  
-        .field("EbNO_const",    &SimRes<double>::EbNO_const)
+        .field("EbN0_const",    &SimRes<double>::EbN0_const)
         .field("peVals",        &SimRes<double>::peVals)
         .field("Shannons",      &SimRes<double>::Shannons);
     emscripten::function("getSERData",  &getSERData);

@@ -23,9 +23,9 @@ using codeword_field_t = decltype(codeword_field_helper(std::declval<const C&>()
 
 /* Number of px points: from 0 up to min(1 - p_e at the first Eb/N0, stopPx) */
 inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
-    double EbNOdB_sup_min = (double)cfg.sim.startEbNO - 10 * std::log10(res.n)
+    double EbN0dB_sup_min = (double)cfg.sim.startEbN0 - 10 * std::log10(res.n)
                             + 10 * std::log10(res.k);
-    AWGN awgn0(EbNOdB_sup_min, 0.0, 2.0);
+    AWGN awgn0(EbN0dB_sup_min, 0.0, 2.0);
     double pxMin = std::min(1.0 - awgn0.get_pe(), (double)cfg.sim.stopPx);
 
     std::cout << "INFO: pxMin from peMax = " << 1.0 - awgn0.get_pe();
@@ -48,8 +48,8 @@ inline double ShannonsHard(double px, int k, int n) {
     const double penalty = 10 * std::log10((double)n) - 10 * std::log10((double)k);
 
     /* capacity as a function of the super-channel SNR */
-    auto capacity = [&](double EbNOdB_sup) {
-        AWGN awgn(EbNOdB_sup, 0.0, 2.0);
+    auto capacity = [&](double EbN0dB_sup) {
+        AWGN awgn(EbN0dB_sup, 0.0, 2.0);
         double ps = symbolErrorProb<T>(awgn.get_pe());
         SDMEC<T> ch(ps, px);
         return ch.get_capacity() / std::log2((double)T::get_size());
@@ -63,7 +63,7 @@ inline double ShannonsHard(double px, int k, int n) {
         if (capacity(mid) >= R) hi = mid;
         else                    lo = mid;
     }
-    return hi + penalty;   // convert to the plot's x-axis (EbNOdB_const)
+    return hi + penalty;   // convert to the plot's x-axis (EbN0dB_const)
 }
 
 #if FIELD_ID==2
@@ -72,8 +72,8 @@ inline double ShannonsSoft(int k, int n) {
     const double R = (double)k / n;
     const double penalty = 10 * std::log10((double)n) - 10 * std::log10((double)k);
 
-    auto capacity = [](double EbNOdB_sup) {
-        BI_AWGN ch(EbNOdB_sup);
+    auto capacity = [](double EbN0dB_sup) {
+        BI_AWGN ch(EbN0dB_sup);
         return ch.get_capacity();
     };
 
@@ -105,8 +105,8 @@ inline Matrix<T> channelHard(Matrix<T>& C, double px, double ps) {
 #if FIELD_ID==2
 /* Soft channel: BI-AWGN followed by LLR computation (binary field and its extensions) */
 template <class T>
-inline auto channelSoft(Vector<T>& c, double EbNOdB_sup) {
-    BI_AWGN bi_awgn(EbNOdB_sup);
+inline auto channelSoft(Vector<T>& c, double EbN0dB_sup) {
+    BI_AWGN bi_awgn(EbN0dB_sup);
     LLRCalculator<T> LLRs(bi_awgn);
     if constexpr (std::is_same_v<T, Fp<2>>) {
         return LLRs(bi_awgn(c));
@@ -176,7 +176,7 @@ inline Vector<T> decodeSoft(const CodeType& code, const SERConfigs& cfg, const a
 /* Closed-form formula or bound for one data point */
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
-                           Perr<double>& perr, double ps, double EbNOdB_sup) {
+                           Perr<double>& perr, double ps, double EbN0dB_sup) {
     switch (static_cast<DecType>(cfg.dec.type)) {
         /* Bhattacharyya bound (stored in word-error) */
         case DecType::ML_DEC: {
@@ -186,7 +186,7 @@ inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
                 gamma = channel.get_Bhattacharyya_param();
             }
             else {
-                BI_AWGN bi_awgn(EbNOdB_sup);
+                BI_AWGN bi_awgn(EbN0dB_sup);
                 gamma = bi_awgn.get_Bhattacharyya_param();
             }
             perr.wordErr.push_back(code.Bhattacharyya_bound(gamma));
@@ -208,7 +208,7 @@ inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
                           Perr<double>& perr, double ps,
-                          double EbNOdB_sup, double EbNOdB_const) {
+                          double EbN0dB_sup, double EbN0dB_const) {
     SimCounter simCnt;
     auto k = code.get_k();
     constexpr size_t m = details::degree_over_prime_v<T>;
@@ -216,7 +216,7 @@ inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
         try {
             if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
                 std::cout << "WARNING: Max number of words reached: " << cfg.sim.maxTotalWords;
-                std::cout << " with Eb/N0 constituent = " << EbNOdB_const << " dB" << std::endl;
+                std::cout << " with Eb/N0 constituent = " << EbN0dB_const << " dB" << std::endl;
                 break;
             }
             simCnt.totalSyms += k * m;
@@ -234,7 +234,7 @@ inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
             } 
     #if FIELD_ID==2
             else { 
-                auto L = channelSoft(c, EbNOdB_sup);
+                auto L = channelSoft(c, EbN0dB_sup);
                 c_hat = decodeSoft(code, cfg, L);
             }
     #endif
@@ -283,7 +283,7 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
     res.perr.reserve(res.lenPerr);
     res.Shannons.reserve(res.lenPerr);
 
-    int points = (cfg.sim.stopEbNO - cfg.sim.startEbNO) / cfg.sim.stepEbNO;
+    int points = (cfg.sim.stopEbN0 - cfg.sim.startEbN0) / cfg.sim.stepEbN0;
     for (int j = 0; j < res.lenPerr; j++) {
         /* Initialize simulation data for each px value */
         Perr<double> perr;
@@ -297,26 +297,26 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
 
         for (int i = 0; i <= points; i++) {
             /* Eb per msg symbol (Eb constituent) in dB */
-            double EbNOdB_const = (double)(cfg.sim.startEbNO + i * cfg.sim.stepEbNO);
+            double EbN0dB_const = (double)(cfg.sim.startEbN0 + i * cfg.sim.stepEbN0);
             /* Compensate loss by rate (n/k) */
-            double EbNOdB_sup = EbNOdB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
-            AWGN awgn(EbNOdB_sup, 0.0, 2.0);
+            double EbN0dB_sup = EbN0dB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
+            AWGN awgn(EbN0dB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
             auto ps = symbolErrorProb<T>(pe);
 
-            /* Store EbNO_const (dB) and p_e: x-axis (upper and lower) of the graphs */
+            /* Store EbN0_const (dB) and p_e: x-axis (upper and lower) of the graphs */
             if (j == 0) {
-                res.EbNO_const.push_back(EbNOdB_const);
+                res.EbN0_const.push_back(EbN0dB_const);
                 res.peVals.push_back(ps);
             }
 
             /* Calculation of data points */
             if (cfg.dec.isSim == false)
-                calcDataPoints(code, cfg, perr, ps, EbNOdB_sup);
+                calcDataPoints(code, cfg, perr, ps, EbN0dB_sup);
 
             /* Simulation of data points */
             if (cfg.dec.isSim == true)
-                simDataPoints(code, cfg, perr, ps, EbNOdB_sup, EbNOdB_const);
+                simDataPoints(code, cfg, perr, ps, EbN0dB_sup, EbN0dB_const);
         }
         res.perr.push_back(perr);
     }
@@ -353,7 +353,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
     res.perr.reserve(res.lenPerr);
     res.Shannons.reserve(res.lenPerr);
 
-    int points = (cfg.sim.stopEbNO - cfg.sim.startEbNO) / cfg.sim.stepEbNO;
+    int points = (cfg.sim.stopEbN0 - cfg.sim.startEbN0) / cfg.sim.stepEbN0;
     for (int j = 0; j < res.lenPerr; j++) {
         /* Initialize simulation data for each px value */
         Perr<double> perr;
@@ -367,16 +367,16 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
 
         for (int i = 0; i <= points; i++) {
             /* Eb per msg symbol (Eb constituent) in dB */
-            double EbNOdB_const = (double)(cfg.sim.startEbNO + i * cfg.sim.stepEbNO);
+            double EbN0dB_const = (double)(cfg.sim.startEbN0 + i * cfg.sim.stepEbN0);
             /* Compensate loss by rate (n/k) */
-            double EbNOdB_sup = EbNOdB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
-            AWGN awgn(EbNOdB_sup, 0.0, 2.0);
+            double EbN0dB_sup = EbN0dB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
+            AWGN awgn(EbN0dB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
             auto ps = symbolErrorProb<T>(pe);  
 
-            /* Store EbNO_const (dB) and p_e: x-axis (upper and lower) of the graphs */
+            /* Store EbN0_const (dB) and p_e: x-axis (upper and lower) of the graphs */
             if (j == 0) {
-                res.EbNO_const.push_back(EbNOdB_const);
+                res.EbN0_const.push_back(EbN0dB_const);
                 res.peVals.push_back(ps);
             }
 
@@ -387,7 +387,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
                     if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
                         std::cout << "WARNING: Max number of words reached: "
                                   << cfg.sim.maxTotalWords;
-                        std::cout << " with Eb/N0 constituent = " << EbNOdB_const << " dB"
+                        std::cout << " with Eb/N0 constituent = " << EbN0dB_const << " dB"
                                   << std::endl;
                         break;
                     }
@@ -480,7 +480,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
     res.perr.reserve(res.lenPerr);
     res.Shannons.reserve(res.lenPerr);
 
-    int points = (cfg.sim.stopEbNO - cfg.sim.startEbNO) / cfg.sim.stepEbNO;
+    int points = (cfg.sim.stopEbN0 - cfg.sim.startEbN0) / cfg.sim.stepEbN0;
     for (int j = 0; j < res.lenPerr; j++) {
         /* Initialize simulation data for each px value */
         Perr<double> perr;
@@ -493,15 +493,15 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
     #endif           
 
         for (int i = 0; i <= points; i++) {
-            double EbNOdB_const = (double)(cfg.sim.startEbNO + i * cfg.sim.stepEbNO);
+            double EbN0dB_const = (double)(cfg.sim.startEbN0 + i * cfg.sim.stepEbN0);
             /* Compensate loss by rate (n/k) */
-            double EbNOdB_sup = EbNOdB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
-            AWGN awgn(EbNOdB_sup, 0.0, 2.0);
+            double EbN0dB_sup = EbN0dB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
+            AWGN awgn(EbN0dB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
             auto ps = symbolErrorProb<T>(pe);
 
             if (j == 0) {
-                res.EbNO_const.push_back(EbNOdB_const);
+                res.EbN0_const.push_back(EbN0dB_const);
                 res.peVals.push_back(ps);
             }
 
@@ -511,7 +511,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     if (simCnt.totalWords >= cfg.sim.maxTotalWords) {
                         std::cout << "WARNING: Max number of words reached: "
                                   << cfg.sim.maxTotalWords;
-                        std::cout << " with Eb/N0 constituent = " << EbNOdB_const << " dB"
+                        std::cout << " with Eb/N0 constituent = " << EbN0dB_const << " dB"
                                   << std::endl;
                         break;
                     }

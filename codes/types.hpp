@@ -58,9 +58,9 @@ struct SimConfig {
     uint32_t    maxTotalWords = 0;
     uint32_t    seed = 0;
     bool        isInfoOnly = false;
-    double      startEbNO = 0.0;
-    double      stopEbNO = 0.0;
-    double      stepEbNO = 0.0;
+    double      startEbN0 = 0.0;
+    double      stopEbN0 = 0.0;
+    double      stepEbN0 = 0.0;
     double      stopPx = 0.0;
     double      stepPx = 0.0;
 };
@@ -188,7 +188,7 @@ struct SimRes {
     size_t k;
     int lenPerr;
     std::vector<Perr<T>> perr;
-    std::vector<T> EbNO_const;
+    std::vector<T> EbN0_const;
     std::vector<T> peVals;
     std::vector<T> Shannons;
 };
