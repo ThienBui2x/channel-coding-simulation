@@ -253,12 +253,6 @@ function parseCompoundConfig() {
         dataComps[keys[0]].code.isSys = true;
         dataComps[keys[1]].code.isSys = true;
     }
-    if (Config.code.type === "Concat") {
-        if (UI.erasureBox.checked === false) {
-            UI.runOut.textContent = "Please enable Erasure support for GMD decoding of Outer code";
-            return 0;
-        }
-    }
 
     /* Parsing to Export Setting Config */
     {
