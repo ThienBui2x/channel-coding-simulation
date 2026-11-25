@@ -13,13 +13,18 @@
  * ================================================================================== */
 
 /* ---------------------------------- 1. Imports ---------------------------------- */
-import { UI, Config, ExpConfig, Type, POLY_MODES, CODE_SPEC, MOD_SPEC, DEC_SPEC, dataCache, currTraceKey } from './home-config.js'
-import { plotSingleData, plotMultipleData, updateCurrPlot, getPlottingCheckBoxStates } from './home-plot.js'
+import { UI, Config, ExpConfig, Type } from './home-config.js'
+import { POLY_MODES, CODE_SPEC, MOD_SPEC, DEC_SPEC } from './home-config.js'
+import { dataCache, currTraceKey } from './home-config.js'
+import { plotSingleData, plotMultipleData, updateCurrPlot } from './home-plot.js'
+import { getPlottingCheckBoxStates } from './home-plot.js'
 import { parseToConfig, parseMatrixFile, parseJSONSettingFile } from './home-data.js'
-import { isDataAvailable, getIdDataNew, parseDataNew, parseTexDataFile} from './home-data.js'
-import { updateCacheData, getSelectedCacheKeys, handleCacheClick, updateCodeInfo } from './home-data.js'
-import { isInfoAvailable, getIdInfoNew, parseInfoNew, setupErasureSlider, exportCacheDataToPGF } from './home-data.js'
-import { addComponentData, removeComponentData, updateDropZonePlaceholder, combineComponentData } from './home-data.js'
+import { isDataAvailable, getIdDataNew, getDataNew, parseTexDataFile } from './home-data.js'
+import { isInfoAvailable, getIdInfoNew, getInfoNew, updateCodeInfo } from './home-data.js'
+import { updateCacheData, getSelectedCacheKeys, handleCacheClick } from './home-data.js'
+import { addComponentData, removeComponentData, combineComponentData } from './home-data.js'
+import { setupErasureSlider, updateDropZonePlaceholder } from './home-data.js'
+import { exportCacheDataToPGF } from './home-data.js'
 import { exportCppCode } from './home-codegen.js'
 import { generateLUTFile } from './home-lut.js'
 import { isPrime, downloadBlob, triggerChange } from './home-utils.js'
@@ -888,7 +893,7 @@ function handleMessage(e, worker) {
             case "GEN_INFO_EVENT": {
                 UI.genOut.textContent = "Done ✔";
                 UI.genButton.disabled = false;
-                const codeInfo = parseInfoNew(msg.wasmRaw, idInfo);
+                const codeInfo = getInfoNew(msg.wasmRaw, idInfo);
                 UI.matHash.value = codeInfo.hash;
                 UI.codeOut.textContent = codeInfo.data;                
                 break;
@@ -896,7 +901,7 @@ function handleMessage(e, worker) {
             case "RUN_EVENT": {
                 /* Only the simulation run owns the timeout timer */
                 stopTimer();
-                const dataNew = parseDataNew (msg.wasmData, idRun);               
+                const dataNew = getDataNew (msg.wasmData, idRun);               
                 plotSingleData(dataNew, 0);
                 updateCacheData();   
                 UI.runOut.textContent = "Done ✔";

@@ -61,7 +61,6 @@ export function parseToConfig (type) {
     ExpConfig.comps.length = 0;
     ExpConfig.shareURL = ``;
 
-    /* Break condition for POLY_CALC_EVENT */
     if (type === "POLY_CALC_EVENT") {
         if (UI.polyDegBox.checked) {
             Config.code.fieldVal = parseInt(UI.field.value);
@@ -74,26 +73,21 @@ export function parseToConfig (type) {
             Config.poly.vec = UI.polyVec.value;
         }
     }
-
-    if (parseFieldConfig(type) === 0) return 0;
-    /* Break condition for LUT_TABLE_EXP_EVENT */
+    parseFieldConfig();
     if (type === "LUT_TABLE_EXP_EVENT") return 1;
-
-    parseSimConfig();
     if (parseCodeConfig() === 0) return 0;
-    /* Break condition for GEN_INFO_EVENT */
     if (type === "GEN_INFO_EVENT") {
         Config.sim.isInfoOnly = true;
         return 1;
     }
-
     if (parseCompoundConfig() === 0) return 0;
     if (parseDecoderConfig() === 0) return 0;
+    parseSimConfig();
     return 1;
 }
 
 /* Parsing Field Information */
-function parseFieldConfig(type) {
+function parseFieldConfig() {
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
     const polyVec = toUnderscore(UI.polyVec.value);
@@ -110,9 +104,6 @@ function parseFieldConfig(type) {
         Config.poly.deg = 1;
         Config.poly.vec = "0";
     }
-
-    /* No further setup needed for LUT_TABLE_EXP_EVENT */
-    if (type === "LUT_TABLE_EXP_EVENT") return 1;
 
     /* Parsing to Export Setting Config (Base-field, not the extended one) */
     ExpConfig.code.fieldVal = fieldVal;
@@ -557,7 +548,7 @@ export function getIdDataNew () {
         }
     };
 }
-export function parseDataNew (res, id) {
+export function getDataNew (res, id) {
     const code = id.code;
     const polyDeg = id.polyDeg;
     const decode = id.decode;
@@ -658,7 +649,7 @@ export function getIdInfoNew () {
         hash: Config.code.matrix.hash
     };
 }
-export function parseInfoNew (res, id) {
+export function getInfoNew (res, id) {
     const key = id.key;
     /* Matrix Hash applies only for LinearCode type */
     let hash = NO_HASH;
@@ -791,7 +782,7 @@ export function combineComponentData () {
 
     const keys = getChipKeys();
     if (keys.length < 2) {
-        UI.compoundOut.textContent = "Please choose at least 2 components to combine";
+        UI.compoundOut.textContent = "Please choose 2 components to combine";
         return 0;
     }
     if (keys.length > 2) {
