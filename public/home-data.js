@@ -489,7 +489,7 @@ function getUniqueKey(type) {
         else key_posfix += ` (${UI.decode.value})`;
     }
     else {
-        key_posfix = ` (${UI.typeRunning.value}) (${UI.decode.value})`;
+        key_posfix = ` (${UI.typeRunning.value}) (${UI.channelType.value}) (${UI.decode.value})`;
     }
     key_posfix += ` ( Goal ${Config.sim.goalVal}-Sym-errors Max:${Config.sim.maxVal}` +
                     ` (${Config.sim.startVal}dB->${Config.sim.stopVal}dB` +
@@ -567,8 +567,9 @@ export function getDataNew (res, id) {
 
     let wordErrName = `P<sub>w,err</sub> ${newName}`;
     /* Bhattacharyya Bound as wordErr in ML Decoding (calc) */
-    if (decode.type === Type.decoding.ML_dec && !decode.isSim)
-        wordErrName = `Bhattacharyya Bound of ${code.type} ${codeTag}`;
+    if (decode.type === Type.decoding.ML_dec && !decode.isSim) {
+        wordErrName = `Bhattacharyya Bound of ${code.type} ${codeTag} (${id.UI.channelType})`;
+    }
 
     const dataNew = {
         fieldVal    : code.fieldVal,

@@ -350,15 +350,13 @@ function setErasureAllowed(allowed) {
     }
 }
 function isDecoderAvailable(spec, isCalc, channel, codeKey) {
-    /* Running mode: "calc", or the channel type ("hard" | "soft") */
-    if (isCalc) {
-        if (spec.calc !== true) return false;
-    } else {
-        if (channel === "") return false;                   /* channel type not chosen yet */
-        if (!spec.input.includes(channel)) return false;
-    }
+    if (channel === "") return false;                       /* channel type not chosen yet */
+    if (!spec.input.includes(channel)) return false;        /* input type, in both modes */
+    if (isCalc && spec.calc !== true) return false;         /* decoder has a calc mode */
+
     if (spec.codes !== "all" && !spec.codes.includes(codeKey)) return false;
-    if (spec.exclude?.[isCalc ? "calc" : channel]?.includes(codeKey)) return false;
+    if (isCalc && spec.exclude?.calc?.includes(codeKey)) return false;
+    if (spec.exclude?.[channel]?.includes(codeKey)) return false;
 
     const q = parseInt(UI.field.value);
     if (spec.field && !spec.field(q, UI.extFieldBox.checked)) return false;
@@ -370,10 +368,6 @@ function updateDecodingOptions() {
     const codeKey  = compound || UI.code.value;             /* compound type or single code */
 
     /* 1. Channel type */
-    if (isCalc) {
-        UI.channelType.value = "hard";
-        UI.channelType.disabled = true;
-    } else UI.channelType.disabled = false;
     const channel = UI.channelType.value;
 
     /* 2. Availability of every decoder; reset the selection if it became unavailable */

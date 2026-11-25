@@ -55,7 +55,7 @@ inline double ShannonsHard(double px, int k, int n) {
         return ch.get_capacity() / std::log2((double)T::get_size());
     };
 
-    double lo = -5.0, hi = 30.0;
+    double lo = -2.0 + 10 * std::log10(R), hi = 30.0;
     if (capacity(hi) < R || capacity(lo) > R) return std::numeric_limits<double>::quiet_NaN();
 
     for (int i = 0; i < 50; ++i) {
@@ -77,7 +77,7 @@ inline double ShannonsSoft(int k, int n) {
         return ch.get_capacity();
     };
 
-    double lo = -5.0, hi = 30.0;
+    double lo = -2.0 + 10 * std::log10(R), hi = 30.0;
     if (capacity(hi) < R || capacity(lo) > R) return std::numeric_limits<double>::quiet_NaN();
 
     for (int i = 0; i < 50; ++i) {
@@ -92,13 +92,13 @@ inline double ShannonsSoft(int k, int n) {
  * 2. Channels
  * ---------------------------------------------------------------------------------------------- */
 template <class T>
-inline Vector<T> channelHard(Vector<T>& c, Perr<double>& perr, double ps) {
-    SDMEC<T> channel(ps, perr.px);
+inline Vector<T> channelHard(Vector<T>& c, double px, double ps) {
+    SDMEC<T> channel(ps, px);
     return channel(c);
 }
 template <class T>
-inline Matrix<T> channelHard(Matrix<T>& C, Perr<double>& perr, double ps) {
-    SDMEC<T> channel(ps, perr.px);
+inline Matrix<T> channelHard(Matrix<T>& C, double px, double ps) {
+    SDMEC<T> channel(ps, px);
     return channel(C);
 }
 
@@ -176,19 +176,24 @@ inline Vector<T> decodeSoft(const CodeType& code, const SERConfigs& cfg, const a
 /* Closed-form formula or bound for one data point */
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
-                           Perr<double>& perr, double pe) {
+                           Perr<double>& perr, double ps, double EbNOdB_sup) {
     switch (static_cast<DecType>(cfg.dec.type)) {
         /* Bhattacharyya bound (stored in word-error) */
         case DecType::ML_DEC: {
-            auto ps = symbolErrorProb<SUB>(pe);
-            SDMEC<SUB> channel(ps, perr.px);
-            auto gamma = channel.get_Bhattacharyya_param();
+            long double gamma = 0;
+            if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD) {
+                SDMEC<T> channel(ps, perr.px);
+                gamma = channel.get_Bhattacharyya_param();
+            }
+            else {
+                BI_AWGN bi_awgn(EbNOdB_sup);
+                gamma = bi_awgn.get_Bhattacharyya_param();
+            }
             perr.wordErr.push_back(code.Bhattacharyya_bound(gamma));
-            break;
+            break;            
         }
         /* Word-error by closed-form formula */
         case DecType::BD_DEC: {
-            auto ps = symbolErrorProb<T>(pe);
             perr.wordErr.push_back(code.P_word(ps));
             break;
         }
@@ -224,7 +229,7 @@ inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
             /* ------------- Decoding ------------- */
             Vector<T> c_hat;
             if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD) {
-                auto r = channelHard(c, perr, ps);
+                auto r = channelHard(c, perr.px, ps);
                 c_hat = decodeHard(code, cfg, r);
             } 
     #if FIELD_ID==2
@@ -307,7 +312,7 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
 
             /* Calculation of data points */
             if (cfg.dec.isSim == false)
-                calcDataPoints(code, cfg, perr, pe);
+                calcDataPoints(code, cfg, perr, ps, EbNOdB_sup);
 
             /* Simulation of data points */
             if (cfg.dec.isSim == true)
@@ -394,7 +399,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
                     auto C = transpose(transpose(U * G_a) * G_b);
 
                     /* ----- Channel (on F symbols) ----- */
-                    auto R = channelHard(C, perr, ps);
+                    auto R = channelHard(C, perr.px, ps);
 
                     /* ------------- Decoding ------------- */
                     for (size_t it = 0; it < cfg.dec.param; ++it) {
@@ -529,7 +534,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     auto C = Mo * inner.get_G();
 
                     /* ----- Channel (on SUB symbols) ----- */
-                    auto R = channelHard(C, perr, ps);
+                    auto R = channelHard(C, perr.px, ps);
 
                     /* ------------- Decoding -------------
                      * Inner-decoding setup:
