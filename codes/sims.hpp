@@ -132,9 +132,6 @@ inline Vector<T> decodeHard(const CodeType& code, const SERConfigs& cfg, const V
         case DecType::GSA_LDEC:
             c_hat = lp(code.dec_GSA_list(r, cfg.dec.GSA.mul, cfg.dec.GSA.size));
             break;
-        case DecType::VI_LDEC:
-            c_hat = lp(code.dec_Viterbi_list(r, cfg.dec.param));
-            break;
         case DecType::PAT_DEC: {
             if constexpr (requires { code.dec_Patterson(r); })
                 c_hat = code.dec_Patterson(r);
@@ -166,9 +163,6 @@ inline Vector<T> decodeSoft(const CodeType& code, const SERConfigs& cfg, const a
             break;
         case DecType::KVA_LDEC:
             c_hat = lp(code.dec_KVA_list(L, cfg.dec.KVA.strength, cfg.dec.KVA.size));
-            break;
-        case DecType::VI_LDEC:
-            c_hat = lp(code.dec_Viterbi_soft_list(L, cfg.dec.param));
             break;
         default: throw std::invalid_argument("ERROR: Unsupported soft-decision decoder");
     }

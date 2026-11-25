@@ -128,14 +128,11 @@ export const UI = {
         size        : document.getElementById("KVA-size"),
     },  
 
-    VI_params       : document.getElementById("VI-params"),
-
     Prod_dec_params : document.getElementById("Prod-dec-params"),    
     
     /* Keys of "decParam" are values from "dec-select" & Product codes */
     decParam: {
         BP_dec      : document.getElementById("bp-iteration-max"),
-        VI_list_dec : document.getElementById("VI-size"),
         Prod        : document.getElementById("Prod-iteration"),         
     },
 
@@ -205,7 +202,6 @@ export const UI = {
         BP_dec      : document.getElementById("BPDecBox"),  
         LC_OS_dec   : document.getElementById("LCOSDecBox"), 
         GSA_list_dec: document.getElementById("GSALDecBox"), 
-        VI_list_dec : document.getElementById("VILDecBox"), 
         KVA_list_dec: document.getElementById("KVALDecBox"),
         Pat_dec     : document.getElementById("PatDecBox"),
 
@@ -248,9 +244,8 @@ export const Type = {
         "BP_dec"        : 4,
         "LC_OS_dec"     : 5,
         "GSA_list_dec"  : 6,
-        "VI_list_dec"   : 7,
-        "KVA_list_dec"  : 8,
-        "Pat_dec"       : 9
+        "KVA_list_dec"  : 7,
+        "Pat_dec"       : 8
     },
     running: {
         "sim"   : 1,
@@ -406,9 +401,6 @@ export const DEC_SPEC = {
     },
     GSA_list_dec: {
         input: ["hard"], codes: ["GRS", "RS"]
-    },
-    VI_list_dec: {
-        input: ["hard", "soft"], codes: ["CC"]
     },
     KVA_list_dec: {
         input: ["soft"], codes: ["GRS", "RS"]

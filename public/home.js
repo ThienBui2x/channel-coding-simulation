@@ -400,7 +400,6 @@ function updateDecodingOptions() {
     UI.lc_osd_params.style.display   = (UI.decode.value === "LC_OS_dec")    ? "block" : "none";
     UI.GSA_params.style.display      = (UI.decode.value === "GSA_list_dec") ? "block" : "none";
     UI.KVA_params.style.display      = (UI.decode.value === "KVA_list_dec") ? "block" : "none";
-    UI.VI_params.style.display       = (UI.decode.value === "VI_list_dec")  ? "block" : "none";
     UI.Prod_dec_params.style.display = (compound === "Prod")                ? "block" : "none";
 }
 UI.code.addEventListener("change", updateDecodingOptions);

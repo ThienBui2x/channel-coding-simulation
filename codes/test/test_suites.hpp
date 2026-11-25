@@ -101,7 +101,6 @@ inline testrun::TestSuite suiteCC(string octal, SimType channel) {
         return { "Convolutional Code " + octal + " HARD", {
             {"ML_DEC", simCfg(), ConvoCodeCfg(octal, 6), decCfg(channel, ML_DEC)},
             {"BD_DEC", simCfg(), ConvoCodeCfg(octal, 6), decCfg(channel, BD_DEC)},
-            {"VI_LDEC", simCfg(), ConvoCodeCfg(octal, 6), decCfg(channel, VI_LDEC)},
         }};
     } else {
         return { "Convolutional Code " + octal + " SOFT", {

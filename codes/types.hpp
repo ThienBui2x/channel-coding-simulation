@@ -45,7 +45,6 @@ enum DecType {
     BP_DEC,
     LC_OS_DEC,
     GSA_LDEC,
-    VI_LDEC,
     KVA_LDEC,
     PAT_DEC
 };

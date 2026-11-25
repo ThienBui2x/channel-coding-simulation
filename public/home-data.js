@@ -301,8 +301,8 @@ function parseDecoderConfig() {
         UI.runOut.textContent = "Please Select Decoding Type!";
         return 0;
     }
-    else if (UI.decode.value === "BP_dec" || UI.decode.value === "VI_list_dec") {
-        Config.dec.param = parseInt(UI.decParam[UI.decode.value].value);
+    else if (UI.decode.value === "BP_dec") {
+        Config.dec.param = parseInt(UI.decParam["BP_dec"].value);
 
         /* Parsing to Export Setting Config */
         ExpConfig.dec.param = Config.dec.param;        
@@ -488,10 +488,6 @@ function getUniqueKey(type) {
                           ` Strength: ${decode.KVA.strength}` +
                           ` Size: ${decode.KVA.size})`;
         }
-        if (UI.decode.value === "VI_list_dec") {
-            key_posfix += ` (${UI.decode.value}` +
-                          ` Size: ${decode.param})`;            
-        }
         if (code.type === "Prod") {
             key_posfix += ` (${UI.decode.value}` +
                           ` Iteration: ${decode.param})`;            
@@ -569,9 +565,6 @@ export function getDataNew (res, id) {
         /* Include 'str' & 'size' for KVA list decoding */
         if (id.UI.decode === "KVA_list_dec")
             newName += ` (s:${decode.KVA.strength},l:${decode.KVA.size})`;
-        /* Include "size" for VI list decoding */
-        if (id.UI.decode === "VI_list_dec")
-            newName += ` (l:${decode.param})`;   
         /* Include 'iteration' for Product codes */       
         if (code.type === "Prod")
             newName += ` (it:${decode.param})`;        
@@ -992,7 +985,6 @@ export function parseJSONSettingFile (text) {
         /* Parsing unique decoder parameters */
         switch (cfg.dec.type) {
             case "BP_dec":
-            case "VI_list_dec":
                 UI.decParam[cfg.dec.type].value = cfg.dec.param;
                 break;
             case "LC_OS_dec":

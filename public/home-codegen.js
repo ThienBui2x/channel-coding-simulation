@@ -162,8 +162,6 @@ function buildCppDecoder() {
                 return `method_t::recursive`;
             case "GSA_list_dec":
                 return `list_method_t::GSA`;
-            case "VI_list_dec":
-                return `list_method_t::Viterbi`;
             default:
                 return `undefined`;
         }
