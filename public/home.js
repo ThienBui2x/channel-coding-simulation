@@ -141,7 +141,7 @@ function updateCodeAvailability() {
 UI.field.addEventListener("change", updateCodeAvailability);
 UI.extFieldBox.addEventListener("change", updateCodeAvailability);
 
-/* Systematic (standard-form) and Dual availability: depends on the selected code AND on
+/* Std-form and Dual availability: depends on the selected code AND on
  * the compound mode, so both handlers call this one function */
 function updateFormBoxes() {
     const compound = UI.compoundBox.checked;
@@ -156,9 +156,9 @@ function updateFormBoxes() {
         if (noDual)    dualNote = "This code doesn't have a dual code";
     }
 
-    UI.systematicBox.disabled = compound || noStdForm;
-    if (UI.systematicBox.disabled) UI.systematicBox.checked = false;
-    UI.systematicLabel.setAttribute("line1", sysNote);
+    UI.stdBox.disabled = compound || noStdForm;
+    if (UI.stdBox.disabled) UI.stdBox.checked = false;
+    UI.stdLabel.setAttribute("line1", sysNote);
 
     UI.dualBox.disabled = compound || noDual;
     if (UI.dualBox.disabled) UI.dualBox.checked = false;
@@ -175,7 +175,7 @@ function updateCodeSections() {
     UI.decSections.style.display = "none";
 
     /* Reset check statuses */
-    UI.systematicBox.checked = false;
+    UI.stdBox.checked = false;
     UI.dualBox.checked = false;
 
     /* Show selected section */

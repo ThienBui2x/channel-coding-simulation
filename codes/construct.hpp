@@ -258,7 +258,7 @@ inline SupportedCodes getDual(const SupportedCodes& code) {
         code);
 }
 
-/* Equivalent code in standard (systematic) form. Same dispatch as getDual */
+/* Equivalent code in standard form. Same dispatch as getDual */
 inline SupportedCodes getStandard(const SupportedCodes& code) {
     return std::visit(
         [](const auto& c) -> SupportedCodes {

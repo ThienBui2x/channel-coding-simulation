@@ -96,8 +96,8 @@ export const UI = {
     pos1Mod         : document.getElementById("pos1-mod"),
     vecMod          : document.getElementById("vec-mod"),
 
-    systematicLabel : document.getElementById("systematic-label"),
-    systematicBox   : document.getElementById("systematicBox"),
+    stdLabel : document.getElementById("std-label"),
+    stdBox   : document.getElementById("stdBox"),
     dualLabel       : document.getElementById("dual-label"),  
     dualBox         : document.getElementById("dualBox"),  
       
@@ -340,7 +340,7 @@ export const POLY_MODES = [
 /* Per-code settings (see "Showing Option for Codes" in home.js)
  *   field(q, ext) : q = base field (UI.field), ext = extension-field checkbox state;
  *                   the option is disabled (and deselected) while it returns false
- *   noStdForm     : code has no standard (systematic) form
+ *   noStdForm     : code has no standard form
  *   noDual        : dual code not available
  *   All keys are optional. */
 export const CODE_SPEC = {

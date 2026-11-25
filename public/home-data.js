@@ -141,7 +141,7 @@ function parseCodeConfig() {
     }
     setCodeParam("type", codeType);
     setCodeParam("isDual", UI.dualBox.checked);
-    setCodeParam("isSys", UI.systematicBox.checked);
+    setCodeParam("isSys", UI.stdBox.checked);
 
     /* Additional assertion is required for Subfield SubCode codes */
     if (codeType === "BCH" || codeType === "Alt" || codeType === "Gop") {
@@ -913,7 +913,7 @@ export function parseJSONSettingFile (text) {
         }
         triggerChange(UI.code);   
         UI.dualBox.checked = cfg.code.isDual;
-        UI.systematicBox.checked = cfg.code.isSys;           
+        UI.stdBox.checked = cfg.code.isSys;           
         switch (cfg.code.type) {
             case "Lin":
                 UI.GMatBox.checked = (cfg.code.matrix.type === "G");

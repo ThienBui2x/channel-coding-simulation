@@ -556,7 +556,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                              * 1. Reliability weight: dist = (#errors corrected) + (#erasures)
                              *    and w_b = n_i - dist. A large w_b means the block needed few
                              *    corrections, so the outer GMD decoder trusts it more.
-                             * 2. Recover the inner message with encinv (no systematic form
+                             * 2. Recover the inner message with encinv (non-std form
                              *    needed) and store it as column b of D (m x 1), which later
                              *    forms one outer symbol.
                              * 3. If the inner decoder fails (decoding_failure), the block gets
@@ -612,7 +612,7 @@ inline SimRes<double> getSERData(SERConfigs cfg) {
             throw std::invalid_argument(
                 "ERROR: Cannot construct Product code -> require 2 linear codes, but got " +
                 std::to_string(cfg.comps.size()));
-        /* Ensure isSystematic is checked in the components */
+        /* Ensure isStandard is checked in the components */
         SupportedCodes codeA = getCode(cfg.comps[0]);
         SupportedCodes codeB = getCode(cfg.comps[1]);
         return std::visit(
