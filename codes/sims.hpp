@@ -499,6 +499,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
             AWGN awgn(EbN0dB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
             auto ps = symbolErrorProb<T>(pe);
+            auto ps_sub = symbolErrorProb<SUB>(pe); 
 
             if (j == 0) {
                 res.EbN0_const.push_back(EbN0dB_const);
@@ -534,7 +535,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     auto C = Mo * inner.get_G();
 
                     /* ----- Channel (on SUB symbols) ----- */
-                    auto R = channelHard(C, perr.px, ps);
+                    auto R = channelHard(C, perr.px, ps_sub);
 
                     /* ------------- Decoding -------------
                      * Inner-decoding setup:
