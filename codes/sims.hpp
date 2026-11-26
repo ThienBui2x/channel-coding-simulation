@@ -469,8 +469,8 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
         throw std::invalid_argument("ERROR: Code info is not supported for Concatenated code");
     if (!cfg.dec.isSim)
         throw std::invalid_argument("ERROR: Concatenated code supports only real simulation");
-    if (static_cast<SimType>(cfg.dec.channel) != SimType::HARD)
-        throw std::invalid_argument("ERROR: ONLY hard-decision is supported for inner decoding");
+    if (static_cast<SimType>(cfg.dec.channel) != SimType::SOFT)
+        throw std::invalid_argument("ERROR: ONLY soft-decision is supported for inner decoding");
 
     /* Set deterministic seed for all threads */
     RNG::seed(cfg.sim.seed);
@@ -499,7 +499,6 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
             AWGN awgn(EbN0dB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
             auto ps = symbolErrorProb<T>(pe);
-            auto ps_sub = symbolErrorProb<SUB>(pe); 
 
             if (j == 0) {
                 res.EbN0_const.push_back(EbN0dB_const);
@@ -533,25 +532,21 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     auto Mo = c_o.template as_matrix<SUB>();
                     Mo.transpose();
                     auto C = Mo * inner.get_G();
-
-                    /* ----- Channel (on SUB symbols) ----- */
-                    auto R = channelHard(C, perr.px, ps_sub);
-
-                    /* ------------- Decoding -------------
-                     * Inner-decoding setup:
-                     * - D (m x n_o): column b will hold the decoded inner message of block b.
-                     *   Each column is later packed into one outer symbol.
-                     * - w (n_o): reliability weight of each block, filled during inner decoding
-                     *   and passed to the outer GMD decoder.
-                     * - For every block b, take the received row y_b (length n_i) and count its
-                     *   erased symbols, since erasures add to the block's distance. */
                     Matrix<SUB> D(m, n_o);
                     Vector<double> w(n_o);
                     for (size_t b = 0; b < n_o; ++b) {
-                        Vector<SUB> y_b = R.get_row(b);
-                        size_t nErased = 0;
-                        for (size_t t = 0; t < n_i; ++t)
-                            if (y_b[t].is_erased()) ++nErased;
+                        /* ----- Channel (on SUB symbols) ----- */
+                        Vector<SUB> c_b = C.get_row(b); 
+                        auto llr_b = channelSoft(c_b, EbN0dB_sup); 
+
+                        /* ------------- Decoding -------------
+                        * Inner-decoding setup:
+                        * - D (m x n_o): column b will hold the decoded inner message of block b.
+                        *   Each column is later packed into one outer symbol.
+                        * - w (n_o): reliability weight of each block, filled during inner decoding
+                        *   and passed to the outer GMD decoder.
+                        * - For every block b, take the received row y_b (length n_i) and count its
+                        *   erased symbols, since erasures add to the block's distance. */                        
                         try {
                             /* Inner decoding (ML/BD):
                              * 1. Reliability weight: dist = (#errors corrected) + (#erasures)
@@ -564,8 +559,12 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                              *    weight 0 so GMD erases it first. Column b of D stays 0 as a
                              *    placeholder symbol, to be erased or corrected by the outer
                              *    code. */
-                            auto c_hat_b = decodeHard(inner, cfg, y_b);
-                            double dist = double((y_b - c_hat_b).wH()) + nErased;
+                            auto c_hat_b = decodeSoft(inner, cfg, llr_b);
+                            size_t dist = 0;
+                            for (size_t t = 0; t < n_i; ++t) {
+                                auto y_hard = (llr_b[t] < 0) ? SUB(1) : SUB(0);
+                                if (y_hard != c_hat_b[t]) ++dist;
+                            }                            
                             w.set_component(b, double(n_i) - dist);
                             Matrix<SUB> col(inner.encinv(c_hat_b));     /* 1 x m */
                             col.transpose();                            /* m x 1 */

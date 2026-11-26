@@ -123,6 +123,11 @@ inline CodeConfig ProdCodeCfg() {
     cfg.type = "Prod";
     return cfg;
 }
+inline CodeConfig ConcatCodeCfg() {
+    CodeConfig cfg = codeCfg();
+    cfg.type = "Concat";
+    return cfg;
+}
 inline DecConfig decCfg(SimType channel, DecType type) {
     DecConfig cfg;
     cfg.isSim = true;

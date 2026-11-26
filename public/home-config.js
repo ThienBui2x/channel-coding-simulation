@@ -378,11 +378,12 @@ const COMPOUND   = ["Prod", "Concat"];
 
 export const DEC_SPEC = {
     ML_dec: {
-        input: ["hard", "soft"], codes: "all", exclude: { soft: COMPOUND, calc: COMPOUND },
+        input: ["hard", "soft"], codes: "all", 
+        exclude: { hard: "Concat", soft: "Prod", calc: COMPOUND },
         calc: true, calcEra: true
     },
     BD_dec: {
-        input: ["hard"], codes: "all", exclude: { calc: COMPOUND },
+        input: ["hard"], codes: "all", exclude: { hard: COMPOUND, calc: COMPOUND },
         calc: true, calcEra: false
     }, 
     ss_MAP_dec: {
