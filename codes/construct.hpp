@@ -30,11 +30,14 @@ static_assert(std::is_destructible_v<LinearCode<SUB>>);
 using SupportedCodes = std::variant<
     RepetitionCode<F>, SingleParityCheckCode<F>,
     HammingCode<F>, SimplexCode<F>,
-#if (!EXTEND_FIELD && (FIELD_ID==2 || FIELD_ID==3))
-    GolayCode<F>,
+#if ((FIELD_ID==2 || FIELD_ID==3))
+    GolayCode<SUB>,
 #endif
 #if (!EXTEND_FIELD && FIELD_ID==2)
-    RMCode, ConvolutionalCode<F>,
+    RMCode,
+#endif
+#if (FIELD_ID==2)
+    ConvolutionalCode<SUB>,
 #endif
 #if EXTEND_FIELD
     BCHCode<RSCode<F>>, AlternantCode<GRSCode<F>>, GoppaCode<F>,
@@ -130,11 +133,11 @@ inline LinearCode<T> buildLinearCode(const CodeConfig& cCfg) {
     return H;
 }
 
-#if (!EXTEND_FIELD && FIELD_ID==2)
 /* Build a binary convolutional code from octal generator polynomials, e.g. "{{7,5}}".
  * Each row is one input stream: one row -> rate 1/n, several rows -> rate k/n.
  * cCfg.param is used as the number of trellis blocks L (zero-terminated). */
-inline ConvolutionalCode<F> buildConvolutionalCode(const CodeConfig& cCfg) {
+template <typename T>
+inline ConvolutionalCode<T> buildConvolutionalCode(const CodeConfig& cCfg) {
     std::vector<std::vector<unsigned>> rows;
     std::vector<unsigned> row;
     std::string num;
@@ -162,11 +165,10 @@ inline ConvolutionalCode<F> buildConvolutionalCode(const CodeConfig& cCfg) {
         throw std::invalid_argument("ERROR: Cannot parse the generator polynomials of the "
                                     "convolutional code");
     if (k_cc == 1) {
-        return ConvolutionalCode<F> (rows[0], cCfg.param, termination_t::zero_terminated);
+        return ConvolutionalCode<T> (rows[0], cCfg.param, termination_t::zero_terminated);
     }
-    return ConvolutionalCode<F> (rows, cCfg.param, termination_t::zero_terminated);
+    return ConvolutionalCode<T> (rows, cCfg.param, termination_t::zero_terminated);
 }
-#endif
 
 /* ------------------------------------------------------------------------------------------------
  * 4. Code factory (by type string)
@@ -186,19 +188,16 @@ inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
     /* Codes that exist only over the main field F */
     if constexpr (std::is_same_v<T, F>) {
         if (cCfg.type == "Gol") {
-#if (!EXTEND_FIELD && (FIELD_ID==2 || FIELD_ID==3))
-            return GolayCode<F>();
-#else
-            throw std::invalid_argument("ERROR: Golay code is supported for binary or ternary "
-                                        "fields.");
-#endif
+            if constexpr (std::same_as<T, Fp<2>> || std::is_same_v<T, Fp<3>>)
+                return GolayCode<T>();
+            else
+                throw std::invalid_argument("ERROR: Golay code requires binary or ternary field.");
         }
         if (cCfg.type == "RM") {
 #if (!EXTEND_FIELD && FIELD_ID==2)
             return RMCode(cCfg.order, cCfg.param);
 #else
-            throw std::invalid_argument("ERROR: Reed-Muller code is only supported for binary "
-                                        "field.");
+            throw std::invalid_argument("ERROR: Reed-Muller code requires binary field.");
 #endif
         }
         if (cCfg.type == "RS")  return RSCode<F>(cCfg.alpha, cCfg.b, cCfg.param);
@@ -217,12 +216,10 @@ inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
                                         " is a subfield-subcode and requires an extension field.");
 #endif
         if (cCfg.type == "CC") {
-#if (!EXTEND_FIELD && FIELD_ID==2)
-            return buildConvolutionalCode(cCfg);
-#else
-            throw std::invalid_argument("ERROR: Convolutional code is only supported for binary "
-                                        "field.");
-#endif
+            if constexpr (std::same_as<T, Fp<2>>)
+                return buildConvolutionalCode<T>(cCfg);
+            else
+                throw std::invalid_argument("ERROR: Convolutional code requires binary field.");
         }
     }
     throw std::invalid_argument("ERROR: Unsupported code type: " + cCfg.type +
