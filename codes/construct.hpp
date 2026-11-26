@@ -185,42 +185,43 @@ inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
     if (cCfg.type == "Sim") return SimplexCode<T>(cCfg.param);
     if (cCfg.type == "Lin")  return buildLinearCode<T>(cCfg);   /* needs the template, see 3. */
 
+    /* Codes that exist only over the base field SUB */
+    if (cCfg.type == "Gol") {
+        if constexpr (std::same_as<T, Fp<2>> || std::is_same_v<T, Fp<3>>)
+            return GolayCode<T>();
+        else
+            throw std::invalid_argument("ERROR: Golay code requires binary or ternary field.");
+    }
+    if (cCfg.type == "RM") {
+    #if (!EXTEND_FIELD && FIELD_ID==2)
+        return RMCode(cCfg.order, cCfg.param);
+    #else
+        throw std::invalid_argument("ERROR: Reed-Muller code requires binary field.");
+    #endif
+    }
+    if (cCfg.type == "CC") {
+        if constexpr (std::same_as<T, Fp<2>>)
+            return buildConvolutionalCode<T>(cCfg);
+        else
+            throw std::invalid_argument("ERROR: Convolutional code requires binary field.");
+    }    
     /* Codes that exist only over the main field F */
     if constexpr (std::is_same_v<T, F>) {
-        if (cCfg.type == "Gol") {
-            if constexpr (std::same_as<T, Fp<2>> || std::is_same_v<T, Fp<3>>)
-                return GolayCode<T>();
-            else
-                throw std::invalid_argument("ERROR: Golay code requires binary or ternary field.");
-        }
-        if (cCfg.type == "RM") {
-#if (!EXTEND_FIELD && FIELD_ID==2)
-            return RMCode(cCfg.order, cCfg.param);
-#else
-            throw std::invalid_argument("ERROR: Reed-Muller code requires binary field.");
-#endif
-        }
         if (cCfg.type == "RS")  return RSCode<F>(cCfg.alpha, cCfg.b, cCfg.param);
         if (cCfg.type == "GRS") return GRSCode<F>(getVector(cCfg.locator),
                                                   getVector(cCfg.multiplier), cCfg.param);
         /* Subfield-subcodes: only with an extension field */
-#if EXTEND_FIELD
+    #if EXTEND_FIELD
         if (cCfg.type == "Alt") return AlternantCode<GRSCode<F>>(getVector(cCfg.locator),
                                                                  getVector(cCfg.multiplier),
                                                                  cCfg.param);
         if (cCfg.type == "BCH") return BCHCode<RSCode<F>>(cCfg.alpha, cCfg.b, cCfg.param);
         if (cCfg.type == "Gop") return GoppaCode<F>(getVector(cCfg.locator), cCfg.param);
-#else
+    #else
         if (cCfg.type == "Alt" || cCfg.type == "BCH" || cCfg.type == "Gop")
             throw std::invalid_argument("ERROR: " + cCfg.type +
                                         " is a subfield-subcode and requires an extension field.");
-#endif
-        if (cCfg.type == "CC") {
-            if constexpr (std::same_as<T, Fp<2>>)
-                return buildConvolutionalCode<T>(cCfg);
-            else
-                throw std::invalid_argument("ERROR: Convolutional code requires binary field.");
-        }
+    #endif
     }
     throw std::invalid_argument("ERROR: Unsupported code type: " + cCfg.type +
                                 (std::is_same_v<T, F> ? "" : " (over the subfield)"));
