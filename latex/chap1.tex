@@ -372,7 +372,7 @@ A non-zero $u$ has at most $k-1$ zeros, so every non-zero codeword has weight at
 
 \subsection{Alternant codes}
 \label{sub:bg-alt}
-Following \cite[Sect.~12.2]{MacWilliamsECC}, let $Q=q^m$, so that $\mathbb{F}_Q$ is the extension field of the locators and $\mathbb{F}_q\subseteq\mathbb{F}_Q$ is the subfield of the code symbols. Let $\mathbf a\in\mathbb{F}_Q^n$ be a vector of distinct locators and $\mathbf d\in\mathbb{F}_Q^n$ a vector of non-zero multipliers. For a designed distance $\delta\ge2$, the AltC over $\mathbb{F}_q$ is
+Following \cite[Sect.~12.2]{MacWilliamsECC}, let $Q=q^m$, so that $\mathbb{F}_Q$ is the extension field of the locators and $\mathbb{F}_q\subseteq\mathbb{F}_Q$ is the subfield of the code symbols. Let $\mathbf a\in\mathbb{F}_Q^n$ be a vector of distinct locators and $\mathbf d\in\mathbb{F}_Q^n$ a vector of non-zero multipliers. For a designed distance $\delta\ge2$, the alternant code (AltC) over $\mathbb{F}_q$ is
 \begin{equation}
 	\mathcal{A}(\mathbf a,\mathbf d,\delta)=\big\{\mathbf c\in\mathbb{F}_q^n : \mathbf{H}\mathbf c^{T}=\mathbf 0\big\},\qquad
 	\mathbf{H}=\big[\,d_j\,a_j^{\,i}\,\big]_{0\le i\le\delta-2,\ 0\le j\le n-1}\in\mathbb{F}_Q^{(\delta-1)\times n}.
@@ -398,7 +398,7 @@ Let $Q=q^m$, let $L=(a_0,\dots,a_{n-1})$ be distinct elements of $\mathbb{F}_Q$,
 	\Gamma(L,g)=\Big\{\mathbf c\in\mathbb{F}_q^n : \sum_{i=0}^{n-1}\frac{c_i}{x-a_i}\equiv 0 \pmod{g(x)}\Big\},
 	\label{eq:gop-def}
 \end{equation}
-where $1/(x-a_i)$ is the inverse of $x-a_i$ modulo $g(x)$, which exists because $g(a_i)\neq0$. Equivalently, $\Gamma(L,g)$ is the alternant code (\Cref{sub:bg-alt}) with $\mathbf a=L$, $d_j=1/g(a_j)$ and $\delta=s+1$, with parity-check matrix $\mathbf{H}=[\,a_j^{\,i}/g(a_j)\,]_{0\le i\le s-1}$. It is therefore again a subfield subcode of a GRS code, with parameters
+where $1/(x-a_i)$ is the inverse of $x-a_i$ modulo $g(x)$, which exists because $g(a_i)\neq0$. Equivalently, $\Gamma(L,g)$ is the AltC (\Cref{sub:bg-alt}) with $\mathbf a=L$, $d_j=1/g(a_j)$ and $\delta=s+1$, with parity-check matrix $\mathbf{H}=[\,a_j^{\,i}/g(a_j)\,]_{0\le i\le s-1}$. It is therefore again a subfield subcode of a GRS code, with parameters
 \begin{equation}
 	n\le q^m,\qquad k\ge n-ms,\qquad d_{\min}\ge s+1 ,
 	\label{eq:gop-prop}
@@ -723,7 +723,7 @@ Here
 \end{equation}
 As for the GSA, every codeword within distance $\tau$ of $\mathbf{y}$ corresponds to a factor $z-u(x)$ of $Q(x,z)$, and by \eqref{eq:kv-deg1} there are at most $\ell$ such factors. Maximizing $\Theta_{\ell,m,\bar m}(R',q)$ over $0\le\bar m<m\le\ell$ gives the best decoding radius. For $\bar m=0$ the conditions reduce to those of the GSA, so the KVA never has a smaller radius.
 
-The multiplicities $m$ and $\bar m$ above are not set directly in the implementation. Instead, the user selects the list size $\ell$ and a \emph{strength} parameter, which controls how many interpolation conditions each point $(\alpha_j,\beta)$ receives. The more reliable a symbol, the larger its multiplicity. Thus, a larger strength gives finer multiplicities at the cost of more interpolation conditions and higher complexity. The candidate codewords are ranked by their soft cost, and the best candidate is the output.
+The multiplicities $m$ and $\bar m$ above are not set directly in the implementation. Instead, the user selects the list size $\ell$ and a \textit{strength} parameter, which controls how many interpolation conditions each point $(\alpha_j,\beta)$ receives. The more reliable a symbol, the larger its multiplicity. Thus, a larger strength gives finer multiplicities at the cost of more interpolation conditions and higher complexity. The candidate codewords are ranked by their soft cost, and the best candidate is the output.
 
 \subsection{Patterson decoding}
 \label{sub:bg-pat-dec}

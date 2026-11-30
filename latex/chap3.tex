@@ -311,7 +311,59 @@ Since $i\geq0$, the bound on $j$ is largest for $i=0$. As \Cref{eq:gsa-ronroth-i
 \end{equation}
 A list size $\ell>\ell_{sat}$ is possible, but it does not give a better $\tau$ for a fixed $m$. Therefore, the term \textit{saturation} is used instead of \textit{maximum} or \textit{minimum}.
 
-For example, for RSC$[\mathbb{F}_{2^4};15,5]$, inserting $m=2$ generates $\ell=4$ and $\tau=6$, but inputting $\ell=3$ also yields $m=2$ and $\tau=6$, or $\ell=6$ results larger $m=3$ but still same $\tau=6$. Therefore, both derivations could return the new $\tau$, but the pair $(m,\ell)$ is not optimal. Both should stay as small as possible because its magnitude is proportional to the computation complexity. The determination is left for users.  
+For example, for RSC$[\mathbb{F}_{2^4};15,5]$, inserting $m=2$ generates $\ell=4$ and $\tau=6$, but inputting $\ell=3$ also yields $m=2$ and $\tau=6$, or $\ell=6$ results larger $m=3$ but still same $\tau=6$. Therefore, both derivations could return the new $\tau$, but the pair $(m,\ell)$ is not optimal. Both should stay as small as possible because its magnitude is proportional to the computation complexity. The determination is left for users. 
+
+\subsection{KVA strength paramter}
+\label{sub:fe-kva-str}
+From \Cref{sub:bg-kva-dec}, evaluating \Cref{eq:kv-theta} for a fixed pair $(m,\ell)$ gives
+\begin{equation}
+	\Theta=\frac{A-B\,\bar m(\bar m+1)}{2(m-\bar m)},\qquad
+	A=2m-\ell R'-\frac{m(m+1)}{\ell+1},\qquad
+	B=\frac{Q-1}{\ell+1},
+	\label{eq:kv-theta-AB}
+\end{equation}
+where $Q$ is the alphabet size of the code. For $\bar m=0$ this is exactly the GSA case. For GRS codes over a large alphabet, $B$ is large, which flattens $\Theta$ and requires comparatively large $(m,\ell)$ before $\bar m>0$ helps; this makes simulation expensive. For a subfield subcode, $Q$ is the size of the small alphabet, so $B$ is much smaller and a gain appears already for small $(m,\ell)$. \Cref{fig:fe-kva-compare} compares a GRSC over $\mathbb F_8$ with its subcode AltC ($R'=2/7$, $\ell=5$, $m=4$).
+
+\pgfmathsetmacro{\Q}{8}      % |Phi|: size of the big field
+\pgfmathsetmacro{\Rp}{2/7}    % R' of the parent GRS code
+\pgfmathsetmacro{\L}{5}
+\pgfmathsetmacro{\m}{4}
+\pgfmathsetmacro{\A}{2*\m - \L*\Rp - \m*(\m+1)/(\L+1)}
+\pgfmathsetmacro{\B}{(\Q-1)/(\L+1)} % B with Q
+\pgfmathsetmacro{\Bs}{(2-1)/(\L+1)}	% B with q 
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}[t]{0.48\textwidth}
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[width=\linewidth, height=0.8\linewidth,
+				xlabel={$\bar m$}, ylabel={$\Theta$},
+				xtick={0,...,3}]
+				\addplot[only marks, mark=*, samples at={0,...,3}]
+				{(\A - \B*x*(x+1))/(2*(\m - x))};
+			\end{axis}
+		\end{tikzpicture}
+		\caption{GRS code}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[t]{0.48\textwidth}
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[width=\linewidth, height=0.8\linewidth,
+				xlabel={$\bar m$}, ylabel={$\Theta$},
+				xtick={0,...,3}]
+				\addplot[only marks, mark=*, samples at={0,...,3}]
+				{(\A - \Bs*x*(x+1))/(2*(\m - x))};
+			\end{axis}
+		\end{tikzpicture}
+		\caption{Alt code}
+	\end{subfigure}
+	\caption{$\Theta(\bar m)$ for a GRSC over $\mathbb F_8$ and its subcode AltC}
+	\label{fig:fe-kva-compare}
+\end{figure}
+
+As in the GSA case, the frontend only knows the designed distance $\delta$ of an AltC, whereas the parameters of the parent GRS code that enter $\Theta$ are determined by CECCO. Integrating this calculation is therefore left as future work. Instead, the implementation uses a single strength parameter in place of $m$ and $\bar m$, and the choice of an optimal value is left to the user.
 
 \section{Data parsing and usage}
 \label{sec:fe-data-parse}
