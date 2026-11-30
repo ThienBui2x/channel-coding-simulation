@@ -1,0 +1,605 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% This is one of the files for the thesis content. You can have as many of them 
+% as you want, for example one file per chapter. Don't forget to \include them 
+% in the main document.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{appendix}
+\chapter{Backend functions implementation}
+The system hierarchy is shown here, whereas the backend and frontend functions are mentioned in separated sections. \Cref{lst:hierarchy} shows the C++ functions are under sub-directory \code{codes}, the Wasm modules are placed \code{output/wasm}, which are also divided according to their \code{finiteField\_[F]} and \code{polyVector\_[P]}. The frontend JS scripts are defined in \code{public} sub-directory, whereas the remaining files are placed right under the root-directory of the project.
+\begin{lstlisting}[caption={System hierarchy}, label={lst:hierarchy}]
+	|-- codes/
+	|-- sims.hpp
+	|-- construct.hpp
+	|-- misc.hpp
+	|-- types.hpp	
+	|-- output/wasm/
+	|-- finiteField_2/
+	|-- polyVector_0/
+	|-- module.js
+	|-- module.wasm
+	|-- finiteField_16/
+	|-- polyVector_1_0_0_1_1/
+	|-- module.js
+	|-- module.wasm
+	|-- polyVector_1_1_1_1_1/
+	|-- module.js
+	|-- module.wasm
+	|...
+	|...
+	|...	
+	|-- public/
+	|-- home.html
+	|-- style.css
+	|-- home.js
+	|-- home-services.js
+	|-- home-config.js
+	|-- home-data.js
+	|-- home-plot.js
+	|-- home-lut.js
+	|-- home-codegen.js
+	|-- home-utils.js
+	|-- static-configs.json
+	|-- server.js
+	|-- app_bind.cpp
+	|-- commons.hpp
+	|-- Makefile
+\end{lstlisting}
+
+\section{Emscripten binding}
+All of the Embind is defined in \code{app\_bind.cpp}.
+\begin{lstlisting}[title={app\_bind.cpp}, caption={Embind for advanced C++ data types}, label=lst:be-embind]
+	#if !EXTEND_FIELD
+	EMSCRIPTEN_BINDINGS(my_polynomials) {
+		emscripten::function("get_irr_poly_coe", &get_irr_poly_coe);
+	}
+	#endif
+	EMSCRIPTEN_BINDINGS(my_lut_tables) {
+		emscripten::function("get_lut_table",  &get_lut_table);
+	}
+	
+	EMSCRIPTEN_BINDINGS(my_simulations) {
+		/* Standard (nested) vector need to be explicitly registered */
+		emscripten::register_vector<double>("VectorDouble");
+		emscripten::register_vector<size_t>("VectorSizet");
+		emscripten::register_vector<Perr<double>>("VectorPerrDouble");
+		emscripten::register_vector<CodeConfig>("VectorCodeConfig");
+		/* Self-defined structures need to be explicitly registered */   
+		emscripten::value_object<SimConfig>("SimConfig")
+		.field("errorWordsGoal",&SimConfig::errorWordsGoal)
+		.field("maxTotalWords", &SimConfig::maxTotalWords)
+		.field("seed",          &SimConfig::seed)
+		.field("isInfoOnly",    &SimConfig::isInfoOnly)
+		.field("startEbN0",     &SimConfig::startEbN0)
+		.field("stopEbN0",      &SimConfig::stopEbN0)
+		.field("stepEbN0",      &SimConfig::stepEbN0) 
+		.field("stopPx",        &SimConfig::stopPx)   
+		.field("stepPx",        &SimConfig::stepPx);  
+		emscripten::value_object<CodeConfig>("CodeConfig")
+		.field("type",          &CodeConfig::type)
+		.field("isDual",        &CodeConfig::isDual)
+		.field("isSys",         &CodeConfig::isSys)
+		.field("mod",           &CodeConfig::mod)
+		.field("param",         &CodeConfig::param)
+		.field("matType",       &CodeConfig::matType)
+		.field("matrix",        &CodeConfig::matrix)
+		.field("order",         &CodeConfig::order)
+		.field("alpha",         &CodeConfig::alpha)
+		.field("b",             &CodeConfig::b)
+		.field("locator",       &CodeConfig::locator)
+		.field("multiplier",    &CodeConfig::multiplier)
+		.field("octal",         &CodeConfig::octal)
+		.field("pos",           &CodeConfig::pos)
+		.field("vec",           &CodeConfig::vec); 
+		emscripten::value_object<LC_OS_Dec>("LC_OS_Dec") 
+		.field("delta",         &LC_OS_Dec::delta)
+		.field("ellMax",        &LC_OS_Dec::ellMax);
+		emscripten::value_object<GSA_LDec>("GSA_LDec")
+		.field("mul",           &GSA_LDec::mul)
+		.field("size",          &GSA_LDec::size);
+		emscripten::value_object<KVA_LDec>("KVA_LDec")
+		.field("strength",      &KVA_LDec::strength)
+		.field("size",          &KVA_LDec::size);         
+		emscripten::value_object<DecConfig>("DecConfig")
+		.field("channel",       &DecConfig::channel) 
+		.field("type",          &DecConfig::type)
+		.field("isSim",         &DecConfig::isSim)
+		.field("param",         &DecConfig::param)
+		.field("lc_osd",        &DecConfig::lc_osd)
+		.field("GSA",           &DecConfig::GSA)
+		.field("KVA",           &DecConfig::KVA); 
+		emscripten::value_object<SERConfigs>("SERConfigs")
+		.field("sim",           &SERConfigs::sim)
+		.field("code",          &SERConfigs::code)
+		.field("dec",           &SERConfigs::dec)
+		.field("comps",         &SERConfigs::comps);
+		emscripten::value_object<Perr<double>>("PerrDouble")
+		.field("px",            &Perr<double>::px)
+		.field("symErr",        &Perr<double>::symErr)
+		.field("wordErr",       &Perr<double>::wordErr)
+		.field("wordFail",      &Perr<double>::wordFail);                
+		emscripten::value_object<SimRes<double>>("SimResDouble")
+		.field("infoMsg",       &SimRes<double>::infoMsg)
+		.field("codeLen",       &SimRes<double>::n)
+		.field("codeDim",       &SimRes<double>::k)   
+		.field("lenPerr",       &SimRes<double>::lenPerr)  
+		.field("perr",          &SimRes<double>::perr)  
+		.field("EbN0_const",    &SimRes<double>::EbN0_const)
+		.field("peVals",        &SimRes<double>::peVals);
+		emscripten::function("getSERData",  &getSERData);
+	}
+\end{lstlisting}	
+
+\section{C++ code construction}
+The C++ code construction used for the simulation are defined in \code{codes/common.hpp}.
+
+\begin{lstlisting}[caption={Variant of all supported codes}, label={lst:be-variant-full}]
+	#if EXTEND_FIELD
+	static_assert(std::is_destructible_v<LinearCode<SUB>>);
+	#endif		
+	using SupportedCodes = std::variant<
+	RepetitionCode<F>, SingleParityCheckCode<F>,
+	HammingCode<F>, SimplexCode<F>,
+	#if ((FIELD_ID==2 || FIELD_ID==3))
+	GolayCode<SUB>,
+	#endif
+	#if (!EXTEND_FIELD && FIELD_ID==2)
+	RMCode,
+	#endif
+	#if (FIELD_ID==2)
+	ConvolutionalCode<SUB>,
+	#endif
+	#if EXTEND_FIELD
+	BCHCode<RSCode<F>>, AlternantCode<GRSCode<F>>, GoppaCode<F>,
+	LinearCode<SUB>,
+	RepetitionCode<SUB>, SingleParityCheckCode<SUB>,
+	HammingCode<SUB>, SimplexCode<SUB>,
+	#endif
+	RSCode<F>, GRSCode<F>,
+	LinearCode<F>,
+	ExtendedCode<F, LinearCode<F>>,
+	AugmentedCode<F, LinearCode<F>>,
+	ExtendedCode<F, AugmentedCode<F, LinearCode<F>>>
+	>;
+\end{lstlisting}
+
+\begin{lstlisting}[caption={\code{getTypeImp} function}, label={lst:be-getTypeImpl-full}]
+	template <class T>
+	template <class T>
+	inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
+		/* Codes available over F and SUB */
+		if (cCfg.type == "Rep")  return RepetitionCode<T>(cCfg.param);
+		if (cCfg.type == "SPC")  return SingleParityCheckCode<T>(cCfg.param);
+		if (cCfg.type == "Ham")  return HammingCode<T>(cCfg.param);
+		if (cCfg.type == "Sim") return SimplexCode<T>(cCfg.param);
+		if (cCfg.type == "Lin")  return buildLinearCode<T>(cCfg);   /* needs the template, see 3. */
+		
+		/* Codes that exist only over the base field SUB */
+		if (cCfg.type == "Gol") {
+			if constexpr (std::same_as<T, Fp<2>> || std::is_same_v<T, Fp<3>>)
+			return GolayCode<T>();
+			else
+			throw std::invalid_argument("ERROR: Golay code requires binary or ternary field.");
+		}
+		if (cCfg.type == "RM") {
+			#if (!EXTEND_FIELD && FIELD_ID==2)
+			return RMCode(cCfg.order, cCfg.param);
+			#else
+			throw std::invalid_argument("ERROR: Reed-Muller code requires binary field.");
+			#endif
+		}
+		if (cCfg.type == "CC") {
+			if constexpr (std::same_as<T, Fp<2>>)
+			return buildConvolutionalCode<T>(cCfg);
+			else
+			throw std::invalid_argument("ERROR: Convolutional code requires binary field.");
+		}    
+		/* Codes that exist only over the main field F */
+		if constexpr (std::is_same_v<T, F>) {
+			if (cCfg.type == "RS")  return RSCode<F>(cCfg.alpha, cCfg.b, cCfg.param);
+			if (cCfg.type == "GRS") return GRSCode<F>(getVector(cCfg.locator),
+			getVector(cCfg.multiplier), cCfg.param);
+			/* Subfield-subcodes: only with an extension field */
+			#if EXTEND_FIELD
+			if (cCfg.type == "Alt") return AlternantCode<GRSCode<F>>(getVector(cCfg.locator),
+			getVector(cCfg.multiplier),
+			cCfg.param);
+			if (cCfg.type == "BCH") return BCHCode<RSCode<F>>(cCfg.alpha, cCfg.b, cCfg.param);
+			if (cCfg.type == "Gop") return GoppaCode<F>(getVector(cCfg.locator), cCfg.param);
+			#else
+		}
+		throw std::invalid_argument("ERROR: Unsupported code type: " + cCfg.type +
+		(std::is_same_v<T, F> ? "" : " (over the subfield)"));
+	}
+\end{lstlisting}	
+
+\begin{lstlisting}[caption={\code{getStandard} function}, label={lst:be-getStandard}]
+	inline SupportedCodes getStandard(const SupportedCodes& code) {
+		return visit(
+		[](const auto& c) -> SupportedCodes {
+			using R = decltype(c.get_equivalent_code_in_standard_form());
+			if constexpr (std::is_constructible_v<SupportedCodes, R>) {
+				return SupportedCodes(c.get_equivalent_code_in_standard_form());
+			} else {
+				throw std::invalid_argument("Standard form not supported for this code");
+			}
+		},
+		code);
+	}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={\code{getMod}} function, label={lst:be-getMod}]
+	inline SupportedCodes getMod(const SupportedCodes& code, const CodeConfig& cfg) {
+		return std::visit(
+		[&cfg](const auto& c) -> SupportedCodes {
+			using C = std::decay_t<decltype(c)>;
+			
+			/* Input checks for the operations below */
+			auto need_pos = [&cfg](size_t count) {
+				if (cfg.pos.size() < count)
+				throw std::invalid_argument("ERROR: Missing position(s) for this operation");
+			};
+			auto need_vec = [&cfg]() {
+				if (cfg.vec.empty())
+				throw std::invalid_argument("ERROR: Missing vector for this operation");
+			};
+			
+			/* 1) Inverse operations: need the exact type, no upcast */
+			switch (cfg.mod) {
+				case ModType::UNEXTEND:
+				if constexpr (requires { unextend(c); }) return unextend(c);
+				break;
+				case ModType::UNAUGMENT:
+				if constexpr (requires { unaugment(c); }) return unaugment(c);
+				break;
+				case ModType::UNLENGTHEN:
+				if constexpr (requires { unlengthen(c); }) return unlengthen(c);
+				break;
+				default:
+				break;
+			}
+			
+			/* 2) All other operations work on the LinearCode<F> view */
+			if constexpr (std::is_base_of_v<LinearCode<F>, C>) {
+				const LinearCode<F>& base = c;
+				switch (cfg.mod) {
+					case ModType::EXTEND:
+					if (cfg.vec.empty()) return extend(base);
+					need_pos(1);
+					return extend(base, cfg.pos[0], getVector(cfg.vec));
+					case ModType::AUGMENT:
+					need_pos(1);
+					need_vec();
+					return augment(base, cfg.pos[0], getVector(cfg.vec));
+					case ModType::LENGTHEN:
+					need_pos(1);
+					need_vec();
+					return lengthen(base, cfg.pos[0], getVector(cfg.vec));
+					case ModType::PUNCTURE:
+					need_pos(1);
+					return puncture(base, cfg.pos[0]);
+					case ModType::EXPURGATE:
+					need_pos(1);
+					return expurgate(base, cfg.pos[0]);
+					case ModType::SHORTEN:
+					need_pos(2);
+					return shorten(base, cfg.pos[0], cfg.pos[1]);
+					default:
+					break;
+				}
+			}
+			throw std::invalid_argument("This operation is not supported for this code type");
+		},
+		code);
+	}
+\end{lstlisting}
+
+\section{C++ code simulation}
+The C++ code simulation are defined in \code{codes/sims.hpp}.
+
+\begin{lstlisting}[caption={Structure of the product code assertion in \code{getSERData} function}, label={lst:be-prod-assert}]
+	if (cfg.code.type == "Prod") {
+		/* Assertion ensuring availability of 2 linear codes */
+		if (cfg.comps.size() != 2) 
+		throw invalid_argument("ERROR: Cannot construct Product code \
+		-> require 2 linear codes, but got " + to_string(cfg.comps.size())); 
+		SupportedCodes codeA = getCode(cfg.comps[0]);
+		SupportedCodes codeB = getCode(cfg.comps[1]);
+		return visit(
+		[&](const auto& cA, const auto& cB) -> SimRes<double> { 
+			using A = std::decay_t<decltype(cA)>;
+			using B = std::decay_t<decltype(cB)>;
+			if constexpr (std::is_same_v<codeword_field_t<A>, F> &&
+			std::is_same_v<codeword_field_t<B>, F>) {
+				cout << "INFO: Product code with same decodings for Inner/Outer" << endl;
+				return getSimDataForProductCode(cA, cB, cfg);
+			} else {
+				throw std::invalid_argument(
+				"ERROR: Product code requires both codes over the main field");
+			}
+		},
+		codeA, codeB);    
+	}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Structure of the concatenated code assertion in \code{getSERData} function}, label={lst:be-concat-assert}]
+	#if EXTEND_FIELD
+	if (cfg.code.type == "Concat") {
+		if (cfg.comps.size() != 2)
+		throw invalid_argument("ERROR: Cannot construct Concatenated code "
+		"-> require 2 linear codes (outer, inner), but got " +
+		to_string(cfg.comps.size()));
+		SupportedCodes outerCode = getCode(cfg.comps[0]);
+		SupportedCodes innerCode = getCode(cfg.comps[1], ImplType::FIELD_Q);
+		return visit(
+		[&](const auto& cO, const auto& cI) -> SimRes<double> {
+			using O = std::decay_t<decltype(cO)>;
+			using I = std::decay_t<decltype(cI)>;
+			if constexpr (std::is_same_v<codeword_field_t<O>, F> &&
+			std::is_same_v<codeword_field_t<I>, SUB>) {
+				cout << "INFO: Concatenated Code with dec_GMD (hard) for Outer decoding" << endl;
+				return getSimDataForConcatCode(cO, cI, cfg);
+			} else {
+				throw std::invalid_argument(
+				"ERROR: Concatenated code requires outer over the main field "
+				"and inner over its subfield");
+			}
+		},
+		outerCode, innerCode);
+	}
+	#endif 
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Simplified \code{calcDataPoints} function}, label={lst:be-calcDataPoints}]
+	{
+		switch (static_cast<DecType>(cfg.dec.type)) {
+			/* Bhattacharyya bound (stored in word-error) */
+			case DecType::ML_DEC: {
+				long double gamma = 0;
+				if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD) {
+					SDMEC<T> channel(ps, perr.px);
+					gamma = channel.get_Bhattacharyya_param();
+				}
+				else {
+					BI_AWGN bi_awgn(EbN0dB_sup);
+					gamma = bi_awgn.get_Bhattacharyya_param();
+				}
+				perr.wordErr.push_back(code.Bhattacharyya_bound(gamma));
+				break;            
+			}
+			/* Word-error by closed-form formula */
+			case DecType::BD_DEC: {
+				perr.wordErr.push_back(code.P_word(ps));
+				break;
+			}
+			default:
+			break;
+		}	
+	}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={\code{simDataPoints} function}, label={lst:be-simDataPoints}]
+	template <class CodeType, class T = codeword_field_t<CodeType>>
+	inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
+		SimRes<double> res;
+		/* ---------------- Get Code Info Only ---------------- */
+		if (cfg.sim.isInfoOnly) {
+			std::ostringstream buffer;
+			buffer << showall << code << "\n";
+			res.infoMsg = buffer.str();
+			return res;
+		}
+		/* ----------------- Get Code Simulation ---------------- */
+		/* Set deterministic seed for all threads */
+		RNG::seed(cfg.sim.seed);
+		
+		res.n = code.get_n();
+		res.k = code.get_k();
+		res.lenPerr = getNumOfPxPoints(cfg, res);
+		res.perr.reserve(res.lenPerr);
+		int points = (cfg.sim.stopEbN0 - cfg.sim.startEbN0) / cfg.sim.stepEbN0;
+		for (int j = 0; j < res.lenPerr; j++) {
+			/* Initialize simulation data for each px value */
+			Perr<double> perr;
+			perr.px = j * cfg.sim.stepPx;
+			for (int i = 0; i <= points; i++) {
+				/* Eb per msg symbol (Eb constituent) in dB */
+				double EbN0dB_const = (double)(cfg.sim.startEbN0 + i * cfg.sim.stepEbN0);
+				/* Compensate loss by rate (n/k) */
+				double EbN0dB_sup = EbN0dB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
+				AWGN awgn(EbN0dB_sup, 0.0, 2.0);
+				auto pe = awgn.get_pe();
+				auto ps = symbolErrorProb<T>(pe);
+				/* Store EbN0_const (dB) and p_e: x-axis (upper and lower) of the graphs */
+				if (j == 0) {
+					res.EbN0_const.push_back(EbN0dB_const);
+					res.peVals.push_back(ps);
+				}
+				/* Calculation of data points */
+				if (cfg.dec.isSim == false)
+				calcDataPoints(code, cfg, perr, ps, EbN0dB_sup);
+				/* Simulation of data points */
+				if (cfg.dec.isSim == true)
+				simDataPoints(code, cfg, perr, ps, EbN0dB_sup, EbN0dB_const);
+			}
+			res.perr.push_back(perr);
+		}
+		return res;
+	}	
+\end{lstlisting}
+
+\chapter{LUT table sample}
+\begin{lstlisting}[language={}, style={}, caption={LUT table for binary field}, label={lst:lut-F2}]
+	/* ########### ADD LUT ########## */
+	/* ----------- row[0] ----------- */
+	add_lut[0] = 1'd0;
+	add_lut[1] = 1'd1;
+	/* ----------- row[1] ----------- */
+	add_lut[2] = 1'd1;
+	add_lut[3] = 1'd0;
+	
+	/* ########### SUB LUT ########## */
+	/* ----------- row[0] ----------- */
+	sub_lut[0] = 1'd0;
+	sub_lut[1] = 1'd1;
+	/* ----------- row[1] ----------- */
+	sub_lut[2] = 1'd1;
+	sub_lut[3] = 1'd0;
+	
+	/* ########### MUL LUT ########## */
+	/* ----------- row[0] ----------- */
+	mul_lut[0] = 1'd0;
+	mul_lut[1] = 1'd0;
+	/* ----------- row[1] ----------- */
+	mul_lut[2] = 1'd0;
+	mul_lut[3] = 1'd1;
+	
+	/* ########### DIV LUT ########## */
+	/* ----------- row[0] ----------- */
+	div_lut[0] = 1'd0;
+	div_lut[1] = 1'd0;
+	/* ----------- row[1] ----------- */
+	div_lut[2] = 1'd0;
+	div_lut[3] = 1'd1;
+\end{lstlisting}
+
+\chapter{Code construction download}
+\begin{lstlisting}[caption={C++ code construction for Convolutional code with $(\mathrm{31}_8,\mathrm{33}_8)$}, label={lst:code-construction-export}]
+	#include "cecco.hpp"
+	
+	using namespace CECCO;
+	
+	using F = Fp<2>;
+	
+	int main() {
+		const std::initializer_list<unsigned> G_cc = {31,33}
+		ConvolutionalCode<F> C(G_cc, 3, termination_t::zero_terminated);
+		const size_t n = C.get_n();
+		const size_t k = C.get_k();
+		
+		Enc enc(RepC);
+		Dec dec(RepC, method_t::ML_soft);
+		Encinv encinv(RepC);
+		
+		/* Eb per msg symbol (Eb constituent) - in dB */
+		double EbN0dB = 4.0;
+		/* Eb per msg symbol (Eb super channel) - in dB */
+		EbN0dB = EbN0dB - 10 * log10(n) + 10 * log10(k);
+		
+		auto u = Vector <F>(k).randomize();
+		std::cout << "Random message:    u = " << u << std::endl;
+		Vector<F> u_hat;  
+		
+		BI_AWGN bi_awgn(EbN0dB);
+		LLRCalculator<F> LLRs(bi_awgn);
+		
+		u >> enc >> bi_awgn >> LLRs >> dec >> encinv >> u_hat;
+		
+		std::cout << "Message estimated: u_hat = " << u_hat << std::endl;
+		
+		return 0;
+	}	
+\end{lstlisting}
+
+\chapter{Environment setup}
+The system runs on a virtual machine (Ubuntu, JupyterHub-based UniServer). This section lists the installation steps in the order of the dependencies.
+
+\section{Emscripten and WebAssembly}
+Emscripten is installed with its SDK, \code{emsdk} (version 6.0.9) (see \Cref{sec:be-wasm}). The SDK also provides Node.js and \code{npm} (version 10.9.4).
+\begin{lstlisting}[language={}, title={Terminal}, caption={Installation of Emscripten}, label={lst:setup-emsdk}]
+	$ git clone https://github.com/emscripten-core/emsdk.git
+	$ cd emsdk
+	$ ./emsdk install latest
+	$ ./emsdk activate latest
+\end{lstlisting}
+The SDK tools must be on the \code{PATH}. The configuration is written to \code{\textasciitilde/.bashrc}. The terminals of JupyterHub do not load \code{.bashrc}, but \code{.profile}, so \code{.profile} must contain the line \code{source \textasciitilde/.bashrc}.
+
+\section{C++ compiler and CECCO library}
+The CECCO library is cloned from its repository, and the Clang compiler is installed with \code{apt}.
+\begin{lstlisting}[language={}, title={Terminal}, caption={Installation of the CECCO library and the compiler}, label={lst:setup-cecco}]
+	$ git clone https://github.com/christiansenger/cecco.git
+	$ sudo apt install clang
+\end{lstlisting}
+The installed compiler is Ubuntu clang 18.1.3 (target \code{x86\_64-pc-linux-gnu}). The Makefile finds the library and the back-end files through two environment variables, which are exported in \code{\textasciitilde/.bashrc}:
+\begin{lstlisting}[language={}, title={\code{\textasciitilde/.bashrc}}, caption={Path variables of the Makefile}, label={lst:setup-paths}]
+	export CECCO_LIB=/home/jovyan
+	export CECCO_WEB_ROOT=/home/jovyan/channel-coding-simulation
+\end{lstlisting}
+\code{CECCO\_LIB} is the directory that contains the \code{cecco} folder, and \code{CECCO\_WEB\_ROOT} is the project root (see \code{INCLUDES} in \Cref{sec:server}).
+
+\section{Node.js server}
+The server uses Node.js and Express (see \Cref{sec:server}). In the project directory, \code{npm init -y} creates \code{package.json}, and \code{npm install express} adds Express, which creates \code{package-lock.json} and the folder \code{node\_modules}.
+
+The public address of the server is stored in the environment variable \code{CECCO\_WEB\_SERVER}, so the code does not change between machines:
+\begin{lstlisting}[language={}, title={Terminal}, caption={Address of the web server}, label={lst:setup-server}]
+	$ echo 'export CECCO_WEB_SERVER="http://hopon.inue.science:3000"' >> ~/.bashrc
+	$ source ~/.bashrc
+\end{lstlisting}
+For a local run, the variable is set to \code{http://localhost:3000}. The frontend reads its address from \code{public/static-configs.json} (see \Cref{subsec:frontend-home}), which must contain the same value.
+
+\section{Job queue}
+The queue (see \Cref{sec:server}) needs BullMQ with its Redis connection, a Redis server and a JSON library for the C++ code:
+\begin{lstlisting}[language={}, title={Terminal}, caption={Installation of the job queue}, label={lst:setup-queue}]
+	$ npm install bullmq ioredis
+	$ sudo apt install redis-tools redis-server
+	$ sudo apt install nlohmann-json3-dev
+\end{lstlisting}
+Redis must run before \code{server.js} starts. The UniServer is not booted with \code{systemd}, so \code{systemctl start redis} fails with the message that the system has not been booted with systemd as init system. Redis is therefore started as a daemon:
+\begin{lstlisting}[language={}, title={Terminal}, caption={Start of Redis and the server}, label={lst:setup-start}]
+	$ redis-server --daemonize yes
+	$ node server.js
+\end{lstlisting}
+The versions of the packages are defined in \code{package.json} (see \Cref{lst:packages})
+\begin{lstlisting}[title={package.json}, caption={Package dependencies}, label={lst:packages}]
+	{
+		...
+		"dependencies": {
+			"bullmq": "^6.3.8",
+			"express": "^5.2.1",
+			"ioredis": "^6.0.0",
+		}
+	\end{lstlisting}
+	
+	\section{Tunnel to the public server}
+	The web server runs on the VM, which is not reachable from outside. \textit{Chisel} is a TCP tunneling tool that forwards a port of the VM to a port of a remote machine, similar to an SSH tunnel but without SSH access. It provides no public URL, HTTPS or firewall bypass. The client is started on the VM (see \Cref{lst:setup-chisel})
+	\begin{lstlisting}[language={}, title={Terminal}, caption={Installation and start of Chisel}, label={lst:setup-chisel}]
+		$ wget https://github.com/jpillora/chisel/releases/download/v1.12.0/chisel_1.12.0_linux_amd64.gz
+		$ gunzip chisel_1.12.0_linux_amd64.gz && mv chisel_1.12.0_linux_amd64 chisel
+		$ chmod +x chisel
+		$ ./chisel client --auth tunnel:<KEY> hopon.inue.science:8080 R:3000:127.0.0.1:3000 &
+	\end{lstlisting}
+	
+	\begin{itemize}
+		\item \code{client}: runs Chisel in client mode.
+		\item \code{--auth tunnel:<KEY>}: authenticates to the remote Chisel server.
+		\item \code{hopon.inue.science:8080}: the address of the remote Chisel server.
+		\item \code{R:3000:127.0.0.1:3000}: reverse forwarding. Port \code{3000} of the remote server leads to port \code{3000} of the VM.
+		\item \code{\&}: runs the process in the background.
+	\end{itemize}
+	
+	\chapter{CECCO Web Testing}
+	\label{app:webserver-test}
+	The behavior of the CECCO Web server under simultaneous access is tested with a simple Bash script that sends concurrent requests with the command-line tool \code{curl} \cite{curl} (\Cref{lst:test-server}).
+	\begin{lstlisting}[language={}, title={Terminal}, caption={Bash script for server testing in \code{test-server.sh}}, label={lst:test-server}]
+		// --------------------- test-server.sh --------------------- //
+		#!/bin/bash
+		URL="http://localhost:3000"
+		
+		BODIES=(
+		'{"fieldVal":1,"polyVec":"0","extFieldVal":1}'
+		'{"fieldVal":2,"polyVec":"0","extFieldVal":2}'
+		'{"fieldVal":3,"polyVec":"0","extFieldVal":3}'
+		# ... add up to 10 different valid combinations
+		)
+		
+		i=0
+		for body in "${BODIES[@]}"; do
+		i=$((i+1))
+		curl -s -w "  [user $i: HTTP %{http_code}, %{time_total}s]\n" \
+		-X POST "$URL/wasm" \
+		-H "Content-Type: application/json" \
+		-d "$body" &
+		done
+		wait
+	\end{lstlisting}
+	
+\end{appendix}

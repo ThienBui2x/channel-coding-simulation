@@ -1,0 +1,33 @@
+% reference curve: RPTU channel-codes database, LDPC_5G_BG2_N64_K48 (80,48), ML, soft
+%NOTE: some last data points are manually deleted for consistency purpose
+% pxVal: 0
+% errKey: wordTot
+\addplot[
+color={rgb,255:red,0;green,0;blue,255},
+line width=0.5pt
+]
+coordinates {
+(2, 0.09506)
+(2.1, 0.08361)
+(2.2, 0.07022)
+(2.3, 0.06431)
+(2.4, 0.05612)
+(2.5, 0.05141)
+(2.6, 0.04496)
+(2.7, 0.04122)
+(2.8, 0.0333)
+(2.9, 0.02325)
+(3, 0.01824)
+(3.1, 0.01435)
+(3.2, 0.01178)
+(3.3, 0.009656)
+(3.4, 0.008093)
+(3.5, 0.006612)
+(3.6, 0.005041)
+(3.7, 0.004187)
+(3.8, 0.00342)
+(3.9, 0.002716)
+(4, 0.00224)
+};
+
+\addlegendentry{P$_{\mathrm{w,err}}$ LDPC\_5G\_BG2\_N64\_K48 [F2;80,48] ML\_dec (soft) (ref)}

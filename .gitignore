@@ -13,12 +13,6 @@ output/
 *.out
 *.log
 
-# All latex output files
-*.tex
-*.aux
-*.gz
-*.pdf
-
 # All test .cpp files
 test_func.cpp
 codes/sims.cpp
@@ -37,3 +31,18 @@ public/static-configs.json
 # Jupiter Notebook files
 *.ipynb
 .ipynb_checkpoints/
+
+# Core LaTeX build files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Latex bibliography
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*-blx.bib

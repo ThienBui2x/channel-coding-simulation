@@ -1,0 +1,767 @@
+\chapter{Theoretical background}
+This chapter summarizes the channel coding theory on which the software implementation is built. Each section follows the cited source, and proofs are omitted.
+
+\section{Finite fields}
+\label{sec:bg-finite-fields}
+In the scope of this project, we are only interested in the finite fields $\mathbb{F}_q$ with $q$ elements and their extension fields $\mathbb{F}_Q$ with $Q=q^m$ elements, where $q$ is prime and $m\in\mathbb{N}$. Unless cited otherwise, the material in this section follows the standard treatment of Huffman and Pless \cite[Ch.~3]{HuffmanPlessECC}.
+
+\subsection{Polynomials and the Euclidean algorithm}
+\label{sub:bg-polynomials}
+Let $\mathbb{F}_q[x]$ denote the ring of polynomials $f(x)=a_0+a_1x+\dots+a_nx^n$ with $a_i\in\mathbb{F}_q$. If $a_n\neq 0$, then $n=\deg f(x)$ is the \textit{degree} of $f$, and $f$ is \textit{monic} if $a_n=1$. For any $f(x)$ and any non-zero $h(x)$, there exist unique polynomials $u(x)$ and $r(x)$ such that
+\begin{equation}
+	f(x)=h(x)\,u(x)+r(x),\qquad r(x)=0 \ \text{ or } \ \deg r(x)<\deg h(x),
+	\label{eq:division-alg}
+\end{equation}
+which is the \textit{division algorithm}. The \textit{greatest common divisor} $\gcd(f,h)$ is the monic polynomial of highest degree dividing both. Since $\gcd(f,h)=\gcd(h,r)$, repeating the division until the remainder vanishes gives the \textit{Euclidean algorithm}. Running it backwards yields polynomials $s(x)$ and $t(x)$ with
+\begin{equation}
+	s(x)f(x)+t(x)h(x)=\gcd\bigl(f(x),h(x)\bigr),
+	\label{eq:euclid-alg}
+\end{equation}
+
+A non-constant polynomial in $\mathbb{F}_q[x]$ is \textit{irreducible} if it cannot be written as a product of two polynomials of positive degree in $\mathbb{F}_q[x]$.
+
+\subsection{Constructing finite fields and subfields}
+\label{sub:bg-fields-subfields}
+Let $f(x)\in\mathbb{F}_q[x]$ be irreducible of degree $m$. Since $f(x)$ is irreducible, the \textit{residue class ring} $\mathbb{F}_q[x]/(f(x))$ is a \textit{field}. By the division algorithm, every class contains exactly one polynomial of degree at most $m-1$, so
+\begin{equation}
+	\mathbb{F}_q[x]/(f(x))=\{\,g_0+g_1x+\dots+g_{m-1}x^{m-1} : g_i\in\mathbb{F}_q\,\}
+	\label{eq:finite-fields}
+\end{equation}
+has $Q$ elements and is denoted $\mathbb{F}_{Q}$. Addition is component-wise, and multiplication is polynomial multiplication followed by reduction using $f(\alpha)=0$.
+
+The non-zero elements $\mathbb{F}_{Q}^{*}$ form a cyclic group of order $Q-1$; a generator is called a \textit{primitive element}. If $\alpha$ is primitive, then $\mathbb{F}_{Q}=\{0,1,\alpha,\dots,\alpha^{Q-2}\}$. An irreducible polynomial is \textit{primitive} if its roots are primitive elements.
+
+Furthermore, $\mathbb{F}_{q^r}$ is a subfield of $\mathbb{F}_{Q}$ if and only if $r\mid m$, and its elements are exactly those satisfying $x^{q^r}=x$.
+
+\subsection{Finite field arithmetic}
+\label{sub:bg-field-arithmetic}
+From \Cref{sub:bg-fields-subfields}, the elements of $\mathbb{F}_{Q}$ are the residue classes $[g(x)]$ modulo $f(x)$, each represented by a polynomial of degree less than $m$. Following \cite[Sect.~11.1]{SengerBookChapter}, the four arithmetic operations are defined as follows.
+
+Two elements are added and multiplied as ordinary polynomials. Whereas the result of addition already has degree less than $m$, the product case is then reduced modulo $f(x)$, i.e., replaced by the remainder of the division algorithm (\Cref{eq:division-alg}). This keeps the result within degree less than $m$.
+
+Since both $(\mathbb{F}_{Q},+)$ and $(\mathbb{F}_{Q}^{*},\cdot)$ are \textit{abelian} groups, subtraction and division operations are the addition and multiplication of the respective inverse elements. The additive inverse $-b$ is obtained by negating every coefficient modulo $q$. The multiplicative inverse is computed with the Euclidean algorithm (\Cref{eq:euclid-alg}).
+
+Moreover, the same rules apply to the prime field $\mathbb{F}_q$. Elements are then plain integers, so no polynomial reduction is required: addition and multiplication are simply taken modulo the prime $q$.
+
+\subsection{Cyclotomic cosets}
+\label{sub:bg-cyclo-cosets}
+Let $\alpha$ belong to a finite field $\mathbb{F}_q$, and $\beta$ be a primitive element of it. Thus, every non-zero $\alpha$ is $\beta^s$ for some $s$. The \textit{$q$-cyclotomic coset of $s$ modulo $n$} is
+\begin{equation}
+	C_s=\{\,s,\;sq,\;sq^2,\;\dots,\;sq^{d-1}\,\}\bmod n,
+	\label{eq:cyclo-cosets}
+\end{equation}
+where $d$ is the smallest positive integer with $sq^d\equiv s \pmod n$. Distinct cosets are disjoint and together partition $\{0,1,\dots,n-1\}$.
+
+\section{Channel coding}
+\label{sec:bg-channel-coding}
+This section describes the channels models and their capacity used in the project. Unless cited otherwise, the material in this section follows the standard treatment of Senger \cite[Ch.~2]{SengerBookChapter}.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{fig/bg-comm-channel.png}
+	\caption{Communication channel (redrawn from Fig.~1.1 in \cite{HuffmanPlessECC})}
+	\label{fig:bg-comm-channel}
+\end{figure}
+
+\Cref{fig:bg-comm-channel} shows a communication system that transmits messages from a source to a recipient through a noisy channel. Shannon \cite{6773067} showed that, with proper encoding before transmission, the receiver can recover the information with arbitrarily small error probability, as long as the code rate stays below the channel capacity. On the source side, the \textit{Encoder} adds redundancy to the message $\mathbf{u}$ and forms the codeword $\mathbf{c}$. After transmission, the receiver observes a vector $\mathbf{r} = \mathbf{c} + \mathbf{e}$, with an error pattern $\mathbf{e}$ caused by channel noise. The \textit{Decoder} first detects and corrects these errors and then removes the redundancy, producing an estimate $\hat{\mathbf{u}}$ of the message.
+
+\subsection{Channel models}
+\label{sub:bg-channel-models}
+The \textit{super channel} consists of the encoder, the \textit{constituent channel} and the decoder. Transmitting $n$ bits instead of $k$ requires an energy of $nE_b$ instead of $kE_b$ for the same message. The energy per transmitted bit is therefore scaled down by the code rate $R=k/n$:
+\begin{equation}
+	E_{b,\mathrm{super}}\cdot\frac{k}{n} = E_{b,\mathrm{constituent}}
+	\quad\Longleftrightarrow\quad
+	\frac{E_{b,\mathrm{const}}}{N_0} = \frac{E_{b,\mathrm{super}}}{N_0} - 10\log_{10}(n) + 10\log_{10}(k) \quad \text{(dB)}.
+	\label{eq:ebn0-super}
+\end{equation}
+
+The non-negative term $10\log_{10}(n/k)$ is called \textit{rate penalty}. In the following sections, $E_b/N_0$ always refers to the super channel. The code bits are transmitted over an AWGN channel with BPSK and hard decision. The error probability of one prime-symbol, i.e., one element of $\mathbb{F}_q$, is the crossover probability $p_e$ of the elementary \textit{binary-symmetric channel} (BSC) that carries the code symbols:
+\begin{equation}
+	p_e = \frac{1}{2}\,\mathrm{erfc}\Bigl(\sqrt{E_b/N_0}\Bigr)
+	= \operatorname{Q}\Bigl(\sqrt{2E_b/N_0}\Bigr).
+	\label{eq:pe-sdmec}
+\end{equation}
+
+This expression is exact for $m=1$. For an extension field with $m>1$, it is used as the \textit{symbol error probability} (SEP) of an $\mathbb{F}_Q$ symbol. Since the channel is memoryless and the noise samples are i.i.d., the $m$ prime-field components of a symbol are disturbed independently, so the SEP is
+\begin{equation}
+	p_s = 1-(1-p_e)^m.
+	\label{eq:ps-sdmec}
+\end{equation}
+For $q\neq2$, $p_e$ and $p_s$ are still calculated from the AWGN channel, so they do not correspond to a physical modulation of $\mathbb{F}_q$ symbols.
+
+If input and output share the same set of $Q$ symbols, the channel is modelled as a \textit{symmetric discrete memoryless channel} (SDMC) (\Cref{fig:bg-sdmc}): every symbol is received correctly with probability $1-p_s$, and $p_s$ is distributed equally over the $Q-1$ wrong symbols.
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}[t]{0.45\textwidth}
+		\centering
+		\includegraphics[width=0.85\textwidth]{fig/bg-sdmc.png}
+		\caption{SDMC}
+		\label{fig:bg-sdmc}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[t]{0.45\textwidth}
+		\centering
+		\includegraphics[width=0.85\textwidth]{fig/bg-sdmec.png}
+		\caption{SDMEC}
+		\label{fig:bg-sdmec}
+	\end{subfigure}
+	\caption{Transition probability diagrams channel models (redrawn from Fig.~2.13 and Fig.~2.14 in \cite{SengerBookChapter})}
+\end{figure}
+
+If an additional erasure output $\mathrm{X}$ with probability $p_x$ is included, chosen independently of $E_{b,\mathrm{sup}}/N_0$ (with $p_s+p_x \leq 1$), we obtain the \textit{symmetric discrete memoryless erasure channel} (SDMEC) (\Cref{fig:bg-sdmec}) with
+\begin{equation}
+	P(r\mid c)=
+	\begin{cases}
+		1-p_s-p_x, & r=c,\\[1mm]
+		\dfrac{p_s}{Q-1}, & r\neq c,\; r\neq\mathrm{X},\\[2mm]
+		p_x, & r=\mathrm{X}.
+	\end{cases}
+	\label{eq:px-sdmec}
+\end{equation}
+
+The soft-input channel instead uses the \textit{binary-input} AWGN (BI-AWGN) channel. Each code bit (in $\{0,1\}$) is first converted by an NRZ mapping (with fixed $a=0$ and $b=2$ in this project), into a real channel input. Gaussian noise of variance $\sigma^2$ is then added to every input.
+
+\subsection{Channel capacity and Shannon limit}
+\label{sub:bg-shannon-limit}
+The capacity of the BI-AWGN channel with noise standard deviation $\sigma$ is
+\begin{equation}
+	C_{\text{BI-AWGN}}(\sigma)
+	= -\int_{-\infty}^{\infty} f_{Y^*}(x)\log_2 f_{Y^*}(x)\,\mathrm{d}x
+	- \log_2\bigl(\sigma\sqrt{2\pi e}\bigr),
+	\label{eq:cap-biawgn}
+\end{equation}
+where $f_{Y^*}$ is the density of the channel output for equiprobable inputs.
+The Shannon limit, i.e., the smallest $E_b/N_0$ for which $C = R$, approaches
+$\ln 2 \approx -1.6$~dB as $R \to 0$.
+
+For the SDMEC of $Q$ elements with symbol error probability $p_s$ and symbol
+erasure probability $p_\times$, the capacity is
+\begin{equation}
+	C_{\text{SDMEC}}(p_s, p_\times)
+	= (1-p_\times)\bigl(\log_2(Q) - h_2(p_s) - p_s\log_2(Q-1)\bigr).
+	\label{eq:cap-sdmec}
+\end{equation}
+
+Both quantities are fundamental bounds: reliable transmission is only possible when the code rate stays below the capacity, or equivalently, when $E_b/N_0$ stays above the Shannon limit.
+
+\section{Linear codes}
+\label{sec:bg-lin-codes}
+This section develops the general theory of linear codes, which are defined as subspaces of a vector space over a finite field (\Cref{sec:bg-finite-fields}). Then, the \textit{generator matrix} and the \textit{parity-check matrix} are introduced, which are used for efficient encoding and decoding, respectively. Unless cited otherwise, the material in this section (up to \Cref{sub:bg-intro-dec}) follows the standard treatment of Lin and Costello \cite[Sect.~3.1]{LinCostelloECC}, while the remaining parts follow Senger \cite[Ch.~4]{SengerBookChapter}.
+
+\subsection{Definitions}
+\label{sub:bg-lin-codes-def}
+A code over the finite field $\mathbb{F}_Q$ of length $n$ is called \textit{linear} if it forms a $k$-dimensional linear subspace of $\mathbb{F}_Q^n$. Such a code is denoted by $\mathcal{C}[\mathbb{F}_Q;n,k]$. The number $k$ is the \textit{dimension} of $\mathcal{C}$, and the difference $n-k$ is called the \textit{redundancy} of the code. The code contains $Q^{k}$ codewords with $R = k/n$.
+
+\subsection{Generator matrix $\mathbf{G}$}
+\label{sub:bg-Gmat}
+A \textit{generator matrix} $\mathbf{G}$ of $\mathcal{C}[\mathbb{F}_Q;n,k]$ is a $k \times n$ matrix whose rows form a basis of the code. Because of the non-uniqueness of $\mathbf{G}$, elementary row operations can be applied to bring it into a \textit{standard} form, which contains a $k \times k$ identity matrix $\mathbf{I}$ on the left and a matrix $\mathbf{G'}$ of size $k \times (n-k)$ on the right
+\begin{equation}
+	\mathbf{G_{sys}}=\mathbf{I} \mid \mathbf{G'}.
+	\label{eq:G-sys}
+\end{equation}
+
+\subsection{Encoding}
+\label{sub:bg-intro-enc}
+This is a a one-to-one mapping from information messages $\mathbf{u} \in \mathbb{F}_Q^{k}$ to codewords in $\mathcal{C}$, defined by
+\begin{equation}
+	\mathbb{F}_Q^{k} \to \mathcal{C}, \qquad
+	\mathbf{u} \mapsto \mathbf{uG}.
+	\label{eq:encoding}
+\end{equation}
+
+When a $\mathbf{G_{sys}}$ is used, this mapping takes a particularly simple form: $\mathbf{uG} = (\mathbf{u} \mid \mathbf{uG'})$, i.e., the first $k$ symbols of the codeword coincide with the information vector $\mathbf{u}$, while the remaining $n-k$ symbols are parity symbols computed as $\mathbf{uG'}$.
+
+\subsection{Parity-check matrix $\mathbf{H}$}
+\label{sub:bg-Hmat}
+A \textit{parity-check matrix} $\mathbf{H}$ of $\mathcal{C}[\mathbb{F}_Q;n,k]$ is a $(n-k) \times n$ matrix satisfying
+\begin{equation}
+	\mathbf{Hc}^T = \mathbf{0},
+	\label{eq:H-mat}
+\end{equation}
+for every codeword $\mathbf{c} \in \mathcal{C}$. Thus, the code $\mathcal{C}$ is precisely the (right) kernel of $\mathbf{H}$ in $\mathbb{F}_Q^{n}$.
+
+Since every row of $\mathbf{G}$ is a codeword, we obtain the fundamental orthogonality relation $\mathbf{G}\mathbf{H}^T = \mathbf{0}$. In the special case where $\mathbf{G}=\mathbf{G_{sys}}$, the corresponding $\mathbf{H}$ is 
+\begin{equation}
+	\mathbf{H_{sys}}= \bigl((-\mathbf{G'})^T \mid \mathbf{I}\bigr),
+	\label{eq:H-sys}
+\end{equation}
+where the minus sign can be omitted in the binary case.
+
+\subsection{Decoding}
+\label{sub:bg-intro-dec}
+The received vector is $\mathbf{r}=\mathbf{c}+\mathbf{e}$, where $\mathbf{c}$ is the transmitted codeword and $\mathbf{e}$ the error pattern. Since the decoder cannot know $\mathbf{e}$ with certainty, it selects the most plausible codeword given $\mathbf{r}$. If all codewords are equally likely, the strategy that minimizes the probability of a decoding error is to choose the codeword that is most likely to have produced $\mathbf{r}$. This strategy is called \textit{maximum likelihood decoding} (MLD).
+
+\subsection{Hamming weight and distance}
+\label{sub:bg-wH-dmin}
+The \textit{Hamming weight} of a vector $\mathbf{x} = (x_0, x_1, \dots, x_{n-1})$ is the number of its non-zero components, denoted by $w_H(\mathbf{x})$
+\begin{equation}
+	w_H : \mathbb{F}_Q^{n} \to \mathbb{N}_0.
+	\label{eq:wH}
+\end{equation}
+
+The \textit{Hamming distance} between two vectors $\mathbf{x}$ and $\mathbf{y}$ of equal length is the number of positions in which they differ, denoted by $d_H(\mathbf{x},\mathbf{y})$. It is a metric and is related to the Hamming weight by
+\begin{equation}
+	d_H(\mathbf{x},\mathbf{y}) = w_H(\mathbf{x}-\mathbf{y}).
+	\label{eq:dH}
+\end{equation}
+
+The \textit{minimum distance} of a code $\mathcal{C}$, denoted $d_{\min}$, is the smallest $w_H$ between any two distinct codewords. Since $\mathcal{C}$ is linear, the difference of two distinct codewords is again a non-zero codeword. Therefore
+\begin{equation}
+	d_{\min} = \min_{\mathbf{c} \in \mathcal{C},\, \mathbf{c} \neq \mathbf{0}} w_H(\mathbf{c}),
+	\label{eq:dmin}
+\end{equation}
+so it suffices to examine the $Q^k-1$ non-zero codewords instead of all pairs. It determines the error-control capability of the code: a code with $d_{\min}$ can detect up to $d_{\min}-1$ \textit{symbol errors} and correct up to $t_{max}=\lfloor (d_{\min}-1)/2 \rfloor$ errors.
+
+\subsection{Dual codes}
+\label{sub:bg-dual-codes}
+Let $\langle \mathbf{x},\mathbf{y}\rangle = \sum_{i=0}^{n-1} x_i y_i$ denote the standard inner product on $\mathbb{F}_Q^n$. The \textit{dual code} of a $\mathcal{C}[\mathbb{F}_Q;n,k]$ is the set of all vectors orthogonal to every codeword,
+\begin{equation}
+	\mathcal{C}^{\perp} = \{\mathbf{x}\in\mathbb{F}_Q^n : \langle \mathbf{x},\mathbf{c}\rangle = 0 \ \text{for all } \mathbf{c}\in\mathcal{C}\}.
+	\label{eq:dual-codes}
+\end{equation}
+
+It is a linear code $\mathcal{C}^{\perp}[\mathbb{F}_Q;n,n-k]$ and satisfies $(\mathcal{C}^{\perp})^{\perp}=\mathcal{C}$. Directly from \Cref{sub:bg-Gmat} and \Cref{sub:bg-Hmat}, the $\mathbf{H}$ of $\mathcal{C}$ is a $\mathbf{G}$ of $\mathcal{C}^{\perp}$, and $\mathbf{G}$ of $\mathcal{C}$ is a $\mathbf{H}$ of $\mathcal{C}^{\perp}$. A code is called \textit{self-orthogonal} if $\mathcal{C}\subseteq\mathcal{C}^{\perp}$ and \textit{self-dual} if $\mathcal{C}=\mathcal{C}^{\perp}$, which requires $k=n/2$. Note that, unlike in real vector spaces, $\mathcal{C}$ and $\mathcal{C}^{\perp}$ may intersect non-trivially over finite fields, so $\mathcal{C}^{\perp}$ is not a complement of $\mathcal{C}$ in general.
+
+\subsection{MacWilliams identity and Weight enumerator}
+\label{sub:bg-mac-williams}
+The \textit{weight distribution} of a code $\mathcal{C}[\mathbb{F}_Q;n,k]$ is the sequence $(A_0,\dots,A_n)$, where $A_i$ is the number of codewords of Hamming weight $i$. It is conveniently described by the \textit{weight enumerator}
+\begin{equation}
+	A^{(\mathcal{C})}(x)=\sum_{i=0}^{n}A_i\,x^{i}.
+	\label{eq:w-enum}
+\end{equation}
+The \textit{MacWilliams identity} relates the $A^{(\mathcal{C})}(x)$ to that of its dual code:
+\begin{equation}
+	A^{(\mathcal{C}^{\perp})}(x)=\frac{1}{|\mathcal{C}|}\,(1+(Q-1)x)^{n}\,A^{(\mathcal{C})}\!\left(\frac{1-x}{1+(Q-1)x}\right),
+	\qquad |\mathcal{C}|=Q^k.
+	\label{eq:macwilliams}
+\end{equation}
+
+\section{Linear code families}
+\label{sec:bg-lin-code-families}
+This section introduces the code families used in our simulation framework. For each family, we give the construction, the parameters $\mathcal{C}[\mathbb{F}_Q;n,k]$ with $d_{\min}$, and its dual code (if it exists). Different decoders are introduced separately in \Cref{sec:bg-linear-code-dec}. Each subsection follows a different source, which is cited at its beginning, and proofs are omitted.
+
+\subsection{Repetition and Single parity-check codes}
+\label{sub:bg-rep-spc}
+Following \cite[Sect.~3.4 and Sect.~4.3]{SengerBookChapter}, we introduce the \textit{repetition} code (RepC) and its dual, \textit{single parity-check} code (SPCC).
+
+The $Q$-ary RepC of length $n$ repeats one information symbol $n$ times. Its generator matrix is
+\begin{equation}
+	\mathbf{G} = [\,1\;1\;\cdots\;1\,] \in \mathbb{F}_Q^{1\times n},
+	\label{eq:rep-Gmat}
+\end{equation}
+so the codewords are the constant vectors $(a,a,\dots,a)$, $a\in\mathbb{F}_Q$. Any two distinct codewords differ in all $n$ positions, hence $d_{\min}=n$. A possible parity-check matrix is
+\begin{equation}
+	\mathbf{H}=
+	\begin{bmatrix}
+		1 & -1 & 0 & \cdots & 0\\
+		1 & 0 & -1 & \cdots & 0\\
+		\vdots & & & \ddots & \vdots\\
+		1 & 0 & \cdots & 0 & -1
+	\end{bmatrix}
+	\in \mathbb{F}_Q^{(n-1)\times n}.
+	\label{eq:rep-Hmat}
+\end{equation}
+where $-1$ are replaced by $1$ in binary case, since only two codewords $\mathbf 0$ and $\mathbf 1$ are available.
+
+The dual of the RepC is the SPPC 
+\begin{equation}
+	\mathcal{C}^\perp=\Big\{\mathbf c\in\mathbb{F}_Q^n : \textstyle\sum_{i=0}^{n-1} c_i=0\Big\},
+	\label{eq:spcc-def}
+\end{equation}
+with $\mathbf{H}=[1\;1\;\cdots\;1]$, $\mathbf{G}$ equal to the $\mathbf{H_{RepC}}$ above, and $d_{\min}=2$.
+
+\subsection{Hamming and Simplex codes}
+\label{sub:bg-ham-sim}
+Following \cite[Sect.~3.5 and Sect.~4.3]{SengerBookChapter}, we introduce the \textit{Hamming codes} (HamC) and its dual, \textit{simplex codes} (SimC).
+
+HamC are \textit{single-error-correcting} codes with a very simple structure: its $\mathbf{H}$ is built so that every single-symbol error produces a distinct syndrome. For $s\ge 2, s\in\mathbb{N}$, HamC is defined with parameters
+\begin{equation}
+	n=\frac{Q^s-1}{Q-1},\qquad k=n-s,\qquad d_{\min}=3.
+	\label{eq:hamc}
+\end{equation}
+
+The \textit{Hamming balls} of radius $(t_{max}=1)$ around the codewords cover the whole space $\mathbb{F}_Q^n$, thus they are therefore \textit{perfect} codes. For $Q=2$, the columns are all non-zero binary $s$-tuples and $n=2^s-1$. For $s=3$ we obtain the $\mathcal{C}[\mathbb{F}_2;7,4]$ code
+\begin{equation}
+	\mathbf{H}_3=
+	\begin{bmatrix}
+		1&0&1&1&1&0&0\\
+		1&1&0&1&0&1&0\\
+		0&1&1&1&0&0&1 
+	\end{bmatrix}.
+	\label{eq:ham-Hmat}
+\end{equation}
+
+The SimC is then denoted as $\mathcal{C}[\mathbb{F}_Q;\tfrac{Q^s-1}{Q-1},s]$. All its non-zero codewords have the same weight $Q^{s-1}$, so $d_{\min}=Q^{s-1}$.
+
+\subsection{Reed--Muller codes}
+\label{sub:bg-rm}
+Following \cite[Sect.~4.3]{LinCostelloECC}, Reed--Muller codes (RMC) are a classical family of \textit{multiple-error-correcting} codes. In this project, we restrict to the binary case. Thus, parameter $m$ indicates the \textit{exponent} of RMC, not extension degree. For $m\ge1$ and $0\le r\le m$, the code $\mathrm{RM}(r,m)$ is the set of evaluation vectors of Boolean polynomials of degree at most $r$ in $m$ variables,
+\begin{equation}
+	\mathrm{RM}(r,m)=\Big\{\big(f(\mathbf{x})\big)_{\mathbf{x}\in\mathbb{F}_2^m} : f\in\mathbb{F}_2[x_1,\dots,x_m],\ \deg f\le r\Big\},
+	\label{eq:rm-def}
+\end{equation}
+where addition is XOR and multiplication is AND, so each codeword lists the values of $f$ at all $2^m$ points of $\mathbb{F}_2^m$.
+
+To describe a generator matrix, let $\mathbf v_0=(1,\dots,1)\in\mathbb{F}_2^{2^m}$ and let $\mathbf v_i$ ($1\le i\le m$) be the evaluation vector of the variable $x_i$, i.e., alternating blocks of $2^{i-1}$ zeros and $2^{i-1}$ ones:
+\begin{equation}
+	\mathbf v_i=(\underbrace{0\cdots0}_{2^{i-1}}\underbrace{1\cdots1}_{2^{i-1}}\ \underbrace{0\cdots0}_{2^{i-1}}\underbrace{1\cdots1}_{2^{i-1}}\cdots).
+	\label{eq:rm-cw}
+\end{equation}
+The rows of a generator matrix are $\mathbf v_0$ together with all component-wise products $\mathbf v_{i_1}\mathbf v_{i_2}\cdots\mathbf v_{i_j}$ of at most $r$ distinct vectors. A product of $j$ such vectors has Hamming weight $2^{m-j}$, and counting these monomials gives the parameters
+\begin{equation}
+	n=2^m,\qquad k=\sum_{i=0}^{r}\binom{m}{i},\qquad d_{\min}=2^{m-r}.
+	\label{eq:rm-prop}
+\end{equation}
+The codes are nested, $\mathrm{RM}(0,m)\subset\mathrm{RM}(1,m)\subset\cdots\subset\mathrm{RM}(m,m)$, and the dual of an RM code is again an RM code, $\mathrm{RM}(r,m)^\perp=\mathrm{RM}(m-r-1,m)$. Special cases are the RepC $\mathrm{RM}(0,m)$, the even-weight (SPCC) $\mathrm{RM}(m-1,m)$, and the full space $\mathrm{RM}(m,m)$.
+
+\subsection{Cyclic codes}
+\label{sub:bg-cyclic-codes}
+Following \cite[Ch.~4]{HuffmanPlessECC}, a $\mathcal{C}[\mathbb{F}_Q;n,k]$ is \textit{cyclic} if every cyclic shift of a codeword is again a codeword, i.e., $(c_0,\dots,c_{n-1})\in\mathcal{C}\Rightarrow(c_{n-1},c_0,\dots,c_{n-2})\in\mathcal{C}$. Identifying $\mathbf{c}$ with $c(x)=c_0+c_1x+\cdots+c_{n-1}x^{n-1}$, a cyclic shift is the multiplication by $x$ modulo $x^n-1$. Hence $\mathcal{C}$ is cyclic if and only if it is an ideal of the ring $\mathbb{F}_q[x]/(x^n-1)$.
+
+Every cyclic code is generated by a unique monic polynomial $g(x)$ of minimal degree in $\mathcal{C}$, called the \textit{generator polynomial}, which divides $x^n-1$. The code has dimension $k=n-\deg g(x)$ and consists of all multiples of $g(x)$,
+\begin{equation}
+	\mathcal{C}=\{\,u(x)\,g(x)\;:\;\deg u(x)<k\,\},
+	\label{eq:cyclic-def}
+\end{equation}
+where $u(x)=u_0+\cdots+u_{k-1}x^{k-1}$ is the message polynomial. A standard encoder (\Cref{sub:bg-intro-enc}) instead uses
+\begin{equation}
+	c(x)=x^{n-k}u(x)-\big(x^{n-k}u(x)\bmod g(x)\big),
+	\label{eq:cyclic-cw}
+\end{equation}
+which places the message in the last $k$ coordinates. The \textit{parity-check polynomial} is $h(x)=(x^n-1)/g(x)$, and the dual code is again cyclic, generated by the reciprocal polynomial of $h(x)$.
+
+\subsection{Bose--Chaudhuri--Hocquenghem codes}
+\label{sub:bg-bch}
+Following \cite[Sect.~5.1]{HuffmanPlessECC}, \textit{Bose--Chaudhuri--Hocquenghem codes} codes (BCHC) are cyclic codes (\Cref{sub:bg-cyclic-codes}) designed to exploit the BCH bound. Let $\gcd(n,q)=1$ and let $\alpha$ be a primitive $n$-th root of unity in $\mathbb{F}_{q^m}$ . For a start index $b$ and a designed distance $2\le\delta\le n$, the \textit{defining set} is
+\begin{equation}
+	T = C_b \cup C_{b+1} \cup \dots \cup C_{b+\delta-2},
+	\label{eq:bch-def-T}
+\end{equation}
+where $C_i$ is the $q$-cyclotomic coset modulo $n$ containing $i$ (\Cref{sub:bg-cyclo-cosets}). Since $T$ is a union of cosets, the generator polynomial
+\begin{equation}
+	g(x)=\prod_{i\in T}(x-\alpha^i)
+	\label{eq:bch:g(x)}
+\end{equation}
+has coefficients in $\mathbb{F}_q$. The code has length $n$ and dimension $k=n-|T|$. Since $T$ contains the $\delta-1$ consecutive exponents $b,\dots,b+\delta-2$, the BCH bound guarantees $d_{\min}\ge\delta$, which is only a lower bound. Moreover, $|T|\ge\delta-1$, hence $k\le n-\delta+1$.
+
+The code is called \textit{narrow-sense} if $b=1$, and \textit{primitive} if $n=q^m-1$, i.e., if $\alpha$ is a primitive element of $\mathbb{F}_{q^m}$. In general, $m=\mathrm{ord}_n(q)$ is the smallest integer with $n\mid q^m-1$.
+
+\subsection{Reed--Solomon codes}
+\label{sub:bg-rs}
+Following \cite[Sect.~5.2]{HuffmanPlessECC}, let $n\mid(Q-1)$. The \textit{Reed--Solomon} codes (RSC) over $\mathbb{F}_Q$ is the BCH-type code whose defining set is not enlarged by cyclotomic cosets. Since $\mathrm{ord}_n(Q)=1$, all $Q$-cyclotomic cosets modulo $n$ have size $1$, so the defining set is simply the run $T=\{b,b+1,\dots,b+\delta-2\}$ modulo $n$. Hence $|T|=\delta-1$ and $k=n-\delta+1$. The BCH bound gives $d_{\min}\ge\delta=n-k+1$ and the Singleton bound gives $d_{\min}\le n-k+1$, so $d_{\min}=n-k+1$, i.e., RS codes are \textit{maximum distance separable} (MDS). If $\alpha\in\mathbb{F}_Q$ has order $n$ and $b=1$, the code is narrow-sense and can be written in evaluation form,
+\begin{equation}
+	\mathcal{C}=\big\{(u(1),u(\alpha),\dots,u(\alpha^{n-1})) \;:\; u\in\mathbb{F}_Q[x],\ \deg u<k\big\}.
+	\label{eq:rs-def}
+\end{equation}
+The case $n=Q-1$ is called \textit{primitive}.
+
+Conversely, every BCH code over $\mathbb{F}_q$ is the subfield subcode (\Cref{sub:bg-fields-subfields}) of an RS code over $\mathbb{F}_Q$ with the same primitive $n$-th root of unity $\alpha$,
+\begin{equation}
+	\mathrm{BCH}=\mathrm{RS}\cap\mathbb{F}_q^n ,
+	\label{eq:rs-vs-bch}
+\end{equation}
+i.e., it consists of those RS codewords whose coordinates all lie in $\mathbb{F}_q$.
+
+\subsection{Generalized Reed--Solomon (GRS) codes}
+\label{sub:bg-grs}
+Following \cite[Sect.~5.3]{HuffmanPlessECC}, let $1\le n\le Q$, let $\mathbf a=(a_0,\dots,a_{n-1})$ be a \textit{locator} vector of distinct elements of $\mathbb{F}_Q$, and let $\mathbf d=(d_0,\dots,d_{n-1})$ be a \textit{multiplier} vector of non-zero (not necessarily distinct) elements of $\mathbb{F}_Q$. The GRS code of dimension $k\le n$ is
+\begin{equation}
+	\mathrm{GRS}_k(\mathbf a,\mathbf d)=\big\{(d_0u(a_0),\,d_1u(a_1),\dots,d_{n-1}u(a_{n-1})) \;:\; u\in\mathbb{F}_Q[x],\ \deg u<k\big\}.
+	\label{eq:grs-def}
+\end{equation}
+A non-zero $u$ has at most $k-1$ zeros, so every non-zero codeword has weight at least $n-k+1$. Together with the Singleton bound this gives $d_{\min}=n-k+1$, i.e., GRS codes are MDS. The narrow-sense RS codes are the special case $a_i=\alpha^i$ and $\mathbf d=\mathbf 1$, whereas a general GRS code need not be cyclic. The dual of $\mathrm{GRS}_k(\mathbf a,\mathbf d)$ is $\mathrm{GRS}_{n-k}(\mathbf a,\mathbf d')$ with $d_i'=d_i^{-1}\prod_{j\ne i}(a_i-a_j)^{-1}$.
+
+\subsection{Alternant codes}
+\label{sub:bg-alt}
+Following \cite[Sect.~12.2]{MacWilliamsECC}, let $Q=q^m$, so that $\mathbb{F}_Q$ is the extension field of the locators and $\mathbb{F}_q\subseteq\mathbb{F}_Q$ is the subfield of the code symbols. Let $\mathbf a\in\mathbb{F}_Q^n$ be a vector of distinct locators and $\mathbf d\in\mathbb{F}_Q^n$ a vector of non-zero multipliers. For a designed distance $\delta\ge2$, the AltC over $\mathbb{F}_q$ is
+\begin{equation}
+	\mathcal{A}(\mathbf a,\mathbf d,\delta)=\big\{\mathbf c\in\mathbb{F}_q^n : \mathbf{H}\mathbf c^{T}=\mathbf 0\big\},\qquad
+	\mathbf{H}=\big[\,d_j\,a_j^{\,i}\,\big]_{0\le i\le\delta-2,\ 0\le j\le n-1}\in\mathbb{F}_Q^{(\delta-1)\times n}.
+	\label{eq:alt-def}
+\end{equation}
+The matrix $\mathbf{H}$ generates $\mathrm{GRS}_{\delta-1}(\mathbf a,\mathbf d)$, whose dual is again a GRS code of dimension $n-\delta+1$. Hence an AltC is exactly the \textit{subfield subcode} of a GRS code,
+\begin{equation}
+	\mathcal{A}(\mathbf a,\mathbf d,\delta)=\mathrm{GRS}_{n-\delta+1}(\mathbf a,\mathbf d')\cap\mathbb{F}_q^n ,
+	\label{eq:alt-vs-GRS}
+\end{equation}
+Since every row of $\mathbf{H}$ expands into $m$ rows over $\mathbb{F}_q$, and a subcode inherits the distance of its parent code, the parameters satisfy
+\begin{equation}
+	n\le q^m,\qquad n-m(\delta-1)\le k\le n-\delta+1,\qquad d_{\min}\ge\delta .
+	\label{eq:alt-prop}
+\end{equation}
+
+\subsection{Goppa codes}
+\label{sub:bg-gop}
+Following \cite[Sect.~12.3]{MacWilliamsECC}, Goppa codes (GopC) is specified by a \textit{Goppa polynomial}, which directly yields a lower bound on the minimum distance.
+
+Let $Q=q^m$, let $L=(a_0,\dots,a_{n-1})$ be distinct elements of $\mathbb{F}_Q$, and let $g(x)\in\mathbb{F}_Q[x]$ be a polynomial of degree $s$ with $g(a_i)\neq0$ for all $i$. The \textit{Goppa code} over $\mathbb{F}_q$ is
+\begin{equation}
+	\Gamma(L,g)=\Big\{\mathbf c\in\mathbb{F}_q^n : \sum_{i=0}^{n-1}\frac{c_i}{x-a_i}\equiv 0 \pmod{g(x)}\Big\},
+	\label{eq:gop-def}
+\end{equation}
+where $1/(x-a_i)$ is the inverse of $x-a_i$ modulo $g(x)$, which exists because $g(a_i)\neq0$. Equivalently, $\Gamma(L,g)$ is the alternant code (\Cref{sub:bg-alt}) with $\mathbf a=L$, $d_j=1/g(a_j)$ and $\delta=s+1$, with parity-check matrix $\mathbf{H}=[\,a_j^{\,i}/g(a_j)\,]_{0\le i\le s-1}$. It is therefore again a subfield subcode of a GRS code, with parameters
+\begin{equation}
+	n\le q^m,\qquad k\ge n-ms,\qquad d_{\min}\ge s+1 ,
+	\label{eq:gop-prop}
+\end{equation}
+so that up to $\lfloor s/2\rfloor$ errors can be corrected uniquely.
+
+\subsection{Golay codes}
+\label{sub:bg-gol}
+Following \cite[Sect.~1.9]{HuffmanPlessECC}, the Golay codes (GolC) are the only non-trivial perfect codes besides the Hamming and repetition codes, and they exist only over $\mathbb{F}_2$ and $\mathbb{F}_3$. Both are cyclic codes (\Cref{sub:bg-cyclic-codes}), so they are described by a $g(x)$ dividing $x^n-1$.
+
+\begin{itemize}
+	\item \textit{Binary GolC} $\mathcal{G}_{23}=\mathcal{C}[\mathbb{F}_2;23,12]$ with $d_{\min}=7$, e.g., generated by $g(x)=x^{11}+x^{10}+x^6+x^5+x^4+x^2+1$, a factor of $x^{23}-1$. Adding an overall parity bit gives the extended code $\mathcal{G}_{24}=\mathcal{C}[\mathbb{F}_2;24,12]$ with $d_{\min}=8$, which is self-dual (\Cref{sub:bg-dual-codes}).
+	\item \textit{Ternary GolC} $\mathcal{G}_{11}=\mathcal{C}[\mathbb{F}_3;11,6]$ with $d_{\min}=5$, e.g., generated by $g(x)=x^5+x^4-x^3+x^2-1$, a factor of $x^{11}-1$ over $\mathbb{F}_3$. Its extension $\mathcal{G}_{12}=\mathcal{C}[\mathbb{F}_3;12,6]$ with $d_{\min}=6$ is self-dual.
+\end{itemize}
+
+\subsection{Product codes}
+\label{sub:bg-prod}
+Following \cite[Sect.~4.7]{LinCostelloECC}, product codes (ProdC) construct long codes from two short component codes. Let $\mathcal{C}_a[\mathbb{F}_Q;n_a,k_a]$ with $d_a$ and $\mathcal{C}_b[\mathbb{F}_Q;n_b,k_b]$ with $d_b$ be two linear codes over the same field. The \textit{product code} $\mathcal{C}_a\times\mathcal{C}_b$ is the linear code $\mathcal{C}[\mathbb{F}_q;n_an_b,k_ak_b]$ whose codewords are arrays of $n_b$ rows and $n_a$ columns, in which every row is a codeword of $\mathcal{C}_a$ and every column is a codeword of $\mathcal{C}_b$ (\Cref{fig:bg-prodc}). Its information symbols is $k_ak_b$ and minimum distance is $d_ad_b$.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.45\textwidth]{fig/bg-prodc.PNG}
+	\caption{Code array for the product code $\mathcal{C}_a \times \mathcal{C}_b$ (redrawn from Fig.~4.3 in \cite[Sect.~4.7]{LinCostelloECC}).}
+	\label{fig:bg-prodc}
+\end{figure}
+
+Encoding first maps each row to a codeword of $\mathcal{C}_a$ and then each column of the resulting $k_b\times n_a$ array to a codeword of $\mathcal{C}_b$. Decoding follows the same structure: all rows are decoded with a decoder for $\mathcal{C}_a$, then all columns with a decoder for $\mathcal{C}_b$. Repeating both passes alternately is called \textit{iterative decoding}, which improves the performance at the cost of a longer decoding delay. It is realized in the simulation by an additional iteration loop around the row and column passes.
+
+This scheme is sub-optimal, because it does not reach the guaranteed error-correcting capability of $\lfloor (d_ad_b-1)/2\rfloor$ errors. For component codes that correct a single error, four errors at the corners of a rectangle leave two errors in each affected row and column, which neither component decoder can resolve.
+
+\subsection{Concatenated codes}
+\label{sub:bg-concat}
+Following \cite[Sect.~15.1]{LinCostelloECC}, concatenated coding constructs long, powerful codes from short component codes. In the single-level case considered here, an inner code $\mathcal{C}_i[\mathbb{F}_q;n_i,k_i]$ is combined with an outer code $\mathcal{C}_o[\mathbb{F}_Q;n_o,k_o]$ with ${Q=q^{k_i}}$ (\Cref{bg-conc}). With $d_i$ and $d_o$, the result is a linear code $\mathcal{C}[\mathbb{F}_q;n_in_o,k_ik_o]$ with minimum distance of at least $d_id_o$.
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=1\textwidth]{fig/bg-conc.png}
+	\caption{Communication system using a concatenated code (redrawn from Fig.~15.1 in \cite[Sect.~15.1]{LinCostelloECC}).}
+	\label{fig:bg-conc}
+\end{figure}
+
+Encoding consists of two steps. The $k_ik_o$ information symbols over $\mathbb{F}_q$ are divided into $k_o$ blocks of $k_i$ symbols, each interpreted as one symbol of $\mathbb{F}_Q$, and encoded by the outer code into $n_o$ symbols. Each of these is written again as a $k_i$-tuple over $\mathbb{F}_q$ and encoded by the inner code, giving $n_o$ inner codewords of length $n_i$, which are transmitted over the channel.
+
+Decoding runs in the reverse order. Each received block is first decoded independently by the inner decoder (\Cref{sec:bg-linear-code-dec}), the resulting $k_i$-tuples are interpreted as symbols of $\mathbf{F}_Q$ and collected into a word of the outer code, and the outer decoder finally yields the message. Errors that the inner code cannot correct are thus confined to few blocks, which the outer code can correct (\Cref{sub:bg-gmd-dec}).
+
+\section{Linear code decoding}
+\label{sec:bg-linear-code-dec}
+This section introduced various algorithm decoding that used in this project for the mentioned linear code families (\Cref{sec:bg-lin-code-families}). Each subsection follows a different source, which is cited at its beginning, and proofs are omitted.
+
+\subsection{Syndrome-based for hard-input ML decoding}
+\label{sub:bg-ml-dec}
+Following \cite[Sect.~5.3]{SengerBookChapter}, the cosets $\mathbf{r}+\mathcal{C}$ partition the space $\mathbb{F}_Q^n$. Written as a table with one row per coset, this partition is called the \textit{standard array} with respect to the parity-check matrix $\mathbf{H}$. Storing it is expensive, since it contains all $q^n$ vectors. Instead, $\mathbf{H}$ provides an algebraic tool, the \textit{syndrome} of a received vector $\mathbf{r}=\mathbf{c}+\mathbf{e}$,
+\begin{equation}
+	\mathbf{s} = \mathbf{H}\mathbf{r}^T
+	= \mathbf{H}(\mathbf{c}+\mathbf{e})^T
+	= \mathbf{H}\mathbf{e}^T
+	\quad (\mathbf{H}\mathbf{c}^T=\mathbf{0}\ \ \forall\,\mathbf{c}\in\mathcal{C}).
+	\label{eq:synd-def}
+\end{equation}
+In particular, $\mathbf{s}=\mathbf{0}$ if and only if $\mathbf{r}\in\mathcal{C}$, and the syndrome identifies the coset $\mathbf{r}+\mathcal{C}$ containing the received vector. Syndrome calculation is the linear map
+\begin{equation}
+	f_{\mathbf{H}} : \mathbb{F}_Q^{n} \to \mathbb{F}_Q^{n-k}, \qquad
+	\mathbf{r} \mapsto \mathbf{H}\mathbf{r}^T .
+	\label{eq:synd-map}
+\end{equation}
+The \textit{hard-input ML} decoding rule is then
+\begin{equation}
+	\mathrm{dec}_{\mathrm{ML}} : \mathbb{F}_Q^{n} \to \mathcal{C}, \qquad
+	\mathbf{r} \mapsto \mathbf{r} - \operatorname*{arg\,min}_{\mathbf{e}\in\mathbf{r}+\mathcal{C}} w_H(\mathbf{e}).
+	\label{eq:synd-hard-ml}
+\end{equation}
+Since all vectors in a coset share the same syndrome, this can be carried out in the syndrome domain: the decoder looks for the error pattern $\hat{\mathbf{e}}$ of minimum Hamming weight with $\mathbf{H}\hat{\mathbf{e}}^T=\mathbf{s}$ (the \textit{coset leader}) and outputs $\hat{\mathbf{c}}=\mathbf{r}-\hat{\mathbf{e}}$. This replaces the search over $q^k$ codewords by a lookup among the $q^{n-k}$ possible syndromes, so only the \textit{reduced standard array} (one coset leader per syndrome) has to be stored.
+
+\subsection{Syndrome-based for hard-input BD decoding}
+\label{sub:bg-bd-dec}
+Following \cite[Sect.~5.3]{SengerBookChapter}, the ML decoder always returns a codeword, even if a coset has several leaders of the same weight and the choice is therefore a guess. A \textit{bounded-distance} (BD) decoder is more cautious. It accepts a coset only if it has a \textit{unique} leader $\mathbf{e}$ with $w_H(\mathbf{e})\le t_{\max}$, where $t_{\max}$ is the decoding radius. Any other coset is called \textit{tainted} and leads to a decoding failure:
+\begin{equation}
+	\mathrm{dec}_{\mathrm{BD}} : \mathbb{F}_Q^{n} \to \mathcal{C}\cup\{\text{failure}\}, \qquad
+	\mathbf{r} \mapsto
+	\begin{cases}
+		\mathbf{r}-\mathbf{e}, & \text{if } \mathbf{r}+\mathcal{C} \text{ is accepted},\\[1mm]
+		\text{failure}, & \text{otherwise (tainted coset).}
+	\end{cases}
+	\label{synd-bd}
+\end{equation}
+
+For BD decoding, a word error occurs if the decoder either outputs a wrong codeword or declares a failure,
+\begin{equation}
+	P_{\mathrm{word,BD}} = P_{\mathrm{err,BD}} + P_{\mathrm{fail,BD}}.
+	\label{eq:p_w_bd}
+\end{equation}
+Closed-form expressions for $P_{\mathrm{word,BD}}$ and $P_{\mathrm{err,BD}}$ are given below, which also yields $P_{\mathrm{fail,BD}}$ exactly. Since the ML decoder minimizes the word error probability for equally likely codewords, it can never be worse than BD decoding:
+\begin{equation}
+	P_{\mathrm{word,ML}} \le P_{\mathrm{word,BD}}.
+	\label{eq:p_w_ML_vs_BD}
+\end{equation}
+Equality holds if both decoders make the same decisions with probability one, i.e., if $P_{\mathrm{fail,BD}}=0$. This is the case for perfect codes with $t_{\max}=\lfloor (d_{\min}-1)/2\rfloor$, where the Hamming balls of radius $t_{\max}$ cover the whole space and every coset has a unique leader with $w_H(\mathbf{e})\le t_{\max}$. For all other codes, BD decoding trades a higher word error probability for a simpler decoder and the ability to detect uncorrectable patterns.
+
+\subsubsection{Closed-form equation for $P_{\mathrm{word,BD}}$ and $P_{\mathrm{err,BD}}$} 
+\label{sub:bg-closed-form-pword}
+Following \cite[Sect.~5.5]{SengerBookChapter}, a word is decoded correctly exactly if the error pattern has weight at most $t_{\max}$. On the SDMC, the probability of exactly $i$ symbol errors is $\binom{n}{i}p_e^{\,i}(1-p_e)^{n-i}$, so a wrong decoding or a failure occurs with probability
+\begin{equation}
+	P_{\mathrm{word,BD}} = \sum_{i=t_{\max}+1}^{n}\binom{n}{i}\,p_e^{\,i}(1-p_e)^{n-i}.
+	\label{eq:p_w_tot}
+\end{equation}
+The equation for probability of a wrong decoding alone $P_{\mathrm{err,BD}}$, following from the weight distribution $A_w$ of the code, is also available but is omitted here.
+
+\subsection{Bhattacharyya bound}
+\label{sub:bg-bhatt-bound}
+Following \cite[Sect.~5.5]{SengerBookChapter}, the union bound and the pairwise error probability bound give, for a $\mathcal{C}$ over $\mathbb{F}_q$ with the $A^{(\mathcal{C})}(x)$ of \Cref{sub:bg-mac-williams},
+\begin{equation}
+	P_{\mathrm{word}} \;\le\; A^{(\mathcal{C})}(\gamma)-1 \;=\; \sum_{i=d_{\min}}^{n} A_i\,\gamma^{\,i},
+	\label{eq:bhatt-bound}
+\end{equation}
+where $\gamma$ is the \textit{Bhattacharyya parameter} of the channel. For the $Q$-ary SDMEC with symbol error probability $p_s$ and no erasures, the Bhattacharyya parameter is
+\begin{equation}
+	\gamma_{\mathrm{SDMEC}}=p_x+2\sqrt{(1-p_s-p_x)\frac{p_s}{Q-1}}+(Q-2)\frac{p_s}{Q-1}.
+	\label{eq:bhatt-gamma-sdmec}
+\end{equation}
+
+For the BI-AWGN channel with BPSK, the Bhattacharyya parameter is
+\begin{equation}
+	\gamma_{\mathrm{BI\text{-}AWGN}}=\exp\!\left(-\frac{b^{2}}{8\sigma^{2}}\right),
+	\label{eq:bhatt-gamma-biawgn}
+\end{equation}
+where $b=2$ in this project.
+
+\subsection{Meggitt-based algorithm for hard-input BD decoding}
+\label{sub:bg-meggitt-dec}
+Following \cite[Sect.~8.9]{SengerBookChapter}, the Meggitt decoder is a hard-input syndrome-based BD decoder for cyclic codes. It exploits the cyclic structure to replace the standard array by a small table. Let $\mathcal{C}[\mathbb{F}_Q;n,k]$ be a cyclic code with a $\mathbf{H}$ and $g(x)$. The \textit{cyclic right-shift} is
+\begin{equation}
+	\sigma : \mathbb{F}_Q^n \to \mathbb{F}_Q^n, \qquad (v_0,\dots,v_{n-1}) \mapsto (v_{n-1},v_0,\dots,v_{n-2}),
+	\label{eq:meggitt-def}
+\end{equation}
+so $\sigma^{n-j}$ is a cyclic left-shift by $j$ positions and moves coordinate $j$ to the first position.
+
+Let $\mathbf{r}=\mathbf{c}+\mathbf{e}$ be received. Since $\mathcal{C}$ is cyclic, $\sigma^{n-j}(\mathbf{c})\in\mathcal{C}$, and hence the syndrome of the shifted vector depends only on the shifted error pattern,
+\begin{equation}
+	\mathbf{s}^{(j)} \triangleq \mathbf{H}\,\sigma^{n-j}(\mathbf{r})^T = \mathbf{H}\,\sigma^{n-j}(\mathbf{e})^T .
+	\label{eq:meggitt-synd}
+\end{equation}
+Cyclic shifts preserve the $w_H$, so $w_H(\mathbf{e})\le t_{\max}$ implies that $\sigma^{n-j}(\mathbf{e})$ is the unique coset leader of $\sigma^{n-j}(\mathbf{r})+\mathcal{C}$. Its first component $e_0(\mathbf{s}^{(j)})$ is exactly the error at the original position $j$, so
+\begin{equation}
+	\hat{c}_j = r_j - e_0\big(\mathbf{s}^{(j)}\big), \qquad j=0,\dots,n-1.
+	\label{eq:meggitt-c_hat}
+\end{equation}
+Consequently, only the syndromes whose unique coset leader has weight at most $t_{\max}$ and a non-zero first component $e_0$ have to be stored, together with the value of $e_0$. This lookup table is called the \textit{Meggitt table}. For all other syndromes no correction is made, i.e., $\hat{c}_j=r_j$.
+
+The shifted syndromes are the polynomial remainders $s^{(j)}(x)=\sigma^{n-j}(r(x)) \bmod g(x)$. Instead of recomputing each from scratch, cyclicity allows the update $s^{(j+1)}(x)=x^{-1}s^{(j)}(x) \bmod g(x)$, which a division (shift) register performs in one clock cycle when the coordinates are processed in the order $j=n-1,\dots,0$.
+
+\subsection{Viterbi-based algorithm for hard-input ML decoding}
+\label{sub:bg-vi-hard-dec}
+Following \cite[Sect.~6.1]{SengerBookChapter}, let $\mathbf{r}=(r_0,\dots,r_{n-1})\in\mathbb{F}_Q^n$ be the hard-decision received vector. The \textit{edge labelling}
+\begin{equation}
+	L : \mathcal{E}\times\mathbb{F}_Q \to \{0,1\}, \qquad
+	(e,r) \mapsto
+	\begin{cases}
+		0, & \kappa(e)=r,\\
+		1, & \kappa(e)\neq r,
+	\end{cases}
+	\label{eq:llrs-map}
+\end{equation}
+assigns cost $0$ to an edge whose symbol agrees with the received symbol and cost $1$ otherwise. Let $e_i\in\mathcal{E}_i$ be the edge that the path corresponding to $\mathbf{c}$ takes in segment $i$, so that the \textit{edge symbol} is $\kappa(e_i)=c_i$. Since the $d_H$ counts the positions in which two vectors differ, it is the sum of the edge labels along that path:
+\begin{equation}
+	d_H(\mathbf{c},\mathbf{r}) = \sum_{i=0}^{n-1} L(e_i,r_i).
+	\label{eq:llrs-dmin}
+\end{equation}
+Nearest-codeword decoding is therefore equivalent to finding the cheapest path from the source vertex to the terminal vertex of the trellis. The Viterbi (VI) algorithm then  finds this path in two steps \textit{Forward pass} and \textit{Backward pass}. The path cost of the terminal vertex equals $d_H(\hat{\mathbf{c}},\mathbf{r})$. Ties may be broken arbitrarily. 
+
+\subsection{Viterbi-based algorithm for soft-input ML decoding}
+\label{sub:bg-vi-soft-dec}
+Following \cite[Sect.~6.2]{SengerBookChapter}, a soft-input decoder works on the channel output $\mathbf{y}$ instead of the hard decisions $\mathbf{r}$. Rather than just counting disagreements, it weights every received value by how strongly it speaks for or against a code bit. The ML decoding is then equivalent to
+\begin{equation}
+	\mathrm{dec}_{\mathrm{soft}} : \mathbb{R}^n \to \mathbb{F}_2^n, \qquad
+	\mathbf{y} \mapsto \arg\min_{\mathbf{c}\in\mathcal{C}} \Bigl\{ \sum_{i=0}^{n-1} c_i\,\ell(y_i) \Bigr\},
+	\label{eq:vi-soft}
+\end{equation}
+where the \textit{log-likelihood ratio} (LLR)
+\begin{equation}
+	\ell(y)=\ln\frac{P(y\mid c=0)}{P(y\mid c=1)}=-\frac{2y}{\sigma^2}
+	\label{eq:llrs-def}
+\end{equation}
+is used as path cost. Positive LLRs favour $c=0$ and negative ones favour $c=1$, and the magnitude $|\ell(y)|$ indicates how reliable this hard decision is.
+
+To adapt the VI algorithm to the binary soft-input case, only the \textit{edge labelling} has to be modified to
+\begin{equation}
+	L : \mathcal{E}\times\mathbb{R} \to \mathbb{R}, \qquad
+	(e,y) \mapsto
+	\begin{cases}
+		0, & \kappa(e)=0,\\
+		\ell(y), & \kappa(e)=1.
+	\end{cases}
+	\label{vi-llrs-map}
+\end{equation}
+The cost of a path is then exactly $\sum_i c_i\,\ell(y_i)$, and the VI algorithm of the previous subsection is applied unchanged, with the soft-input labels used to compute the path costs and survivor edges.
+
+For a code over $\mathbb{F}_{2^m}$, each symbol $Q$ is transmitted through its \textit{binary image}, i.e.\ its $m$ coordinates with respect to a fixed basis over $\mathbb{F}_2$. Every bit is sent over the BI-AWGN channel with BPSK and receives its own LLR. Since the channel is memoryless, the cost of a codeword is the sum of the LLR costs over all $mn$ bits of its binary image, and the soft-input decoder above applies unchanged to this binary image.
+
+\subsection{BCJR-based algorithm for soft-input MAP decoding}
+\label{sub:bg-ssmap-dec}
+Following \cite[Sect.~6.3]{SengerBookChapter}, the VI algorithm selects a single cheapest source-to-sink path, so its result is always a codeword and it optimizes the \textit{word-wise} decision. The BCJR algorithm has a different objective. For every trellis segment $i=0,\dots,n-1$, it determines which edge label has the larger posterior probability given the soft received vector, which is a \textit{symbol-wise} decoding objective. Thus, a \textit{symbol-by-symbol maximum a posteriori} (s/s MAP) decoder maximizes the posterior probability of each transmitted symbol independently. Since we restrict ourselves to the binary case, the rule simplifies to
+\begin{equation}
+	\mathrm{dec}_{\mathrm{s/s}} : \mathbb{R}^n\to\mathbb{F}_2^n, \qquad
+	\mathbf{y}\mapsto(\hat{c}_0,\dots,\hat{c}_{n-1}),
+	\label{eq:bcjr-map}
+\end{equation}
+with
+\begin{equation}
+	\hat{c}_i =
+	\begin{cases}
+		0, & \Pr(c_i=0\mid\mathbf{y})\ge\Pr(c_i=1\mid\mathbf{y}),\\
+		1, & \text{else,}
+	\end{cases}
+	\qquad i=0,\dots,n-1.
+	\label{eq:bcjr-c_hat}
+\end{equation}
+Equivalently, the decision can be based on the \textit{posterior log-likelihood ratio}
+\begin{equation}
+	\Lambda_i(\mathbf{y}) \triangleq \log\frac{\Pr(c_i=0\mid\mathbf{y})}{\Pr(c_i=1\mid\mathbf{y})},
+	\qquad
+	\hat{c}_i =
+	\begin{cases}
+		0, & \Lambda_i(\mathbf{y})\ge 0,\\
+		1, & \Lambda_i(\mathbf{y})< 0.
+	\end{cases}
+	\label{eq:bcjr-pos_llrs}
+\end{equation}
+
+Here the vertex labels no longer store the cost of the cheapest partial path. Therefore, the computation of $\Lambda_i(\mathbf{y})$ is the sum of the channel LLR $\ell_1(y_i)$ and an extrinsic term contributed by all other segments, by applying both \textit{forward metric} and \textit{backward metric}. Consequently, this decoder does not necessarily return a codeword then it is often combined with standard encoders, where the first $k$ components of $\hat{\mathbf{c}}$ directly give the information estimate $\hat{\mathbf{u}}$.
+
+\subsection{Sum-product-based algorithm for soft-input BP decoding}
+\label{sub:bg-bp-dec}
+Following \cite[Sect.~17.6.4]{LinCostelloECC}, belief propagation (BP) decoding, in the form of the sum-product algorithm (SPA), is an iterative symbol-by-symbol soft-in soft-out decoder that works on the sparse parity-check matrix $\mathbf{H}$ of the code. It is the standard decoder of low-density parity-check codes (LDPCC), which are not treated further in this work. In every iteration, the reliability of each code bit, expressed as LLR (\Cref{sub:bg-vi-soft-dec}), is updated with the help of the parity-check equations, and the result serves as input of the next iteration. The decoder stops when $\mathbf{H}\hat{\mathbf{c}}^T=\mathbf{0}$ or when a maximum number of iterations is reached, and the hard decisions are taken from the final reliabilities.
+
+The parity-check equations of $\mathbf{H}$ can be represented as a factor graph. If this graph is cycle-free, the SPA computes the exact symbol-wise marginals with a two-pass schedule, and every message is final; the BCJR algorithm is the special case on a trellis. In general, the factor graph of $\mathbf{H}$ contains cycles, so the messages are not final, and iterating the same update rules (loopy BP) only yields approximate marginals \cite[Ch.~12]{CodingTheorySlides}.. This works well if there are only few short cycles, which is a main design criterion for LDPC codes. BP thus approximates symbol-wise MAP decoding. Since ML decoding minimizes the frame error probability, its curve is a lower bound for the BP curve of the same code.
+
+\subsection{Reed-based algorithm for hard-input recursive decoding}
+\label{sub:bg-rec-dec}
+Following \cite{LinCostelloECC}, the Reed algorithm (also known as \textit{recursive decoding}) is a multistage decoding procedure in which each step requires the decoded information of the previous steps. There are in total $(r+1)$ steps for an RM$(r,m)$ code, and the main part of the decoding is the computation of the \textit{check-sums} at each step.
+
+Let $\ell\in\{0,\dots,r\}$ denote the decoding step, and let $a_{i_1 i_2 \dots i_{r-\ell}}$ with $1 \leq i_1 < \dots < i_{r-\ell} \leq m$ be an information bit to be decoded. For each $q$ running over all sums of the powers of two $2^j$ with $j\in\{0,\dots,m-1\}\setminus\{i_1-1,\dots,i_{r-\ell}-1\}$, the \textit{index set}
+\begin{equation}
+	B_q := \Big\{\, q + \textstyle\sum_{j=1}^{r-\ell} c_j\,2^{i_j-1} \ : \ c_j\in\{0,1\} \Big\}
+	\label{eq:reed-index-set}
+\end{equation}
+contains $2^{r-\ell}$ positions, and distinct index sets do not overlap. Let $\mathbf{r}^{(\ell)} = (r_0^{(\ell)}, \dots, r_{n-1}^{(\ell)})$ be the \textit{modified} received vector for the $(\ell+1)$-th step, with $\mathbf{r}^{(0)} = \mathbf{r}$. The $2^{m-r+\ell}$ \textit{check-sums} for the information bit $a_{i_1 i_2 \dots i_{r-\ell}}$ are then
+\begin{equation}
+	A_q^{(\ell)} := \sum_{t \in B_q} r_t^{(\ell)}.
+	\label{eq:reed-check-sum}
+\end{equation}
+After the check-sums of step $\ell$ are computed, the information bit is decided by majority vote, and the resulting bits are used to modify the received vector for the next step.
+
+\subsection{LC-OS-based algorithm for soft-input decoding}
+\label{sub:bg-lcos-dec}
+Following \cite{Liang2024LCOSD}, ordered statistics decoding with local constraints (LC-OSD) is a variant of ordered statistics decoding (OSD). It is stated for binary codes, and the simulation generalizes it to $q$-ary symbol costs. As in OSD, the positions are sorted by reliability, and the $k$ most reliable independent positions form the \textit{most reliable basis} (MRB), which determines a codeword by re-encoding. LC-OS decoding extends the MRB to $k+\delta$ positions and only considers assignments of these positions that satisfy $\delta$ \textit{local parity checks}. The trellis state is the local syndrome of these checks, so the number of states is at most $q^{\delta}$.
+
+The candidates are enumerated in non-decreasing partial soft cost. The $\ell_{\max}$ best candidates are re-encoded into codewords and judged by the full soft metric, and the best one is the output. The parameter $\delta\le n-k$ trades complexity against performance: for $\delta=n-k$ with $\ell_{\max}=1$ the decoder is exact ML decoding, and for $\delta=0$ the candidates are enumerated in pure soft-cost order without an OSD-order restriction.
+
+\subsection{Guruswami--Sudan based algorithm for hard-input list-decoding}
+\label{sub:bg-gsa-dec}
+Before discussing the Guruswami--Sudan based algorithm (GSA), we first recall the list-decoding framework and then the GSA itself.
+
+\subsubsection{List decoding}
+\label{ssub:bg-gsa-list-dec}
+Following \cite[Sect.~9.1]{RonRothECC}, a \textit{list-$\ell$ decoder} for a code $\mathcal{C}$ over $\mathbb{F}_Q$ is a mapping $\mathrm{dec}_{\ell}$ that assigns to every $\mathbf{y}\in\mathbb{F}_Q^n$ a list $\mathrm{dec}_{\ell}(\mathbf{y})\subseteq\mathcal{C}$ of at most $\ell$ codewords. Decoding succeeds whenever the list contains the transmitted codeword. A positive integer $\tau$ is a decoding radius of $\mathrm{dec}_{\ell}$ if, for every $\mathbf{y}\in \mathbb{F}_Q^n$ and every $\mathbf{c}\in\mathcal{C}$,
+\begin{equation}
+	d_H(\mathbf{y},\mathbf{c}) \leq \tau \;\Longrightarrow\; \mathbf{c}\in\mathrm{dec}_{\ell}(\mathbf{y}).
+	\label{eq:new-tmax}
+\end{equation}
+For $\ell=1$ (unique decoding), $\tau\le t_{\max}$. A decoding radius $\tau>t_{\max}$ is therefore only possible with $\ell>1$.
+
+\subsubsection{GSA with prescribed list size}
+\label{ssub:bg-gsa-ronroth}
+Following \cite[Sect.~9.5]{RonRothECC}, let $\mathbf{y}=(y_1,\dots,y_n)$ be the received word of an $[n,k,d=n-k+1]$ GRSC with evaluation points $\alpha_1,\dots,\alpha_n$, and let $\deg_{1,k-1}$ denote the $(1,k-1)$-weighted degree, i.e., $\deg_{1,k-1}x^iz^j=i+(k-1)j$. The GSA looks for a bivariate polynomial $Q(x,z)=\sum_{i=0}^{\ell}Q_i(x)z^i$ that vanishes at each point $(\alpha_j,y_j)$ with \textit{multiplicity} $m$. Let $\ell$ be the prescribed list size, and let $m\leq\ell$ and $\tau<n\Theta_{\ell,m}(R')$ be positive integers, where $R'=(k-1)/n$. Then, for every $\mathbf{y}\in \mathbb{F}^n$, there exists a nonzero $Q(x,z)\in \mathbb{F}[x,z]$ such that
+\begin{align}
+	\deg_{0,1}Q(x,z) &\leq \ell, \label{eq:gsa-ronroth-ineq1}\\
+	\deg_{1,k-1}Q(x,z) &< m(n-\tau). \label{eq:gsa-ronroth-ineq2}
+\end{align}
+Here
+\begin{equation}
+	\Theta_{\ell,m}(R')=\frac{1}{(\ell+1)m}\left(\binom{\ell+1}{2}(1-R')-\binom{\ell+1-m}{2}\right)
+	=1-\frac{m+1}{2(\ell+1)}-\frac{\ell}{2m}R'.
+	\label{eq:gsa-ronrroth-theta}
+\end{equation}
+
+Maximizing over the multiplicity gives the closed-form decoding radius
+\begin{equation}
+	\tau=\lceil n\Theta_\ell(R')\rceil-1, \qquad \Theta_\ell(R')=\max_{1\leq m\leq \ell}\Theta_{\ell,m}(R').
+	\label{eq:gsa-ronrroth-tmax}
+\end{equation}
+
+\subsubsection{GSA with prescribed multiplicity}
+\label{ssub:bg-gsa-huffmann}
+Following \cite[Sect.~5.4.4]{HuffmanPlessECC}, the same algorithm is obtained by fixing the multiplicity $m$ instead of the list size. Requiring $Q(x,z)$ to have multiplicity at least $m$ at all $n$ points $(\alpha_j,y_j)$ imposes $n\,m(m+1)/2$ homogeneous linear equations. A nonzero $Q(x,z)$ with $(1,k-1)$-weighted degree at most $\delta$ is guaranteed to exist if this number is smaller than the number $N_{k-1}(\delta)$ of monomials $x^iz^j$ with $(1,k-1)$-weighted degree $\delta$ or less, so $\delta$ is chosen as the smallest positive integer satisfying
+\begin{equation}
+	\frac{n\,m(m+1)}{2} < N_{k-1}(\delta).
+	\label{eq:gsa-huffmann-ineq}
+\end{equation} 
+where $N_{k-1}(\delta)$ is defined as
+\begin{equation}
+	N_{k-1}(\delta)=\left(\delta+1-\frac{k-1}{2}\left\lfloor\frac{\delta}{k-1}\right\rfloor\right)
+	\left(\left\lfloor\frac{\delta}{k-1}\right\rfloor+1\right).
+	\label{eq:gsa-huffmann-N_delta}
+\end{equation} 
+
+Every codeword polynomial agreeing with $\mathbf{y}$ in at least $t=\lfloor\delta/m\rfloor+1$ positions is then a root $z=u(x)$ of $Q$, which gives the new decoding radius
+\begin{equation}
+	\tau = n-t = n-\left\lfloor\frac{\delta}{m}\right\rfloor-1.
+	\label{eq:gsa-huffmann-tmax}
+\end{equation} 
+
+\subsection{Koetter--Vardy based algorithm for soft-input list-decoding}
+\label{sub:bg-kva-dec}
+Following \cite[Sect.~9.6]{RonRothECC}, the Koetter--Vardy based algorithm (KVA) is a soft-input list decoder: instead of a single hard decision $y_j$ per position, it uses the reliabilities of all symbols $\mathbb{F}_Q$ to decide where the interpolation multiplicities are placed. The KVA introduces a second integer $\bar m<m$ and additionally requires the multiplicity $\bar m$ at all other points $(\alpha_j,\beta)$ with $\beta\in\mathbb{F}_Q\setminus\{y_j\}$. Let $\ell$ be the prescribed list size, let $R'=(k-1)/n$, and let $0\le\bar m<m\le\ell$ and $0<\tau<n\Theta_{\ell,m,\bar m}(R',q)$ be integers. Then, for every $\mathbf{y}\in\mathbb{F}_Q^n$, there exists a non-zero $Q(x,z)\in\mathbb{F}[x,z]$ such that
+\begin{align}
+	\deg_{0,1}Q(x,z) &\le \ell, \label{eq:kv-deg1}\\
+	\deg_{1,k-1}Q(x,z) &< m(n-\tau)+\bar m\tau, \label{eq:kv-deg2}
+\end{align}
+Here
+\begin{equation}
+	\Theta_{\ell,m,\bar m}(R',q)=\frac{1}{(\ell+1)(m-\bar m)}\left(\binom{\ell+1}{2}(1-R')-\binom{\ell+1-m}{2}-\binom{\bar m+1}{2}(q-1)\right).
+	\label{eq:kv-theta}
+\end{equation}
+As for the GSA, every codeword within distance $\tau$ of $\mathbf{y}$ corresponds to a factor $z-u(x)$ of $Q(x,z)$, and by \eqref{eq:kv-deg1} there are at most $\ell$ such factors. Maximizing $\Theta_{\ell,m,\bar m}(R',q)$ over $0\le\bar m<m\le\ell$ gives the best decoding radius. For $\bar m=0$ the conditions reduce to those of the GSA, so the KVA never has a smaller radius.
+
+The multiplicities $m$ and $\bar m$ above are not set directly in the implementation. Instead, the user selects the list size $\ell$ and a \emph{strength} parameter, which controls how many interpolation conditions each point $(\alpha_j,\beta)$ receives. The more reliable a symbol, the larger its multiplicity. Thus, a larger strength gives finer multiplicities at the cost of more interpolation conditions and higher complexity. The candidate codewords are ranked by their soft cost, and the best candidate is the output.
+
+\subsection{Patterson decoding}
+\label{sub:bg-pat-dec}
+Following \cite{1055350}, we consider a binary GopC $\Gamma(L,g)$ (\Cref{sub:bg-gop}) with $L\subseteq\mathbb{F}_{2^m}$ and $s=\deg g$, whose decoding is turned into a polynomial congruence modulo $g(x)$. Let $\mathbf r=\mathbf c+\mathbf e$ be the received word, where $\mathbf e\in\mathbb{F}_2^n$ has $\nu\le\lfloor s/2\rfloor$ non-zero entries, in line with $d_{\min}\ge s+1$. Since $\mathbf c$ satisfies the defining congruence of the code, the syndrome
+\begin{equation}
+	S(x)=\sum_{i=0}^{n-1}\frac{r_i}{x-a_i}\bmod g(x)
+	=\sum_{i:\,e_i=1}\frac{1}{x-a_i}\bmod g(x)
+	\label{eq:pat-synd}
+\end{equation}
+depends on the error vector only. Let $\sigma(x)=\prod_{i:\,e_i=1}(x-a_i)$ be the \textit{error locator polynomial}, whose roots in $L$ are exactly the error positions. Because the characteristic is two, the logarithmic derivative of $\sigma$ is the sum above, which gives the \textit{key congruence}
+\begin{equation}
+	\sigma(x)S(x)\equiv\sigma'(x)\pmod{g(x)},\qquad \deg\sigma\le\lfloor s/2\rfloor,
+	\label{eq:pat-sigma}
+\end{equation}
+where $\sigma'$ is the formal derivative. Its solution of smallest degree is the true error locator, because $\nu\le\lfloor s/2\rfloor$.
+
+The decoder computes $S(x)$ from $\mathbf r$, solves the key congruence for $\sigma$, determines the error positions as the roots of $\sigma$ in $L$, and flips the corresponding bits of $\mathbf r$. If $\sigma$ does not have $\deg\sigma$ distinct roots in $L$, more than $\lfloor s/2\rfloor$ errors have occurred and a decoding failure is declared. Moreover, for a square-free $g$ the binary code satisfies $\Gamma(L,g)=\Gamma(L,g^2)$, so applying the same procedure with $g^2$ in place of $g$ corrects up to $s$ errors.
+
+\subsection{Generalized minimum distance decoding}
+\label{sub:bg-gmd-dec}
+Following \cite[Sect.~12.2]{RonRothECC}, the generalized minimum distance (GMD) decoder decodes a ConcatC (\Cref{sub:bg-concat}) using reliability information from the inner decoder. In contrast to a hard-decision outer decoder, which treats all inner decisions equally, GMD ranks them by reliability. It combines a nearest-codeword decoder for the inner code with a bounded-distance errors-and-erasures decoder for the outer code, which is run repeatedly with an increasing number of erased symbols. For every error pattern of $w_H$ less than $d_id_o/2$ is corrected by at least one of these runs.
+
+The reliability of an inner decision is the block length $n_i$ minus the number of corrections the inner decoder needed, i.e.\ the corrected errors plus the erased positions. A block that needed few corrections is therefore trusted more, and a failed inner decoding gives reliability zero. The outer symbols are sorted by increasing reliability, with ties broken randomly. The first run erases nothing, and each further run erases the two least reliable symbols not yet erased, as long as the number of erasures stays below $d_o$. Every successful run yields a candidate codeword, scored by the summed reliabilities of the symbols in which it differs from the received word. The candidate with the lowest score is returned, and a decoding failure is declared if every run fails.
+
+\section{Convolutional Codes}
+\label{sec:bg-cc}
+The code families of the previous section encode a message of $k$ information symbols independently into a codeword of length $n$. In contrast, the encoder of a \textit{convolutional code} (ConC) also depends on preceding message blocks. The number of past blocks it has to remember is called its \textit{memory} $u$. Unless cited otherwise, the material in this section follows Huffman and Pless \cite[Sect.~14.2.3]{HuffmanPlessECC}, and proofs are omitted.
+
+\subsection{Generator Matrices and Encoding}
+\label{sub:bg-cc-enc}
+Let $D$ be an indeterminate representing a unit delay, $\mathbb{F}_2[D]$ the binary polynomials in $D$, and $\mathbb{F}_2(D)$ the field of their ratios (rational functions). An $(n_{cc},k_{cc})$ ConC $\mathcal{C}$ is a $k_{cc}$-dimensional subspace of $\mathbb{F}_2(D)^{n_{cc}}$ with rate $R=k_{cc}/n_{cc}$. Although it contains infinitely many codewords, it is described by a generator matrix $\mathbf{G}(D)$, a $k_{cc}\times n_{cc}$ matrix over $\mathbb{F}_2(D)$ whose rows form a basis of $\mathcal{C}$.
+
+Multiplying $\mathbf{G}(D)$ by any non-zero element of $\mathbb{F}_2(D)$ gives another generator matrix. In particular, multiplying by the least common multiple of all denominators yields a \textit{polynomial generator matrix}, which exists for every convolutional code and is used throughout this report. A message $\mathbf{x}(D)$ is encoded as $\mathbf{c}(D)=\mathbf{x}(D)\,\mathbf{G}(D)$. Since multiplying by $D$ delays a sequence by one time step, the output at time $i$ depends on $\mathbf{x}(i),\mathbf{x}(i-1),\dots,\mathbf{x}(i-u)$.
+
+In practice, a polynomial generator matrix is specified by its entries $g_j(D)=\sum_{m=0}^{u} g_{j,m}D^m$, and each polynomial is written compactly in \textit{octal notation}: the coefficient vector $(g_{j,0},\dots,g_{j,u})$, lowest degree first, is read as a binary number and converted to base eight (\cite{SengerSlides}). This is also the input format of the implementation.
+
+\subsection{Viterbi Decoding with truncated trellis}
+\label{sub:bg-cc-dec}
+A polynomial generator matrix can be realised as a shift-register encoder. Its \textit{state} at time $i$ is the register content $(\mathbf{x}(i-1),\dots,\mathbf{x}(i-u))$, which together with the input $\mathbf{x}(i)$ determines the output $\mathbf{c}(i)$ and the next state. Unrolling the resulting \textit{state diagram} over time yields a trellis, on which the VI algorithms of \Cref{sub:bg-vi-hard-dec,sub:bg-vi-soft-dec} can be applied.
+
+Since a convolutional code has infinitely long codewords, the implementation \textit{truncates} it: the user chooses the number $L$ of message blocks, so that a message consists of $L\,k_{CC}$ information symbols. Appending $u$ zero blocks flushes the register, so the encoder ends in the zero state. It therefore suffices to consider the \textit{truncated trellis} spanning the times $0$ to $L+u$, with the zero state as source and terminal vertex. The edge labels and path costs are those of the hard-input and soft-input VI algorithms, applied to each output block of $n_{CC}$ symbols.
