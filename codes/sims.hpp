@@ -448,7 +448,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
  * 6. Concatenated code (outer over F, inner over SUB)
  * ---------------------------------------------------------------------------------------------- */
 
-#if EXTEND_FIELD
+#if EXTEND_FIELD && FIELD_ID==2
 template <class OuterCode, class InnerCode, class T = codeword_field_t<OuterCode>>
 inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                                               const InnerCode& inner,
@@ -631,7 +631,7 @@ inline SimRes<double> getSERData(SERConfigs cfg) {
             },
             codeA, codeB);
     }
-#if EXTEND_FIELD
+#if EXTEND_FIELD && FIELD_ID==2
     if (cfg.code.type == "Concat") {
         if (cfg.comps.size() != 2)
             throw std::invalid_argument(
