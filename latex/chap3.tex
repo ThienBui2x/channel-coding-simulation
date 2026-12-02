@@ -119,7 +119,7 @@ For compound codes, the user checks \textit{Enable Compound Codes Construction},
 
 \subsection{Decoding information}
 \label{sub:fe-ui-dec}
-Similar to the code information, the GSA list decoding is shown as an example (\Cref{fig:fe-ui-gsa}). The other decoders follow the decoding functions in \Cref{lst:be-decHard} and \Cref{lst:be-decSoft} and require the following parameters:
+Similar to the code information, the GSA list decoding is shown as an example (\Cref{fig:fe-ui-gsa}). The following decoders require additional parameters:
 \begin{itemize}
 	\item \code{GSA\_LDEC}: requires the multiplicity $m$ and the list size $\ell$ to obtain a new $\tau$ (\Cref{sub:bg-gsa-dec}). The calculation is described in \Cref{sub:fe-gsa-tmax}.
 	\item \code{KVA\_LDEC}: requires the strength $s$ and the list size $\ell$, without a new $\tau$ calculation (\Cref{sub:bg-kva-dec}).
@@ -544,7 +544,7 @@ The function \code{plotSingleData} (\Cref{lst:fe-plotSingleData}) plots a single
 
 \subsection{Erasure slider}
 \label{sub:fe-visual-eras-slider}
-When erasure is enabled, the slider changes \code{pxIdx}, the position index in the error arrays. The handler needs to know which dataset is currently displayed. Since the simulation key is created internally during the data processing, it is stored in \code{currTraceKey.value}, which \code{updateErasureIndex} uses to look up the dataset in \code{dataCache} (\Cref{lst:fe-visual-eras-update}). At the same time, the corresponding erasure probability $p_x$ is shown in the \textit{Erasure value} field (\Cref{ssub:fe-ui-plot}).
+When erasure is enabled, the slider changes \code{pxIdx}, the position index in the error arrays. The handler needs to know which dataset is currently displayed. Since the simulation key is created internally during the data processing, it is stored in \code{currTraceKey.value}, which \code{updateErasureIndex} uses to look up the dataset in \code{dataCache} (\Cref{lst:fe-visual-eras-update}). At the same time, the corresponding erasure probability $p_x$ is shown in the \textit{Erasure value} field (\Cref{sub:fe-ui-plot}).
 \begin{lstlisting}[style=jsstyle, caption={\code{updateErasureIndex} function}, label={lst:fe-visual-eras-update}]
 	function updateErasureIndex(pxIdx) {
 		UI.erasureOut.value = dataCache[currTraceKey.value].perrArr[pxIdx].px.toFixed(3);
@@ -579,8 +579,8 @@ The Shannon limit is calculated in the backend for each $p_x$ point (\Cref{ssub:
 
 \subsection{Environment setup and testing}
 \label{sub:fe-env-setup}
-The system is hosted on a virtual machine at the Institute of Telecommunications, University of Stuttgart. The setup instructions are given in \Cref{app:env-setup}. Currently, the website is tested with the browsers Opera, Firefox and Chrome. A simple test of the server with curl \cite{curl} is described in \Cref{app:webserver-test}.
+The system is hosted on a virtual machine at the Institute of Telecommunications, University of Stuttgart. The setup instructions are given in appendix \Cref{app:env-setup}. Currently, the website is tested with the browsers Opera, Firefox and Chrome. A simple test of the server with curl \cite{curl} is described in appendix \Cref{app:webserver-test}.
 
 \subsection{Vulnerability of using Wasm}
 \label{sub:fe-wasm-vulner}
-The client receives only the compiled \code{.wasm} binary, not the library headers (see \Cref{sec:be-wasm}). The binary format can be disassembled, which raises the effort of reverse engineering \cite{cao2023wasmixer}. The sandbox also limits the resources. The memory of a module is fixed at compile time and can only grow within the limits of the browser.
+The client receives only the compiled \code{.wasm} binary, not the library headers. The binary format can be disassembled, which raises the effort of reverse engineering \cite{cao2023wasmixer}. The sandbox also limits the resources. The memory of a module is fixed at compile time and can only grow within the limits of the browser.

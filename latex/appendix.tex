@@ -5,6 +5,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{appendix}
 \chapter{Backend functions implementation}
+\label{app:be-func}
 The system hierarchy is shown here, whereas the backend and frontend functions are mentioned in separated sections. \Cref{lst:hierarchy} shows the C++ functions are under sub-directory \code{codes}, the Wasm modules are placed \code{output/wasm}, which are also divided according to their \code{finiteField\_[F]} and \code{polyVector\_[P]}. The frontend JS scripts are defined in \code{public} sub-directory, whereas the remaining files are placed right under the root-directory of the project.
 \begin{lstlisting}[caption={System hierarchy}, label={lst:hierarchy}]
 	|-- codes/
@@ -428,6 +429,7 @@ The C++ code simulation are defined in \code{codes/sims.hpp}.
 \end{lstlisting}
 
 \chapter{LUT table sample}
+\label{app:lut-table}
 \begin{lstlisting}[language={}, style={}, caption={LUT table for binary field}, label={lst:lut-F2}]
 	/* ########### ADD LUT ########## */
 	/* ----------- row[0] ----------- */
@@ -463,6 +465,7 @@ The C++ code simulation are defined in \code{codes/sims.hpp}.
 \end{lstlisting}
 
 \chapter{Code construction download}
+\label{app:code-download}
 \begin{lstlisting}[caption={C++ code construction for Convolutional code with $(\mathrm{31}_8,\mathrm{33}_8)$}, label={lst:code-construction-export}]
 	#include "cecco.hpp"
 	
@@ -501,10 +504,11 @@ The C++ code simulation are defined in \code{codes/sims.hpp}.
 \end{lstlisting}
 
 \chapter{Environment setup}
+\label{app:env-setup}
 The system runs on a virtual machine (Ubuntu, JupyterHub-based UniServer). This section lists the installation steps in the order of the dependencies.
 
 \section{Emscripten and WebAssembly}
-Emscripten is installed with its SDK, \code{emsdk} (version 6.0.9) (see \Cref{sec:be-wasm}). The SDK also provides Node.js and \code{npm} (version 10.9.4).
+Emscripten is installed with its SDK, \code{emsdk} (version 6.0.9). The SDK also provides Node.js and \code{npm} (version 10.9.4).
 \begin{lstlisting}[language={}, title={Terminal}, caption={Installation of Emscripten}, label={lst:setup-emsdk}]
 	$ git clone https://github.com/emscripten-core/emsdk.git
 	$ cd emsdk
@@ -534,7 +538,7 @@ The public address of the server is stored in the environment variable \code{CEC
 	$ echo 'export CECCO_WEB_SERVER="http://hopon.inue.science:3000"' >> ~/.bashrc
 	$ source ~/.bashrc
 \end{lstlisting}
-For a local run, the variable is set to \code{http://localhost:3000}. The frontend reads its address from \code{public/static-configs.json} (see \Cref{subsec:frontend-home}), which must contain the same value.
+For a local run, the variable is set to \code{http://localhost:3000}, otherwise the frontend reads its address from \code{public/static-configs.json}.
 
 \section{Job queue}
 The queue (see \Cref{sec:server}) needs BullMQ with its Redis connection, a Redis server and a JSON library for the C++ code:
@@ -576,30 +580,30 @@ The versions of the packages are defined in \code{package.json} (see \Cref{lst:p
 		\item \code{\&}: runs the process in the background.
 	\end{itemize}
 	
-	\chapter{CECCO Web Testing}
-	\label{app:webserver-test}
-	The behavior of the CECCO Web server under simultaneous access is tested with a simple Bash script that sends concurrent requests with the command-line tool \code{curl} \cite{curl} (\Cref{lst:test-server}).
-	\begin{lstlisting}[language={}, title={Terminal}, caption={Bash script for server testing in \code{test-server.sh}}, label={lst:test-server}]
-		// --------------------- test-server.sh --------------------- //
-		#!/bin/bash
-		URL="http://localhost:3000"
-		
-		BODIES=(
-		'{"fieldVal":1,"polyVec":"0","extFieldVal":1}'
-		'{"fieldVal":2,"polyVec":"0","extFieldVal":2}'
-		'{"fieldVal":3,"polyVec":"0","extFieldVal":3}'
-		# ... add up to 10 different valid combinations
-		)
-		
-		i=0
-		for body in "${BODIES[@]}"; do
-		i=$((i+1))
-		curl -s -w "  [user $i: HTTP %{http_code}, %{time_total}s]\n" \
-		-X POST "$URL/wasm" \
-		-H "Content-Type: application/json" \
-		-d "$body" &
-		done
-		wait
-	\end{lstlisting}
+\chapter{CECCO Web Testing}
+\label{app:webserver-test}
+The behavior of the CECCO Web server under simultaneous access is tested with a simple Bash script that sends concurrent requests with the command-line tool \code{curl} \cite{curl} (\Cref{lst:test-server}).
+\begin{lstlisting}[language={}, title={Terminal}, caption={Bash script for server testing in \code{test-server.sh}}, label={lst:test-server}]
+	// --------------------- test-server.sh --------------------- //
+	#!/bin/bash
+	URL="http://localhost:3000"
+	
+	BODIES=(
+	'{"fieldVal":1,"polyVec":"0","extFieldVal":1}'
+	'{"fieldVal":2,"polyVec":"0","extFieldVal":2}'
+	'{"fieldVal":3,"polyVec":"0","extFieldVal":3}'
+	# ... add up to 10 different valid combinations
+	)
+	
+	i=0
+	for body in "${BODIES[@]}"; do
+	i=$((i+1))
+	curl -s -w "  [user $i: HTTP %{http_code}, %{time_total}s]\n" \
+	-X POST "$URL/wasm" \
+	-H "Content-Type: application/json" \
+	-d "$body" &
+	done
+	wait
+\end{lstlisting}
 	
 \end{appendix}

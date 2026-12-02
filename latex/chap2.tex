@@ -266,8 +266,7 @@ The entry point for simulation function \code{getSERData} has three branches (\C
 Each simulation cycle, calculating error probability for given $E_{b,\mathrm{sup}}/N_0$ range, is repeated for each erasure points $p_x$. It starts at \code{0}, independent of whether the channel supports erasures, and advance by \code{stepPx} up to \code{stopPx}. The channel requires $p_e+p_x\le 1$ at every $E_{b,\mathrm{sup}}/N_0$ point, so the admissible erasure probability is $1-p_e$ and is smallest where $p_e$ is largest. The first $E_{b,\mathrm{sup}}/N_0$ point is the lowest value (giving $p_{e,\max}$). The sweep is therefore capped by $1-p_{e,\max}$, which is valid for all points. \code{getNumOfPxPoints} function shows the described approach (\Cref{lst:be-get-px}).
 \begin{lstlisting}[caption={\code{getNumOfPxPoints} function}, label={lst:be-get-px}]
 	inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
-		double EbN0dB_sup_min = (double)cfg.sim.startEbN0 - 10 * std::log10(res.n)
-		+ 10 * std::log10(res.k);
+		double EbN0dB_sup_min = (double)cfg.sim.startEbN0 - 10 * std::log10(res.n) + 10 * std::log10(res.k);
 		AWGN awgn0(EbN0dB_sup_min, 0.0, 2.0);
 		double pxMin = std::min(1.0 - awgn0.get_pe(), (double)cfg.sim.stopPx);
 		
@@ -432,7 +431,7 @@ The function \code{simDataPoints} is divided into two primary parts. Depending o
 	}
 \end{lstlisting}
 
-For the error simulation, the function follows the general framework (\Cref{sub:be-sim-framework}), which is attached in \Cref{lst:be-single-dataSim} .
+For the error simulation, the function follows the general framework (\Cref{sub:be-sim-framework}), which is attached in \Cref{lst:be-simDataPoints}.
 
 \subsection{Product codes simulation framework}
 \label{sub:be-sim-prodc}

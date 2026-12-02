@@ -68,10 +68,9 @@ This section describes the channels models and their capacity used in the projec
 \label{sub:bg-channel-models}
 The \textit{super channel} consists of the encoder, the \textit{constituent channel} and the decoder. Transmitting $n$ bits instead of $k$ requires an energy of $nE_b$ instead of $kE_b$ for the same message. The energy per transmitted bit is therefore scaled down by the code rate $R=k/n$:
 \begin{equation}
-	E_{b,\mathrm{super}}\cdot\frac{k}{n} = E_{b,\mathrm{constituent}}
+	E_{b,\mathrm{super}}\cdot\frac{n}{k} = E_{b,\mathrm{constituent}}
 	\quad\Longleftrightarrow\quad
-	\frac{E_{b,\mathrm{const}}}{N_0} = \frac{E_{b,\mathrm{super}}}{N_0} - 10\log_{10}(n) + 10\log_{10}(k) \quad \text{(dB)}.
-	\label{eq:ebn0-super}
+	\frac{E_{b,\mathrm{const}}}{N_0} = \frac{E_{b,\mathrm{super}}}{N_0} + 10\log_{10}(n) - 10\log_{10}(k) \quad \text{(dB)}.
 \end{equation}
 
 The non-negative term $10\log_{10}(n/k)$ is called \textit{rate penalty}. In the following sections, $E_b/N_0$ always refers to the super channel. The code bits are transmitted over an AWGN channel with BPSK and hard decision. The error probability of one prime-symbol, i.e., one element of $\mathbb{F}_q$, is the crossover probability $p_e$ of the elementary \textit{binary-symmetric channel} (BSC) that carries the code symbols:
@@ -430,7 +429,7 @@ This scheme is sub-optimal, because it does not reach the guaranteed error-corre
 
 \subsection{Concatenated codes}
 \label{sub:bg-concat}
-Following \cite[Sect.~15.1]{LinCostelloECC}, concatenated coding constructs long, powerful codes from short component codes. In the single-level case considered here, an inner code $\mathcal{C}_i[\mathbb{F}_q;n_i,k_i]$ is combined with an outer code $\mathcal{C}_o[\mathbb{F}_Q;n_o,k_o]$ with ${Q=q^{k_i}}$ (\Cref{bg-conc}). With $d_i$ and $d_o$, the result is a linear code $\mathcal{C}[\mathbb{F}_q;n_in_o,k_ik_o]$ with minimum distance of at least $d_id_o$.
+Following \cite[Sect.~15.1]{LinCostelloECC}, concatenated coding constructs long, powerful codes from short component codes. In the single-level case considered here, an inner code $\mathcal{C}_i[\mathbb{F}_q;n_i,k_i]$ is combined with an outer code $\mathcal{C}_o[\mathbb{F}_Q;n_o,k_o]$ with ${Q=q^{k_i}}$. With $d_i$ and $d_o$, the result is a linear code $\mathcal{C}[\mathbb{F}_q;n_in_o,k_ik_o]$ with minimum distance of at least $d_id_o$.
 
 \begin{figure}[ht]
 	\centering
