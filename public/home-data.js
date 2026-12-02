@@ -794,6 +794,10 @@ export function combineComponentData () {
                 UI.compoundOut.textContent = "Components must have same field";
                 return 0;
             }
+            if (firstCode.isSys !== true) {
+                UI.compoundOut.textContent = "Components require in standard form!";
+                return 0;
+            }        
             comps.push(tempCode);
         }
         /* Combining for Concatenated code */

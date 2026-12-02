@@ -150,17 +150,14 @@ function updateFormBoxes() {
     const noDual    = spec?.noDual === true;
 
     let sysNote = "", dualNote = "";
-    if (compound) sysNote = dualNote = "Not available for compound code";
-    else {
-        if (noStdForm) sysNote = "This code doesn't have standard-form";
-        if (noDual)    dualNote = "This code doesn't have a dual code";
-    }
+    if (noStdForm) sysNote = "This code doesn't have standard-form";
+    if (noDual)    dualNote = "This code doesn't have a dual code";    
 
-    UI.stdBox.disabled = compound || noStdForm;
+    UI.stdBox.disabled = noStdForm;
     if (UI.stdBox.disabled) UI.stdBox.checked = false;
     UI.stdLabel.setAttribute("line1", sysNote);
 
-    UI.dualBox.disabled = compound || noDual;
+    UI.dualBox.disabled = noDual;
     if (UI.dualBox.disabled) UI.dualBox.checked = false;
     UI.dualLabel.setAttribute("line1", dualNote);
 }

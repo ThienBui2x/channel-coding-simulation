@@ -96,8 +96,8 @@ export const UI = {
     pos1Mod         : document.getElementById("pos1-mod"),
     vecMod          : document.getElementById("vec-mod"),
 
-    stdLabel : document.getElementById("std-label"),
-    stdBox   : document.getElementById("stdBox"),
+    stdLabel        : document.getElementById("std-label"),
+    stdBox          : document.getElementById("stdBox"),
     dualLabel       : document.getElementById("dual-label"),  
     dualBox         : document.getElementById("dualBox"),  
       
@@ -261,6 +261,8 @@ export const Type = {
     errors : ["symErr", "wordTot", "wordErr", "wordFail"]
 }
 
+
+
 export const Config = {
     SERVER: '',
     sim: {
@@ -383,7 +385,8 @@ export const DEC_SPEC = {
         calc: true, calcEra: true
     },
     BD_dec: {
-        input: ["hard"], codes: "all", exclude: { hard: COMPOUND, calc: COMPOUND },
+        input: ["hard"], codes: "all", 
+        exclude: { hard: COMPOUND, calc: COMPOUND },
         calc: true, calcEra: false
     }, 
     ss_MAP_dec: {
