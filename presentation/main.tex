@@ -1,0 +1,41 @@
+% INUE presentation template.
+% Edit metadata below and content in slides/slides.tex.
+% Local build with pdfLaTeX: latexmk -pdf "-outdir=.build" main.tex
+\documentclass[english]{template/inuepresentation} % english | german; add handout to combine overlays
+
+% Optional short title and author appear in the footer.
+\title[Short Title]{A Web-Based Simulation In The Context Of Error-Control Codes}
+
+% Thesis presentation; choose \bachelorsThesis, \researchThesis, or \mastersThesis.
+\author[Student's Name]{Thien Bui Vinh}
+% Comma-separated advisors; protect commas in names with braces.
+\advisors{PD Dr.-Ing. Christian Senger, Assoc. Prof. Dr. Chan Thai Truyen Dai}
+\presentationtype{\mastersThesis}
+
+% For a conference, replace the three entries above with:
+% Separate authors with commas or \and; protect commas within names with braces.
+% \author[Your Name]{\underline{Your Name}, Second Author's Name, Third Author's Long Name}
+% \institute
+% \presentationtype{Your Conference}
+
+% Use today's date or replace \today with the presentation date.
+\date{\today} % English: October 9, 2026 | German: 9. Oktober 2026
+
+\input{setup/packages}
+\input{setup/acronyms}
+
+\begin{document}
+\maketitlepage
+
+\begin{frame}[label=tableofcontents]{\inueagendatitle}
+  \tableofcontents{}
+\end{frame}
+
+% Keep the body in one file for a simple talk. For a larger presentation,
+% split it into section files in slides/ and input them here in presentation order.
+\input{slides/slides}
+\makethankyouslide
+
+\appendix
+\input{slides/backmatter}
+\end{document}

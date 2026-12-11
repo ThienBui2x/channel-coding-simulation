@@ -1,0 +1,352 @@
+% Tutorial with illustrative data; replace with your own content.
+
+% Skip the redundant introduction agenda.
+\sectionagendasoff
+\section[Introduction]{Introduction}
+\sectionagendason
+
+% Remove this orientation slide for your own talk.
+\begin{frame}{Motivation}
+	\begin{itemize}
+		\item Channel coding is essential for reliable communication, yet experimenting with coding schemes still feels outdated. 
+		
+		\item Most tools require installations, compilers, and manual setup, making simple simulations slow and inconvenient. 
+		
+		\item Students and engineers need fast, accessible ways to explore codes, visualize errors, and understand behavior. 
+	\end{itemize}
+	
+	\medskip
+	
+	\begin{plainblock}
+		$\rightarrow$ This motivates a shift toward lightweight, browser‑based experimentation.
+	\end{plainblock}  
+\end{frame}
+
+\begin{frame}{CECCO Library}
+	\textbf{Definition:} It is a header-only library for error-control coding simulations and experiments, providing the intuition, object-oriented interfaces for various linear error-coding codes.
+	
+	\medskip
+	
+	\textbf{Problems} 
+	\begin{itemize}
+		\item From user's side: it is non-trivial to conveniently setup a simulation without compiling directly source code.
+		\item From CECCO owner's side: it is better to not distribute the source codes to each requested individual.
+	\end{itemize} 
+	
+	\medskip
+	
+	\begin{plainblock}
+		\textbf{Solution:} A user-interface is developed  to provide the simulation directly on the client‘s webbrowser without exposing source code.
+	\end{plainblock}	
+\end{frame}
+
+\section[Background]{Background}
+
+\begin{frame}{Channel coding concepts}
+
+	\begin{itemize}
+		\item \textbf{Code families:} linear block and convolutional codes, each needing its own decoding strategy.
+		\item \textbf{Channel models:} SDM(E) for hard-decision and BI-AWGN for soft-decision decoding.
+		\item \textbf{Decoders:} syndrome decoding, Viterbi, belief propagation, and algebraic decoders (GSA, KVA), with distinct error patterns and performance curves.
+	\end{itemize} 
+
+\end{frame}
+
+\begin{frame}{WebAssembly}
+	\textbf{Definition:} It is a compact binary format that lets compiled C++ code run in the browser.
+	
+	\begingroup
+		\centering
+		\input{figures/bg_without_wasm.tex}\par
+	\endgroup
+
+	\begingroup
+		\centering
+		\input{figures/bg_with_wasm.tex}\par
+	\endgroup
+	
+	\begin{plainblock}
+		$\rightarrow$ Wasm moves simulation into the browser: no server round trip.
+	\end{plainblock}	
+	
+\end{frame}
+
+\section[Implementation]{Implementation}
+
+\begin{frame}{Pipeline}
+	\begingroup
+		\centering
+		\input{figures/impl_pipeline.tex}\par
+	\endgroup
+\end{frame}
+
+\begin{frame}{C++ code}
+	\begin{plainblock}
+		User picks the code at runtime, so all code families share one common type, and every feature is written only once.
+	\end{plainblock}	
+		
+	\begingroup
+		\centering
+		\input{figures/impl_cpp_code.tex}\par
+	\endgroup		
+\end{frame}
+
+\begin{frame}{Emscripten toolchain}	
+	\begingroup
+		\centering
+		\input{figures/impl_emcc.tex}\par
+	\endgroup		
+\end{frame}
+
+\begin{frame}{CECCO Web}
+	\begingroup
+		\centering
+		\begin{tikzpicture}
+			\node[draw=corporateanthrazit!55,line width=0.7pt,inner sep=0pt]		
+			{\includegraphics[width=0.9\linewidth]{figures/impl_cecco_web.PNG}};
+		\end{tikzpicture}\par
+	\endgroup	
+\end{frame}	
+
+\begin{frame}{Field and Simulation Information}
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{0.65\textwidth}
+			\par\vspace{0pt}
+			\centering
+			\begingroup
+				\begin{tikzpicture}
+					\node[draw=corporateanthrazit!55,line width=0.7pt,inner sep=0pt]
+					{\includegraphics[width=0.95\linewidth]{figures/impl_field.PNG}};
+				\end{tikzpicture}
+			\endgroup
+			
+			\bigskip
+			
+			\begingroup
+			\begin{tikzpicture}
+				\node[draw=corporateanthrazit!55,line width=0.7pt,inner sep=0pt]
+				{\includegraphics[width=0.95\linewidth]{figures/impl_sim.PNG}};
+			\end{tikzpicture}
+			\endgroup						
+		\end{column}
+
+		\begin{column}{0.35\textwidth}
+		  	\begin{plainblock}
+		        \begin{itemize}
+					\item Base prime-fields
+					\item Extend fields
+				\end{itemize}				
+			\end{plainblock}
+			
+			\medskip
+			
+		  	\begin{plainblock}
+				\begin{itemize}
+					\item $p_e$ from $E_{b,\mathrm{sup}}/N_0$
+					\item $p_x$ from users
+				\end{itemize}				
+			\end{plainblock}						
+		\end{column}		
+	\end{columns}	
+\end{frame}
+
+\begin{frame}{Codes and Decoders Information}
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{0.65\textwidth}
+			\par\vspace{0pt}
+			\centering
+			\begingroup
+			\begin{tikzpicture}
+				\node[draw=corporateanthrazit!55,line width=0.7pt,inner sep=0pt]
+				{\includegraphics[width=0.95\linewidth]{figures/impl_codes.PNG}};
+			\end{tikzpicture}
+			\endgroup
+			
+			\bigskip
+			
+			\begingroup
+			\begin{tikzpicture}
+				\node[draw=corporateanthrazit!55,line width=0.7pt,inner sep=0pt]
+				{\includegraphics[width=0.95\linewidth]{figures/impl_decs.PNG}};
+			\end{tikzpicture}
+			\endgroup						
+		\end{column}
+		
+		\begin{column}{0.35\textwidth}
+			\begin{plainblock}
+				\begin{itemize}
+					\item Supported codes
+					\item Codes modifying
+				\end{itemize}				
+			\end{plainblock}
+			
+			\medskip
+			
+			\begin{plainblock}
+				\begin{itemize}
+					\item SDM(E) / BI-AWGN
+					\item Supported decoders
+				\end{itemize}				
+			\end{plainblock}						
+		\end{column}		
+	\end{columns}	
+\end{frame}
+
+\begin{frame}{Compound Codes Construction}
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{0.65\textwidth}
+			\par\vspace{0pt}
+			\centering
+			\begingroup
+			\begin{tikzpicture}
+				\node[draw=corporateanthrazit!55,line width=0.7pt,inner sep=0pt]
+				{\includegraphics[width=0.95\linewidth]{figures/impl_compounds.PNG}};
+			\end{tikzpicture}
+			\endgroup
+			
+			\bigskip
+			
+			\begingroup
+			\begin{tikzpicture}
+				\node[draw=corporateanthrazit!55,line width=0.7pt,inner sep=0pt]
+				{\includegraphics[width=0.95\linewidth]{figures/impl_exe.PNG}};
+			\end{tikzpicture}
+			\endgroup						
+		\end{column}
+		
+		\begin{column}{0.35\textwidth}
+			\begin{plainblock}
+				\begin{itemize}
+					\item Add single codes
+					\item Combine by drag/drop
+				\end{itemize}				
+			\end{plainblock}
+			
+			\medskip
+			
+			\begingroup
+				\centering
+				\resizebox{0.4\linewidth}{!}{\includegraphics{figures/impl_qr.PNG}}\par
+			\endgroup				 						
+		\end{column}		
+	\end{columns}	
+\end{frame}
+
+\begin{frame}{Generating Code Information}
+	\begingroup
+		\centering
+		\begin{tikzpicture}
+			\node[draw=corporateanthrazit!55,line width=0.7pt,inner sep=0pt]
+			{\includegraphics[width=0.75\linewidth]{figures/impl_code_info.PNG}};
+		\end{tikzpicture}\par	
+	\endgroup	
+\end{frame}
+	
+\section{Results}
+
+\begin{frame}{RPTU \cite{channelcodes} comparison}
+	\begingroup
+		\centering
+		\resizebox{0.9\linewidth}{!}{\input{figures/res_rptu.tex}}\par
+	\endgroup
+\end{frame}
+
+\begin{frame}{GSA decoding for RS codes}
+	\begin{plainblock}
+		\textbf{GSA decoding} could correct errors with $\tau \geq t_{max}$.
+		
+		The parameters \emph{multiplicity} ($m$) and \emph{list size} ($\ell$) follow Huffman and Pless~\cite{HuffmanPlessECC} and Roth~\cite{RonRothECC} and determine the new $\tau$.
+	\end{plainblock}
+	
+	\medskip
+		
+	\begingroup
+		\begin{table}
+			\centering
+			\footnotesize
+			\setlength{\tabcolsep}{6pt}
+			\renewcommand{\arraystretch}{1.2}
+			\begin{tabular}{ccc @{\hspace{1.5em}} ccccc}
+				\toprule
+				& & & \multicolumn{5}{c}{Rel. diff. (\%) at $E_{b,\mathrm{sup}}/N_0$ (dB)} \\
+				\cmidrule(l){4-8}
+				$m$ & $\ell$ & $\tau$ & 0 & 2 & 4 & 6 & 8 \\
+				\midrule
+				1 & 2  & 5 & 0.74  & \textminus 1.09 & 2.20  & 0.43 & 0.00 \\
+				2 & 3  & 6 & 14.93 & 17.86           & 20.54 & 3.60 & 0.05 \\
+				4 & 5  & 6 & 14.93 & 17.86           & 20.54 & 3.59 & 0.05 \\
+				8 & 15 & 7 & 20.56 & 27.50           & 26.69 & 4.35 & 0.06 \\
+				\bottomrule
+			\end{tabular}
+			\caption{GSA vs. BD decoding for different $(m,\ell)$}
+		\end{table}
+	\endgroup	
+\end{frame}
+
+\begin{frame}{GSA decoding for RS codes}
+	\begingroup
+		\centering
+		\resizebox{0.9\linewidth}{!}{\input{figures/res_gsa.tex}}\par
+	\endgroup
+\end{frame}
+
+\begin{frame}{Bhattacharyya bound comparison}
+	\begin{columns}[t,onlytextwidth]
+		\begin{column}{0.5\textwidth}
+			\par\vspace{0pt}
+			\centering
+			\begingroup
+				\resizebox{\linewidth}{!}{\input{figures/res_gop.tex}}
+			\endgroup
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\par\vspace{0pt}
+			\centering
+			\begingroup
+				\resizebox{\linewidth}{!}{\input{figures/res_rs.tex}}
+			\endgroup	
+		\end{column}		
+		
+	\end{columns}	
+\end{frame}
+
+\begin{frame}{ML and BD decoding}
+	\begin{columns}[t,onlytextwidth]
+		\begin{column}{0.5\textwidth}
+			\par\vspace{0pt}
+			\centering
+			\begingroup
+				\resizebox{\linewidth}{!}{\input{figures/res_ml_bd_gol.tex}}\par
+			\endgroup
+		\end{column}
+		\begin{column}{0.5\textwidth}
+			\par\vspace{0pt}
+			\centering
+			\begingroup
+				\resizebox{\linewidth}{!}{\input{figures/res_ml_bd_gole.tex}}\par
+			\endgroup	
+		\end{column}		
+		
+	\end{columns}	
+	\begingroup
+		\centering
+		
+	\endgroup		
+\end{frame}	
+
+\section{Conclusion}
+
+\begin{frame}{Conclusion}
+	\begin{itemize}
+		\item \textbf{Validated:} soft-input ML results of RS codes agree with the RPTU.
+		\item \textbf{Trade-off:} GSA reaches a higher decoding radius, but with much longer simulation time.
+		\item \textbf{Learning:} the web tool reproduces theory results and makes them \alert{visible to beginners}.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}{Outlook}
+	\begin{itemize}
+		\item \textbf{Parameter suggestions} for high-complexity decoders (GSA, KVA), so users need not guess settings that can run for days.
+		\item \textbf{Native option} for very long simulations, at the cost of the pure web convenience.
+	\end{itemize}
+\end{frame}

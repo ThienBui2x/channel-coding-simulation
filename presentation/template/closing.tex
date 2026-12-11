@@ -1,0 +1,28 @@
+% Template-owned closing slide and photographs.
+\newcommand{\makethankyouslide}{%
+\begingroup
+\breadcrumbson
+\csname inuepresentation@hidenavigationtrue\endcsname
+	
+    \begin{frame}
+    \vspace*{-0.5cm}
+    \begin{center}
+    \textbf{\LARGE \color{mittelgrau}{
+    \inuethankyoutext
+    }}
+    \end{center}
+    
+    \begin{center}
+    \scalebox{0.6}{
+    \begin{tikzpicture}[x=1cm,y=1cm]
+    % Each center distance is the sum of its two radii plus 0.06 cm.
+    \node[circle,minimum size=5cm,draw, text=white, path picture={ \node at (path picture bounding box.center){\includegraphics[width=8cm]{template/assets/campus} }; }] at (0,0) {};
+    \node[circle,minimum size=3cm,draw, text=white, path picture={ \node at (path picture bounding box.center){\includegraphics[width=6cm]{template/assets/eti2} }; }] at (2.0143,-3.5251) {};
+    \node[circle,minimum size=2cm,draw, text=white, path picture={ \node at (path picture bounding box.center){\includegraphics[width=2.7cm]{template/assets/inue} }; }] at (3.3079,-1.3159) {};
+    \end{tikzpicture}
+    }
+    \end{center}
+    
+    \end{frame}
+\endgroup
+}

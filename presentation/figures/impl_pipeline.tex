@@ -1,0 +1,38 @@
+% Working pipeline: host machine (compile, serve) above, client's browser below.
+% Plain rectangles and basic TikZ only, same palette as the other figures.
+\begin{tikzpicture}[x=1cm,y=0.8cm,>=Triangle,
+	side/.style={draw=corporateanthrazit!55,fill=mittelblau!10,line width=0.7pt},
+	part/.style={draw=corporateanthrazit!55,fill=white,line width=0.7pt,
+		minimum width=1.7cm,minimum height=0.7cm,inner sep=2pt,
+		align=center,font=\footnotesize},
+	flowlabel/.style={font=\scriptsize\bfseries\itshape,text=apfelgruen!70!black},
+	boxlabel/.style={anchor=south west,font=\footnotesize\bfseries\itshape}]
+	% Host machine
+	\draw[side] (0,-2.2) rectangle (9.9,1.7);
+	\node[boxlabel] at (0.15,-2.15) {Host machine};
+	\node[part] (lib)  at (1.15,0)    {CECCO\\library};
+	\node[part] (cpp)  at (3.45,0.9)  {C++ code};
+	\node[part] (emsc) at (3.45,-0.9) {Emscripten};
+	\node[part] (wasm) at (6.45,0)    {(.wasm)\\database};
+	\node[part] (srv)  at (8.75,0)    {Server};
+	% library -> C++ code / Emscripten, both -> compile -> .wasm
+	\draw[->,mittelblau] (2.0,0) -| (2.3,0.9) -- (2.6,0.9);
+	\draw[->,mittelblau] (2.0,0) -| (2.3,-0.9) -- (2.6,-0.9);
+	\draw[mittelblau] (4.3,0.9) -| (4.6,0);
+	\draw[mittelblau] (4.3,-0.9) -| (4.6,0);
+	\draw[->,mittelblau] (4.6,0) -- (5.6,0);
+	\node[flowlabel] at (5.1,0.3) {compile};
+	\draw[->,mittelblau] (7.9,0) -- (7.3,0);
+	% Client's web-browser
+	\draw[side] (0,-5) rectangle (9.9,-3.4);
+	\node[boxlabel] at (0.15,-4.95) {Client's web-browser};
+	\node[part] (ui)  at (8.75,-4.2) {User\\Interface};
+	\node[part] (sim) at (5.6,-4.2)  {Simulation};
+	\draw[->,mittelblau] (7.9,-4.2) -- (6.45,-4.2);
+	\node[flowlabel] at (7.175,-3.9) {execute};
+	% Network link between server and user interface
+	\draw[->,thick,mittelblau] (8.45,-0.44) -- (8.45,-3.76);
+	\draw[->,thick,apfelgruen!70!black] (9.05,-3.76) -- (9.05,-0.44);
+	\node[anchor=east,font=\footnotesize\itshape] at (8.25,-2.8) {network};
+	\path[use as bounding box] (-0.1,-5.1) rectangle (10,1.8);
+\end{tikzpicture}

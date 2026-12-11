@@ -1,0 +1,19 @@
+\begin{axis}[
+	width=\textwidth,
+	height=0.4\textwidth,
+	ymode=log,
+	ymin=1e-6, ymax=1,
+	ytick={1e0,1e-1,1e-2,1e-3,1e-4,1e-5,1e-6},
+	tick label style={font=\small},	
+	xlabel={Constituent $E_b/N_0$ (dB)},
+	ylabel={WER},
+	grid=major,
+	legend columns=2,
+	legend style={
+		at={(0.5,1.03)},
+		anchor=south,
+		font=\scriptsize,
+		legend cell align=left,
+		column sep=1em,
+	},
+]

@@ -1,0 +1,13 @@
+% References and backups, loaded after \appendix.
+% Add bibliography entries in setup/references.bib; use \cite{key} on slides.
+% For long references, add [allowframebreaks] to the bibliography frame.
+% Keep frame labels unique and update both links when renaming a target.
+\begin{frame}
+  \frametitle{\inuereferencestitle}
+  {\small
+    \bibliographystyle{apalike}
+    \setbeamertemplate{bibliography item}[text]
+    \bibliography{setup/references.bib}
+  }
+\end{frame}
+
