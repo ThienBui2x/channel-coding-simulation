@@ -383,7 +383,7 @@ $m$ & $\ell$ & $n$ & $k$ & Time (s) \\
 
 \section{GMD decoding for Concatenated codes comparison}
 \label{sec:res-concatc}
-\Cref{fig:CC-vs-RS} shows the soft-input ML decoding comparison between a $\mathrm{CC}[\mathbb{F}_2;(5_8,7_8), L=3]$ and an $\mathrm{RS}[\mathbb{F}_8;7,3]$. The CC starts at a lower WER but converges more slowly than the RS, following the presentation in \cite{SengerSlides}. The ConcatC is supposed to combine the advantages of both single codes. It is realized by soft-decision ML decoding of the inner code (\Cref{sub:be-sim-concatc}), followed by GMD decoding of the outer code (\Cref{sub:bg-gmd-dec}). \Cref{fig:concatC-comparison} shows the result: as $E_{b,\mathrm{sup}}/N_0$ increases, the ConcatC converges faster than the CC and aligns with the RS. At low $E_{b,\mathrm{sup}}/N_0$, however, it falls slightly short of the expectation. This gap is due to the ML decoding of CECCO returning symbols instead of real values. The reliabilities fed to the outer decoder therefore rely on the hard-sliced Hamming distance $d_H(\mathbf{y},\mathbf{\hat{c}})$, which is coarser than a soft correlation measure because it discards how confident each channel value was.
+\Cref{fig:CC-vs-RS} shows the soft-input ML decoding comparison between a $\mathrm{CC}[\mathbb{F}_2;(5_8,7_8), L=3]$ and an $\mathrm{RS}[\mathbb{F}_8;7,3]$. The CC starts at a lower WER but converges more slowly than the RS, following the presentation in \cite{SengerSlides}. The soft ML curve of the RS serves only as a benchmark, since practical soft decoders such as GSA or KVA approach it. The ConcatC is supposed to combine the advantages of both single codes. It is realized by soft-decision ML decoding of the inner code (\Cref{sub:be-sim-concatc}), followed by GMD decoding of the outer code (\Cref{sub:bg-gmd-dec}). \Cref{fig:concatC-comparison} shows that this is not achieved: the ConcatC is worse than both components at low $E_{b,\mathrm{sup}}/N_0$ and only approaches the CC at high $E_{b,\mathrm{sup}}/N_0$. The reason is that ML decoding of CECCO returns symbols instead of real values, so it is not a true SISO decoder. The reliabilities fed to the outer decoder therefore rely on the hard-sliced Hamming distance $d_H(\mathbf{y},\mathbf{\hat{c}})$, which is coarser than a soft correlation measure because it discards how confident each channel value was. A gain over the components would require a real SISO inner decoder.
 
 \begin{figure}[H]
 \centering
@@ -411,4 +411,17 @@ $m$ & $\ell$ & $n$ & $k$ & Time (s) \\
 \caption{GMD decoding for ConcatC of CC and RS}
 \label{fig:concatC-comparison}
 \end{subfigure}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\begin{tikzpicture}
+		\input{plots/pgf_layout_Prod.tex}
+		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_org.tex}
+		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_ML_outer.tex}
+		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_new_ML_inner.tex}
+	\end{axis}
+\end{tikzpicture}
+\caption{Multiple error rates of various RM codes with recursive decoding}
+\label{fig:ConcatC-algorithm}
 \end{figure}
