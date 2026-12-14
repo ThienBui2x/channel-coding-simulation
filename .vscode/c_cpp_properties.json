@@ -1,23 +1,25 @@
 {
-    "configurations": [
-        {
-            "name": "Ubuntu-GCC",
-            "includePath": [
-                "${workspaceFolder}/**",
-                "/home/thienbui/Desktop/wa_ws/cecco",
-                "/home/thienbui/Desktop/wa_ws/emsdk/upstream/emscripten/system/include",
-                "/home/thienbui/Desktop/wa_ws/emsdk/upstream/emscripten/system/include/emscripten",
-                "/usr/include",
-                "/usr/local/include",
-                "/usr/include/c++/11"   // replace 11 with your GCC version
-            ],
-            "defines": [],
-            "compilerPath": "/usr/bin/g++",
-            "cStandard": "c17",
-            "cppStandard": "c++20",
-            "compilerArgs": ["-O3"],
-            "intelliSenseMode": "linux-gcc-x64"
-        }
-    ],
-    "version": 4
+  "configurations": [
+    {
+      "name": "windows-clang-x64",
+      "includePath": [
+        "${workspaceFolder}/**",
+        "/home/thienbui/Desktop/wa_ws/cecco",
+        "/home/thienbui/Desktop/wa_ws/emsdk/upstream/emscripten/system/include",
+        "/home/thienbui/Desktop/wa_ws/emsdk/upstream/emscripten/system/include/emscripten",
+        "/usr/include",
+        "/usr/local/include",
+        "/usr/include/c++/11"
+      ],
+      "defines": [],
+      "compilerPath": "/usr/bin/g++",
+      "cStandard": "c17",
+      "cppStandard": "c++20",
+      "compilerArgs": [
+        "-O3"
+      ],
+      "intelliSenseMode": "windows-clang-x64"
+    }
+  ],
+  "version": 4
 }

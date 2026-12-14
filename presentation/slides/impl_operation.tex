@@ -1,0 +1,34 @@
+\begin{columns}[T,onlytextwidth]
+	
+	% ================= LEFT (0.47): screenshot + remark =================
+	\begin{column}{0.47\textwidth}
+		\centering
+		\only<1>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op1.PNG}}}%
+		\only<2-4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op2.PNG}}}
+		
+		\medskip
+		
+		\only<1>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Run / Abort starts or stops a new simulation.
+		\end{plainblock}}
+		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Data is cached temporarily.
+		\end{plainblock}}
+		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
+				(Multiple) re-plot is also supported.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Simulation settings can be exported and imported as a \texttt{.json} file or a QR code.
+		\end{plainblock}}
+	\end{column}
+	
+	% ================= RIGHT (0.50): plot / QR code =================
+	\begin{column}{0.50\textwidth}
+		\centering
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op3.PNG}}}%
+		\only<4>{%
+			\includegraphics[height=3cm]{figures/impl_op4.PNG}\\[0.4em]
+			{\small Binary Hamming code with soft-decision decoding}}
+	\end{column}
+	
+\end{columns}

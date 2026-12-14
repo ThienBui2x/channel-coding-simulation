@@ -1,0 +1,80 @@
+% ---------- slides 1-2: introduction ----------
+\only<1-2>{%
+	\begin{plainblock}[GSA decoding:][orange!10]
+		\begin{itemize}	
+			\item It could correct errors with $\tau \geq t_{max}$.
+			\item The parameters \emph{multiplicity} ($m$) and \emph{list size} ($\ell$) follow Huffman and Pless~\cite{HuffmanPlessECC} and Roth~\cite{RonRothECC} and determine the new $\tau$.
+		\end{itemize}
+\end{plainblock}}
+
+\only<2>{%
+	\medskip
+	\begin{plainblock}[Use case:][mittelblau!10]
+		RS\_F16\_\_\_PolyVec\_1\_0\_0\_1\_1\_\_\_alpha\_\_2\_b\_\_1\_k\_\_5 ($t_{max}=5$) with various $(m,\ell)$ pairs of GSA decoding.
+\end{plainblock}}
+
+\only<3->{%
+	\begin{columns}[T]
+		% ---------- LHS: table ----------
+		\column{0.37\linewidth}
+		\centering
+		\footnotesize
+		\setlength{\tabcolsep}{3pt}
+		\renewcommand{\arraystretch}{1.3}
+		\begin{tabular}{ccc @{\hspace{0.4em}}!{\vrule width 0.4pt}@{\hspace{0.4em}} ccccc}
+			\toprule
+			$m$ & $\ell$ & $\tau$ & 0 & 2 & 4 & 6 & 8 \\
+			\midrule
+			\multicolumn{3}{c@{\hspace{0.4em}}!{\vrule width 0.4pt}@{\hspace{0.4em}}}{BD dec.}
+			& 0 & 0 & 0 & 0 & 0 \\
+			\only<4>{1}\only<5>{2}\only<6>{4}\only<7>{8}
+			& \only<4>{2}\only<5>{3}\only<6>{5}\only<7>{15}
+			& \only<4>{5}\only<5>{6}\only<6>{6}\only<7>{7}
+			& \only<4>{0.74}\only<5>{14.93}\only<6>{14.93}\only<7>{20.56}
+			& \only<4>{\textminus 1.09}\only<5>{17.86}\only<6>{17.86}\only<7>{27.50}
+			& \only<4>{2.20}\only<5>{20.54}\only<6>{20.54}\only<7>{26.69}
+			& \only<4>{0.43}\only<5>{3.60}\only<6>{3.59}\only<7>{4.35}
+			& \only<4>{0.00}\only<5>{0.05}\only<6>{0.05}\only<7>{0.06} \\
+			\bottomrule
+		\end{tabular}
+		
+		\smallskip
+		{\scriptsize Rel. diff. (\%) at $E_{b,\mathrm{sup}}/N_0$ (dB)\par}
+	
+		\medskip
+		\raggedright
+		\only<4>{%
+			\vspace{2mm}
+			\begin{plainblock}[Remark:][orange!10]
+				$\tau = t_{max}$: no significant difference between the error curves.
+		\end{plainblock}}
+		\only<5>{%
+			\vspace{2mm}
+			\begin{plainblock}[Remark:][mittelblau!10]
+				$\tau > t_{max}$: positive difference, especially at lower $E_b/N_0$.
+		\end{plainblock}}
+		\only<6>{%
+			\vspace{2mm}
+			\begin{plainblock}[Remark:][orange!10]
+				Almost identical to $(2,3)$, but the computation time increases.
+		\end{plainblock}}
+		\only<7>{%
+			\vspace{2mm}
+			\begin{plainblock}[Remark:][mittelblau!10]
+				$\tau = 7$: larger difference, but traded off against a huge simulation time.
+		\end{plainblock}}	
+				
+		% ---------- RHS: plot ----------
+		\column{0.6\linewidth}
+		\setlength{\axh}{0.6\linewidth}   % tune
+		\begin{tikzpicture}
+			\input{plots/pgf_layout_WER.tex}
+			\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_BD.tex}
+			\only<4>{\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_GSA_m1_l2.tex}}
+			\only<5>{\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_GSA_m2_l3.tex}}
+			\only<6>{\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_GSA_m4_l5.tex}}
+			\only<7>{\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_GSA_m8_l15.tex}}
+		\end{axis}
+	\end{tikzpicture}
+\end{columns}
+}

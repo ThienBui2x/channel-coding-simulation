@@ -1,0 +1,41 @@
+\begin{columns}[T,onlytextwidth]
+	
+	% ================= LEFT: screenshot, remark, INFO message =================
+	\begin{column}{0.37\textwidth}
+		\centering
+		\only<1-2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim1.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim2.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim3.PNG}}}%
+		\only<5-7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim4.PNG}}}
+		
+		\medskip
+		
+		\only<1-2>{\begin{plainblock}[Remark:][apfelgruen!10]
+				The simulation stops when the symbol error goal is achieved or the maximum is reached.
+		\end{plainblock}}
+		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
+				The seed is fixed for data reproducibility.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Remark:][apfelgruen!10]
+				$E_b/N_0$ (constituent) is converted to $E_b/N_0$ (super) by the code penalty to obtain $p_e,p_s$.
+		\end{plainblock}}
+		\only<5>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Range of $p_x$ points for erasure support.
+		\end{plainblock}}
+		\only<6-7>{\begin{plainblock}[Remark:][apfelgruen!10]
+				The slider selects one $p_x$ value, so the 3-D result is shown as a 2D plot.
+		\end{plainblock}}	
+	\end{column}
+	
+	% ================= RIGHT: display plot =================
+	\begin{column}{0.6\textwidth}
+		\centering
+		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_max.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_plain.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_ps.PNG}}}%
+		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_erasure1.PNG}}}%
+		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_erasure2.PNG}}}%
+		\only<7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_erasure3.PNG}}}	
+	\end{column}
+	
+\end{columns}

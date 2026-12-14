@@ -1,0 +1,49 @@
+\begin{columns}[T,onlytextwidth]
+	
+	% ================= LEFT (0.35): screenshot + use case / remark =================
+	\begin{column}{0.37\textwidth}
+		\centering
+		\only<1-2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code1.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code2.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code3.PNG}}}%
+		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code4.PNG}}}%
+		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code5.PNG}}}%
+		\only<7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code6.PNG}}}
+		
+		\medskip
+		
+		\only<1-2>{\begin{plainblock}[Use case:][apfelgruen!10]
+				Binary Hamming code with $s=3$, i.e.\ $[7,4]$.
+		\end{plainblock}}
+		\only<3>{\begin{plainblock}[Use case:][apfelgruen!10]
+				Binary Hamming code with $s=3$, i.e.\ $[7,4]$, and extended.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Use case:][apfelgruen!10]
+				Binary Hamming code with $s=3$, i.e.\ $[7,4]$, and is in standard form.
+		\end{plainblock}}
+		\only<5>{\begin{plainblock}[Use case:][apfelgruen!10]
+				Binary Hamming code with $s=3$, i.e.\ $[7,4]$, and its dual code (Simplex code).
+		\end{plainblock}}
+		\only<6>{\begin{plainblock}[Remark:][apfelgruen!10]
+				A matrix can be imported from a \texttt{.txt} file of the WebDemo.
+		\end{plainblock}}
+		\only<7>{\begin{plainblock}[Remark:][apfelgruen!10]
+				\texttt{k24\_n32\_bg2\_h} is imported:
+				\begin{itemize}
+					\item Only the matrix is parsed and hashed.
+					\item The matrix type is selected manually.
+				\end{itemize}
+		\end{plainblock}}
+	\end{column}
+	
+	% ================= RIGHT (0.6): code info =================
+	\begin{column}{0.6\textwidth}
+		\centering
+		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo1.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo2.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo3.PNG}}}%
+		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo4.PNG}}}%
+		\only<7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo6.PNG}}}
+	\end{column}
+	
+\end{columns}

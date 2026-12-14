@@ -1,0 +1,37 @@
+\begin{columns}[T]
+	% ---------- LHS: text blocks ----------
+	\column{0.37\linewidth}
+	\begin{plainblock}[Use case:][orange!10]
+		Bin $\mathrm{HamC} \times \mathrm{HamC}\ (s=4)$.
+	\end{plainblock}
+	
+	\only<2>{%
+		\smallskip
+		\begin{plainblock}[Iterative decoding:][mittelblau!10]
+			Row and column decoders alternate, and each pass starts from the output of the previous one.
+	\end{plainblock}}
+
+	\only<3-4>{%
+		\smallskip
+		\begin{plainblock}[Iterative decoding:][red!10]
+			Error patterns in the blind spot cannot be decoded by the component codes.
+	\end{plainblock}}
+
+	\only<4>{%
+		\smallskip
+		\begin{plainblock}[][apfelgruen!10]
+			 $\rightarrow$ More iterations do not help.
+	\end{plainblock}}
+	
+	% ---------- RHS: plot ----------
+	\column{0.6\linewidth}
+	\setlength{\axh}{0.6\linewidth}   % tune
+	\begin{tikzpicture}
+		\input{plots/pgf_layout_WER.tex}
+		\only<1-2>{\input{plots/Prod_F2___Ham_F2___PolyVec_0___Param__4__X_Ham_F2___PolyVec_0___Param__4____sys__px0_symErr-wordTot_it-1.tex}}
+		\only<2-3>{\input{plots/Prod_F2___Ham_F2___PolyVec_0___Param__4__X_Ham_F2___PolyVec_0___Param__4____sys__px0_symErr-wordTot_it-2.tex}}
+		\only<3-4>{\input{plots/Prod_F2___Ham_F2___PolyVec_0___Param__4__X_Ham_F2___PolyVec_0___Param__4____sys__px0_symErr-wordTot_it-5.tex}}
+		\only<4>{\input{plots/Prod_F2___Ham_F2___PolyVec_0___Param__4__X_Ham_F2___PolyVec_0___Param__4____sys__px0_symErr-wordTot_it-10.tex}}
+		\end{axis}
+	\end{tikzpicture}
+\end{columns}

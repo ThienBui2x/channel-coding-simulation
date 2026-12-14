@@ -1,0 +1,60 @@
+% ---------- figures 1-5: same size, same position, top and centered ----------
+\only<1-5>{%
+	\centering
+	\only<1>{\fbox{\includegraphics[width=0.95\linewidth]{figures/impl_field1.PNG}}}%
+	\only<2>{\fbox{\includegraphics[width=0.95\linewidth]{figures/impl_field2.PNG}}}%
+	\only<3>{\fbox{\includegraphics[width=0.95\linewidth]{figures/impl_field3.PNG}}}%
+	\only<4>{\fbox{\includegraphics[width=0.95\linewidth]{figures/impl_field4.PNG}}}%
+	\only<5>{\fbox{\includegraphics[width=0.95\linewidth]{figures/impl_field5.PNG}}}
+	
+	\medskip
+	
+	\only<1>{\begin{plainblock}[Remark:][apfelgruen!10]
+			The finite field accepts prime numbers only.
+	\end{plainblock}}
+	\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
+			The extension field is enabled by checking the box.
+	\end{plainblock}}
+	\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
+			Either the polynomial degree or the polynomial vector is selected.
+	\end{plainblock}}
+	\only<4>{\begin{plainblock}[Remark:][apfelgruen!10]
+			The button sends a request to the server to acquire the desired Wasm module.
+	\end{plainblock}}
+	\only<5>{\begin{plainblock}[Remark:][apfelgruen!10]
+			Exporting the LUT table is also supported.
+	\end{plainblock}}
+}
+
+% ---------- step 6: figure shrinks to the left, LUT sample on the right ----------
+\only<6>{%
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{0.50\textwidth}
+			\centering
+			\fbox{\includegraphics[width=0.95\linewidth]{figures/impl_field5.PNG}}
+			
+			\medskip
+			\begin{plainblock}[Remark:][apfelgruen!10]
+				Exporting the LUT table is also supported.
+			\end{plainblock}
+		\end{column}
+		\begin{column}{0.48\textwidth}
+			\begin{plainblock}[Exported LUT (.vh) file:][apfelgruen!10]
+				\footnotesize
+				\ttfamily
+				/* \#\#\# ADD LUT \#\#\# */\\
+				/* --- row[0] --- */\\
+				add\_lut[0] = 1'd0;\\
+				add\_lut[1] = 1'd1;\\
+				/* --- row[1] --- */\\
+				add\_lut[2] = 1'd1;\\
+				add\_lut[3] = 1'd0;\\[0.4em]
+				/* \#\#\# SUB LUT \#\#\# */\\
+				/* --- row[0] --- */\\
+				sub\_lut[0] = 1'd0;\\
+				sub\_lut[1] = 1'd1;\\
+				\ldots
+			\end{plainblock}
+		\end{column}
+	\end{columns}
+}

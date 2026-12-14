@@ -1,0 +1,71 @@
+\only<1-5,8->{%
+	\uncover<1->{%
+		\begin{plainblock}[][orange!10]
+			\textbf{Finite fields:} Base fields are prime fields $\mathbb{F}_q$; extension fields
+			$\mathbb{F}_Q (Q=q^m)$ are constructed from them.
+	\end{plainblock}}
+
+	\medskip	
+	
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{0.30\textwidth}
+			\centering
+			\uncover<2->{%
+			\begin{plainblock}[Linear codes:][mittelblau!10]
+				\begin{itemize}
+					\item<2-> Repetition, Hamming and duals
+					\item<3-> RS, GRS and subfield codes
+					\item<4-> RM, Golay, Convolutional
+				\end{itemize}
+			\end{plainblock}}
+		\end{column}
+		\begin{column}{0.05\textwidth}
+			\centering
+			\uncover<5->{\Large $\rightarrow$}
+		\end{column}
+		\begin{column}{0.30\textwidth}
+			\centering
+			\uncover<5->{%
+				\begin{plainblock}[Channels:][orange!10]
+					\begin{itemize}
+						\item<8-> SDM(E) (hard)
+						\item<8-> BI-AWGN (soft)
+					\end{itemize}
+			\end{plainblock}}
+		\end{column}
+		\begin{column}{0.05\textwidth}
+			\centering
+			\uncover<9->{\Large $\rightarrow$}
+		\end{column}
+		\begin{column}{0.30\textwidth}
+			\centering
+			\uncover<9->{%
+				\begin{plainblock}[Decoders:][mittelblau!10]
+					\begin{itemize}
+						\item<9-> ML, BD, s/s MAP
+						\item<10-> GSA, KVA, Patterson
+						\item<11-> Recursive, LC-OS, BP
+					\end{itemize}
+			\end{plainblock}}
+		\end{column}
+	\end{columns}
+}
+
+\only<6-7>{%
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{0.54\textwidth}
+			\centering
+			\only<6-7>{%
+			{\small\textbf{SDM(E): hard decision}}\\[0.3em]
+			\input{figures/bg_sdme.tex}\\[0.3em]
+			{\scriptsize Transition diagram of the $Q$-ary SDM(E) channel, replotted from \cite{SengerBookChapter}}}
+		\end{column}
+		\begin{column}{0.44\textwidth}
+			\centering
+			\only<7>{%
+			{\small\textbf{BI-AWGN: soft decision}}\\[0.3em]
+			\input{figures/bg_awgn.tex}\\[0.3em]
+			{\scriptsize PDF of RV $Y$ with $\sigma=0.7$, $a=0$, $b=2$, replotted from \cite{SengerBookChapter}}}
+		\end{column}
+	\end{columns}
+}

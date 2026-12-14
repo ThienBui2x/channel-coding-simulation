@@ -1,0 +1,29 @@
+\begin{columns}[T,onlytextwidth]
+	
+	\begin{column}{0.40\textwidth}
+		\centering
+		\only<1-2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_dec1.PNG}}}%
+		\only<3-4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_dec2.PNG}}}
+	
+		\medskip
+		
+		\only<1-2>{\begin{plainblock}[Use case:][apfelgruen!10]
+				Binary Hamming code with hard-decision ML decoding.
+		\end{plainblock}}
+		\only<3-4>{\begin{plainblock}[Use case:][apfelgruen!10]
+				Binary Hamming code with soft-decision BP decoding.
+		\end{plainblock}}
+	\end{column}
+	
+	\setbeamercolor{codebox}{bg=mittelblau!10}
+	\begin{column}{0.57\textwidth}
+		\vspace{-1.2em}
+		\only<2>{\begin{beamercolorbox}[wd=\linewidth,sep=0.5em]{codebox}
+				\lstinputlisting{figures/dec_ml.cpp}
+		\end{beamercolorbox}}
+		\only<4>{\begin{beamercolorbox}[wd=\linewidth,sep=0.5em]{codebox}
+				\lstinputlisting{figures/dec_bp.cpp}
+		\end{beamercolorbox}}
+	\end{column}
+	
+\end{columns}
