@@ -39,6 +39,10 @@ public/static-configs.json
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+*.nav
+*.snm
+*.toc
+*.vrb
 
 # Latex bibliography
 *.bbl
@@ -46,3 +50,9 @@ public/static-configs.json
 *.bcf
 *.run.xml
 *-blx.bib
+
+# Presentation figures/photos are part of the repo, keep them tracked
+!presentation/figures/*.PNG
+!presentation/figures/*.png
+!presentation/template/assets/*.jpg
+!presentation/template/assets/*.png
