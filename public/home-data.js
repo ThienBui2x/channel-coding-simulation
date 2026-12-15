@@ -410,10 +410,17 @@ function getVector(input) {
  *  PART II - CACHE KEYS, AVAILABILITY AND NEW DATA                                   *
  * ================================================================================== */
 function getUniqueKey(type) {
-    const code = Config.code;
-
     /* Construct unique key for each run */
-    let key_prefix = `${code.type}<F${code.fieldVal}> (PolyVec ${Config.poly.vec})`;
+    const code = Config.code;
+    let key_prefix = ``;
+
+    /* Using base field for labelling the subfield codes */
+    if (code.type === "BCH" || code.type === "Alt" || code.type === "Gop") {
+        const baseFieldVal = Math.round(code.fieldVal ** (1/Config.poly.deg));
+        key_prefix = `${code.type}<F${baseFieldVal}> (PolyVec ${Config.poly.vec})`;
+    }
+    else
+        key_prefix = `${code.type}<F${code.fieldVal}> (PolyVec ${Config.poly.vec})`;
 
     let key_infix = ``;
     if (code.type === "Lin") key_infix += ` (Hash: ${code.matrix.hash})`;
@@ -542,7 +549,15 @@ export function getDataNew (res, id) {
     const code = id.code;
     const polyDeg = id.polyDeg;
     const decode = id.decode;
-    const codeTag = `[F${code.fieldVal};${res.codeLen},${res.codeDim}]`;
+
+    let codeTag = '';
+    if (code.type === "BCH" || code.type === "Alt" || code.type === "Gop") {
+        const baseFieldVal = Math.round(code.fieldVal ** (1/Config.poly.deg));
+        codeTag = `[F${baseFieldVal};${res.codeLen},${res.codeDim}]`;
+    } 
+    else   
+        codeTag = `[F${code.fieldVal};${res.codeLen},${res.codeDim}]`;
+
     let newName = `${code.type} ${codeTag}`;
     if (id.UI.mod != "Idle") newName += ` (${id.UI.mod})`;
     if (id.UI.typeRunning === "sim") {
@@ -943,6 +958,10 @@ export function parseJSONSettingFile (text) {
                 break;
             case "CC":
                 UI.octals.value = cfg.code.octalList;
+                break;
+            case "Prod":
+            case "Concat":
+                /* Do nothing */
                 break;
             default:
                 if (cfg.code.type != "Gol")
