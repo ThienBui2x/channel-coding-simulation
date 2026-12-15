@@ -1,14 +1,14 @@
 \begin{columns}[T,onlytextwidth]
 	
 	% ================= LEFT (0.6): screenshot + remark / use case =================
-	\begin{column}{0.6\textwidth}
+	\begin{column}{0.5\textwidth}
 		\centering
-		\only<1>{\fbox{\includegraphics[width=1\linewidth]{figures/impl_comp1.PNG}}}%
-		\only<2>{\fbox{\includegraphics[width=1\linewidth]{figures/impl_comp2.PNG}}}%
-		\only<3>{\fbox{\includegraphics[width=1\linewidth]{figures/impl_comp3.PNG}}}%
-		\only<4>{\fbox{\includegraphics[width=1\linewidth]{figures/impl_comp4.PNG}}}%
-		\only<5>{\fbox{\includegraphics[width=1\linewidth]{figures/impl_comp5.PNG}}}%
-		\only<6>{\fbox{\includegraphics[width=1\linewidth]{figures/impl_comp6.PNG}}}
+		\only<1>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp1.PNG}}}%
+		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp2.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp3.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp4.PNG}}}%
+		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp5.PNG}}}%
+		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp6.PNG}}}
 		
 		\medskip
 		
@@ -25,7 +25,7 @@
 				Combine binary $\mathrm{Ham}\times\mathrm{Ham}$.
 		\end{plainblock}}
 		\only<5>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Combine binary $\mathrm{Ham}\times\mathrm{Ham}$ (in standard form).
+				Combine binary $\mathrm{Ham}\times\mathrm{Ham}$.
 		\end{plainblock}}
 		\only<6>{\begin{plainblock}[Use case:][apfelgruen!10]
 				Combine $\mathrm{RS}$ over $\mathbb{F}_{16}$ with $\mathrm{Ham}$ over $\mathbb{F}_2$.
@@ -33,14 +33,16 @@
 	\end{column}
 	
 	% ================= RIGHT (0.37): block of the combined code =================
-	\begin{column}{0.37\textwidth}
+	\begin{column}{0.5\textwidth}
 		\centering
 		\only<5>{%
-			\resizebox{0.97\linewidth}{!}{\input{figures/prod_code.tex}}\\[0.3em]
-			{\small Product code (redrawn from \cite{LinCostelloECC})}}
+			\resizebox{0.65\linewidth}{!}{\input{figures/prod_code.tex}}\\[0.3em]
+	        \parbox{0.9\linewidth}{\centering\small
+				Product code (redrawn from \cite{LinCostelloECC})}}
 		\only<6>{%
-			\resizebox{0.97\linewidth}{!}{\input{figures/concat_code.tex}}\\[0.3em]
-			{\small Concatenated code (redrawn from \cite{LinCostelloECC})}}
+			\resizebox{0.8\linewidth}{!}{\input{figures/concat_code.tex}}\\[0.3em]
+      		\parbox{0.9\linewidth}{\centering\small
+				Concatenated code (redrawn from \cite{LinCostelloECC})}}
 	\end{column}
 	
 \end{columns}
