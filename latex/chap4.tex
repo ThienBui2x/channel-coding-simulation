@@ -383,35 +383,7 @@ $m$ & $\ell$ & $n$ & $k$ & Time (s) \\
 
 \section{GMD decoding for Concatenated codes comparison}
 \label{sec:res-concatc}
-\Cref{fig:CC-vs-RS} shows the soft-input ML decoding comparison between a $\mathrm{CC}[\mathbb{F}_2;(5_8,7_8), L=3]$ and an $\mathrm{RS}[\mathbb{F}_8;7,3]$. The CC starts at a lower WER but converges more slowly than the RS, following the presentation in \cite{SengerSlides}. The soft ML curve of the RS serves only as a benchmark, since practical soft decoders such as GSA or KVA approach it. The ConcatC is supposed to combine the advantages of both single codes. It is realized by soft-decision ML decoding of the inner code (\Cref{sub:be-sim-concatc}), followed by GMD decoding of the outer code (\Cref{sub:bg-gmd-dec}). \Cref{fig:concatC-comparison} shows that this is not achieved: the ConcatC is worse than both components at low $E_{b,\mathrm{sup}}/N_0$ and only approaches the CC at high $E_{b,\mathrm{sup}}/N_0$. The reason is that ML decoding of CECCO returns symbols instead of real values, so it is not a true SISO decoder. The reliabilities fed to the outer decoder therefore rely on the hard-sliced Hamming distance $d_H(\mathbf{y},\mathbf{\hat{c}})$, which is coarser than a soft correlation measure because it discards how confident each channel value was. A gain over the components would require a real SISO inner decoder.
-
-\begin{figure}[H]
-\centering
-\begin{subfigure}[t]{0.45\textwidth}
-\centering
-\begin{tikzpicture}
-\input{plots/pgf_layout_WER.tex}
-\input{plots/CC_F2___PolyVec_0___G_cc___31_33__L__3__px0_wordTot.tex}
-\input{plots/RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__px0_wordTot_concat.tex}
-\end{axis}
-\end{tikzpicture}
-\caption{Soft ML decoding of CC and RS}
-\label{fig:CC-vs-RS}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.45\textwidth}
-\centering
-\begin{tikzpicture}
-\input{plots/pgf_layout_WER.tex}
-\input{plots/CC_F2___PolyVec_0___G_cc___31_33__L__3__px0_wordTot.tex}
-\input{plots/RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__px0_wordTot_concat.tex}
-\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordTot.tex}
-\end{axis}
-\end{tikzpicture}
-\caption{GMD decoding for ConcatC of CC and RS}
-\label{fig:concatC-comparison}
-\end{subfigure}
-\end{figure}
+\Cref{fig:concatC-comparison} compares two outer decoding strategies for the ConcatC built from the inner $\mathrm{CC}[\mathbb{F}_2;(5_8,7_8)$ and the outer  $\mathrm{RS}[\mathbb{F}_8;7,3]$ code. In both cases the inner code is decoded by soft-decision ML decoding (\Cref{sub:be-sim-concatc}). The green curve uses ML decoding for the outer code, whereas the blue curve uses GMD decoding (\Cref{sub:bg-gmd-dec}). Beyond $2.5\,\mathrm{dB}$, GMD decoding achieves a lower WER than ML decoding of the outer code, but the gain stays small. The reason is that ML decoding of the inner code in CECCO returns symbols instead of real values, so it is not a true soft-in-soft-out (SISO) decoder. The reliabilities fed to the outer decoder therefore rely on the hard-sliced Hamming distance $d_H(\mathbf{y},\mathbf{\hat{c}})$, which is coarser than a soft correlation measure because it discards how confident each channel value was. A larger gain would require a true SISO inner decoder that provides soft reliabilities to the outer stage.
 
 \begin{figure}[H]
 	\centering
@@ -419,9 +391,8 @@ $m$ & $\ell$ & $n$ & $k$ & Time (s) \\
 		\input{plots/pgf_layout_Prod.tex}
 		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_org.tex}
 		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_ML_outer.tex}
-		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_new_ML_inner.tex}
 	\end{axis}
 \end{tikzpicture}
-\caption{Multiple error rates of various RM codes with recursive decoding}
-\label{fig:ConcatC-algorithm}
+\caption{GMD decoding for ConcatC from a $\mathrm{CC}[\mathbb{F}_2;(5_8,7_8)]$ and an $\mathrm{RS}[\mathbb{F}_8;7,3]$}
+\label{fig:concatC-comparison}
 \end{figure}
