@@ -56,15 +56,15 @@ window.addEventListener("DOMContentLoaded", async () => {
     /* Load SERVER web-link - depending on different physical machine */
     await loadStaticConfig();
 
-    /* Parsing Base64-encoded using 'cfg' keyword */
+    /* Parsing shared configuration: 'cfg2' = gzip+Base64url, 'cfg' = old Base64 */
     const params = new URLSearchParams(window.location.search);
+    const cfg2Param = params.get("cfg2");
     const cfgParam = params.get("cfg");
-    if (cfgParam) {
+    if (cfg2Param || cfgParam) {
         try {
-            /* Convert to JSON string from URL query parameter */
-            parseJSONSettingFile(decodeCfg(cfgParam));
+            parseJSONSettingFile(cfg2Param ? await decodeCfg2(cfg2Param) : decodeCfg(cfgParam));
         } catch (err) {
-            console.error("Cannot parse 'cfg' parameter:", err);
+            console.error("Cannot parse shared configuration parameter:", err);
             UI.errOut.textContent = "Invalid shared configuration link";
         }
     }
@@ -789,7 +789,7 @@ window.addEventListener("load", () => {
         if(parseToConfig("RUN_EVENT") === 0) return;
 
         /* Convert to JSON with default dump format (null) & 4-spaces indentation */
-        const shareURL = buildShareURL();
+        const shareURL = await buildShareURL();
         ExpConfig.shareURL = shareURL;
         const jsonText = JSON.stringify(ExpConfig, null, 4);
         const blob = new Blob([jsonText], { type: "text/plain" }); 
@@ -811,9 +811,17 @@ window.addEventListener("load", () => {
 
         if (parseToConfig("RUN_EVENT") === 0) return;
 
-        const shareURL = buildShareURL();
-
-        const qr = new QRious({ value: shareURL, size: 200 });
+        const shareURL = await buildShareURL();
+        if (shareURL.length > 1800) {
+            UI.errOut.textContent = "Configuration too large for QR code - use Export Settings (.json) instead";
+            return;
+        }
+        let qr;
+        try { qr = new QRious({ value: shareURL, size: 200 }); }
+        catch (err) {
+            UI.errOut.textContent = "Configuration too large for QR code - use Export Settings (.json) instead";
+            return;
+        }
 
         const img = document.createElement("img");
         img.src = qr.toDataURL();
@@ -989,9 +997,34 @@ function decodeCfg(b64) {
     const bin = atob(b64.replace(/ /g, "+"));
     return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
-/* Share link: Base64 must be URL-escaped ('+', '/' and '=' are special in a query) */
-function buildShareURL() {
-    const encoded = encodeURIComponent(encodeCfg(JSON.stringify(ExpConfig)));
-    const baseURL = window.location.href.split("?")[0]; // avoid stacking ?cfg=...?cfg=...
-    return `${baseURL}?cfg=${encoded}`;
+function bytesToBase64url(bytes) {
+    let bin = "";
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function base64urlToBytes(text) {
+    const b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+async function encodeCfg2(text) {
+    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+    return bytesToBase64url(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+async function decodeCfg2(text) {
+    const stream = new Blob([base64urlToBytes(text)]).stream()
+        .pipeThrough(new DecompressionStream("gzip"));
+    return await new Response(stream).text();
+}
+/* Share link: gzip ('cfg2') keeps large imported matrices QR-scannable;
+   fall back to plain Base64 ('cfg', still accepted on import) if unsupported.
+   The previous shareURL is excluded so repeated exports do not nest/grow. */
+async function buildShareURL() {
+    const { shareURL, ...cfg } = ExpConfig;
+    const json = JSON.stringify(cfg);
+    const baseURL = window.location.href.split("?")[0];
+    if (typeof CompressionStream !== "undefined") {
+        try { return `${baseURL}?cfg2=${await encodeCfg2(json)}`; } catch (err) { /* fall through */ }
+    }
+    return `${baseURL}?cfg=${encodeURIComponent(encodeCfg(json))}`;
 }
