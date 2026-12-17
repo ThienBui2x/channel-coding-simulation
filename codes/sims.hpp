@@ -474,6 +474,23 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
     if (static_cast<SimType>(cfg.dec.channel) != SimType::SOFT)
         throw std::invalid_argument("ERROR: ONLY soft-decision is supported for inner decoding");
 
+    /* Candidate inner codewords for the GMD reliabilities: k_i = m, so each
+     * outer symbol is one inner message; scoring all 2^m candidates against
+     * the block LLRs gives best/second-best as in the CECCO GMD example
+     * (cost = sum_t c_t * LLR_t, LLR = log P(y|0)/P(y|1)). Large m: keep
+     * the old n_i - dist weight instead of enumerating. */
+    constexpr bool exactReliability = (m <= 10);
+    std::vector<Vector<SUB>> candCode;
+    if constexpr (exactReliability) {
+        candCode.reserve(size_t(1) << m);
+        for (size_t mask = 0; mask < (size_t(1) << m); ++mask) {
+            Matrix<SUB> msgRow(1, m);
+            for (size_t t = 0; t < m; ++t)
+                msgRow.set_component(0, t, ((mask >> t) & 1) ? SUB(1) : SUB(0));
+            candCode.push_back((msgRow * inner.get_G()).get_row(0));
+        }
+    }
+
     /* Set deterministic seed for all threads */
     RNG::seed(cfg.sim.seed);
     res.n = n_o * n_i;            /* in SUB symbols */
@@ -563,12 +580,29 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                              *    placeholder symbol, to be erased or corrected by the outer
                              *    code. */
                             auto c_hat_b = decodeSoft(inner, cfg, llr_b);
-                            size_t dist = 0;
-                            for (size_t t = 0; t < n_i; ++t) {
-                                auto y_hard = (llr_b[t] < 0) ? SUB(1) : SUB(0);
-                                if (y_hard != c_hat_b[t]) ++dist;
-                            }                            
-                            w.set_component(b, double(n_i) - dist);
+                            /* Reliability as in the CECCO GMD example:
+                             * w_b = tanh(lambda / 2), lambda = second-best
+                             * candidate cost - decoded candidate cost. */
+                            if constexpr (exactReliability) {
+                                double decodedCost = std::numeric_limits<double>::infinity();
+                                double secondCost = std::numeric_limits<double>::infinity();
+                                for (const auto& cand : candCode) {
+                                    double cost = 0.0;
+                                    for (size_t t = 0; t < n_i; ++t)
+                                        if (cand[t] == SUB(1)) cost += llr_b[t];
+                                    if (cand == c_hat_b) decodedCost = cost;
+                                    else if (cost < secondCost) secondCost = cost;
+                                }
+                                double lambda = secondCost - decodedCost;
+                                w.set_component(b, std::tanh(std::max(lambda, 0.0) / 2.0));
+                            } else {
+                                size_t dist = 0;
+                                for (size_t t = 0; t < n_i; ++t) {
+                                    auto y_hard = (llr_b[t] < 0) ? SUB(1) : SUB(0);
+                                    if (y_hard != c_hat_b[t]) ++dist;
+                                }
+                                w.set_component(b, double(n_i) - dist);
+                            }
                             Matrix<SUB> col(inner.encinv(c_hat_b));     /* 1 x m */
                             col.transpose();                            /* m x 1 */
                             D.set_submatrix(0, b, col);
