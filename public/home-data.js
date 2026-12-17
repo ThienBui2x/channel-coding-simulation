@@ -932,7 +932,10 @@ export function parseJSONSettingFile (text) {
         }
         triggerChange(UI.code);   
         UI.dualBox.checked = cfg.code.isDual;
-        UI.stdBox.checked = cfg.code.isSys;           
+        UI.stdBox.checked = cfg.code.isSys;  
+          
+        if (cfg.code.type != "Gol")
+            UI.param[cfg.code.type].value = cfg.code.paramVal;               
         switch (cfg.code.type) {
             case "Lin":
                 UI.GMatBox.checked = (cfg.code.matrix.type === "G");
@@ -964,8 +967,6 @@ export function parseJSONSettingFile (text) {
                 /* Do nothing */
                 break;
             default:
-                if (cfg.code.type != "Gol")
-                    UI.param[cfg.code.type].value = cfg.code.paramVal;
                 break;
         }
 
