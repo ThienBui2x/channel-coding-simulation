@@ -589,6 +589,7 @@ export function getDataNew (res, id) {
     const dataNew = {
         fieldVal    : code.fieldVal,
         polyDeg     : polyDeg,
+        codeType    : code.type,
         codeLen     : res.codeLen,
         codeDim     : res.codeDim,
         lenPerr     : res.lenPerr,

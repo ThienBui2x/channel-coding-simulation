@@ -71,12 +71,20 @@ export function updateCurrPlot(status) {
     Plotly.react("graph", traces, getPlotLayout());
 }
 
+/* Binary code? Plain GF(2), or subfield code (BCH/Alt/Gop) over GF(2) */
+function isBinaryCode(dataBase) {
+    if (dataBase.fieldVal === 2 && dataBase.polyDeg === 1) return true;
+    const subfield = ["BCH", "Alt", "Gop"].includes(dataBase.codeType);
+    const baseFieldVal = Math.round(dataBase.fieldVal ** (1 / dataBase.polyDeg));
+    return subfield && baseFieldVal === 2;
+}
+
 /* Plot ONE simulation data set (erasure rate with index "pxIdx") */
 export function plotSingleData(dataBase, pxIdx) {
     const traces = [];
     clearCurrTraces();
 
-    if (dataBase.fieldVal === 2 && dataBase.polyDeg === 1) {
+    if (isBinaryCode(dataBase)) {
         /* Add Uncoded Curve as trace - for binary case only (GF(2), no extension) */
         traces.push(...addUncodedToTraces(dataBase.EbN0_const, dataBase.peVals));
     }
@@ -212,7 +220,8 @@ function getPlotLayout() {
             zeroline: false
         });
         yaxis.zeroline = false;
-        layout.annotations = dataBase.EbN0_const.map((x, i) => ({
+        const showUncoded = isBinaryCode(dataBase) && getPlottingCheckBoxStates().uncoded;
+        layout.annotations = showUncoded ? dataBase.EbN0_const.map((x, i) => ({
             x: x,
             y: 1.25,            /* position above the plot */
             xref: 'x',
