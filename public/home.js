@@ -609,8 +609,10 @@ window.addEventListener("load", () => {
 
         if(parseToConfig("RUN_EVENT") === 0) return;
 
-        const fileName = `${UI.code.value}Code.cpp`;
-        const cppFile = exportCppCode();
+        const fileName = `${Config.code.type}Code.cpp`;
+        let cppFile;
+        try { cppFile = exportCppCode(); }
+        catch (e) { UI.errOut.textContent = e.message; return; }
         const blob = new Blob([cppFile], { type: "text/plain" }); 
         downloadBlob(blob, fileName);        
     });
