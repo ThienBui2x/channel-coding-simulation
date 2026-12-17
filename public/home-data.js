@@ -887,9 +887,13 @@ export function parseMatrixFile(text) {
     const matrixText = dataRows
         .map(row => row.join(' '))
         .join('\n');
-    Config.code.matrix.type = name;
     Config.code.matrix.value = getMatrix(matrixText);
     Config.code.matrix.hash = getHashMatrix(Config.code.matrix);
+
+    const matrixType = (name && /^[HG]_?$/i.test(name)) ? name[0].toUpperCase() : "G";
+    Config.code.matrix.type = matrixType;
+    UI.GMatBox.checked = (matrixType === "G");
+    UI.HMatBox.checked = (matrixType === "H");
 }
 
 /* ------------------------------------ Settings JSON ------------------------------- */
