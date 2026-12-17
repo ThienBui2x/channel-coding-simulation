@@ -30,3 +30,17 @@
 }
 
 \newlength{\axh}
+
+% Web CECCO overview colour classification (see impl_web_cecco)
+\definecolor{fieldorange}{RGB}{240,165,0}
+\definecolor{simpurple}{RGB}{140,0,200}
+\definecolor{codepink}{RGB}{230,0,140}
+\definecolor{decgreen}{RGB}{0,165,0}
+\definecolor{opsbrown}{RGB}{150,75,0}
+% Coloured border around a screenshot, same total width as before
+\newcommand{\cfig}[2]{%
+	{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}%
+	\fcolorbox{#1}{white}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax]{#2}}}}
+\newcommand{\cbox}[2]{%
+	{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}%
+	\fcolorbox{#1}{white}{#2}}}

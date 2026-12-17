@@ -13,8 +13,8 @@
 	
 	\begin{column}{0.47\textwidth}
 		\centering
-		\only<1-2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_dec1.PNG}}}%
-		\only<3-4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_dec2.PNG}}}
+		\only<1-2>{\cfig{decgreen}{figures/impl_dec1.PNG}}%
+		\only<3-4>{\cfig{decgreen}{figures/impl_dec2.PNG}}
 		
 		\medskip
 		
@@ -30,15 +30,13 @@
 	
 	\begin{column}{0.5\textwidth}
 		\only<2>{%
-			\setbeamercolor{codebox}{bg=apfelgruen!10}%
-			\begin{beamercolorbox}[wd=\linewidth,sep=0.3em]{codebox}
-				\lstinputlisting[style=mlstyle]{figures/dec_ml.cpp}
-		\end{beamercolorbox}}
+			{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}\fcolorbox{decgreen}{apfelgruen!10}{\begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}
+				\vspace{0.3em}\lstinputlisting[style=mlstyle]{figures/dec_ml.cpp}\vspace{0.3em}
+			\end{minipage}}}}
 		\only<4>{%
-			\setbeamercolor{codebox}{bg=orange!10}%
-			\begin{beamercolorbox}[wd=\linewidth,sep=0.3em]{codebox}
-				\lstinputlisting[style=bpstyle]{figures/dec_bp.cpp}
-		\end{beamercolorbox}}
+			{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}\fcolorbox{decgreen}{orange!10}{\begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}
+				\vspace{0.3em}\lstinputlisting[style=bpstyle]{figures/dec_bp.cpp}\vspace{0.3em}
+			\end{minipage}}}}
 	\end{column}
 	
 \end{columns}
