@@ -191,11 +191,11 @@ function getBaseAxes() {
     return {
         xaxis: {
             title: { text: '<b>Eb/N0 constituent-channel (dB)</b>', 
-                     font: { family: 'Arial Black, Arial, sans-serif', size: 14 } }
+                     font: { family: 'Helvetica, Arial, sans-serif', size: 14 } }
         },
         yaxis: {
             title: { text: '<b>Prime-symbol error rate (SER over F<sub>q</sub>)</b>',
-                     font: { family: 'Arial Black, Arial, sans-serif', size: 14 } },
+                     font: { family: 'Helvetica, Arial, sans-serif', size: 14 } },
             type: 'log',
             tickformat: ".0e"
         }
@@ -206,7 +206,8 @@ function getBaseAxes() {
  * key are read from the global "currTraceKey" (type: "single" | "multiple", value: key) */
 function getPlotLayout() {
     const { xaxis, yaxis } = getBaseAxes();
-    const layout = { xaxis, yaxis, shapes: currTrace.ShannonLimit.traces };
+    const layout = { xaxis, yaxis, shapes: currTrace.ShannonLimit.traces,
+                 font: { family: 'Helvetica, Arial, sans-serif' } };
 
     if (currTraceKey.type === "single") {
         const dataBase = dataCache[currTraceKey.value];
@@ -229,7 +230,8 @@ function getPlotLayout() {
             text: `p<sub>e</sub> = ${pe_labels[i]}`,
             textangle: -45,
             showarrow: false
-        }));
+        }))
+        : [];
     }
     return layout;
 }

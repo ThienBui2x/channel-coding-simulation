@@ -1,8 +1,8 @@
 
-# CECCO Web Simulation
+# Web CECCO
 A web-based simulation environment for **linear codes and channel coding schemes**. Code parameters are configured in the browser, a server compiles the matching WebAssembly module from the CECCO C++ library, and the Monte Carlo simulation runs **entirely in the user's browser**, with no installation required.
 
-**Live demo:** [CECCO WEB SIMULATION](http://hopon.inue.science:3000) (required internal network connection of University Stuttgart)
+**Live demo:** [WEB CECCO](http://hopon.inue.science:3000) (required internal network connection of University Stuttgart)
 
 ## Why WebAssembly?
 

@@ -1,12 +1,20 @@
 body {
     background: #f5f6f0;
+    font-family: Helvetica, Arial, sans-serif;
+}
+
+/* Form controls do not inherit the page font by default */
+input, button, select {
+    font: inherit;
+}
+textarea {
+    font-family: Consolas, "DejaVu Sans Mono", monospace;
 }
 
 .container {
     display: flex;
     align-items: stretch;
     flex-direction: column;
-    font-family: "Inter", system-ui, sans-serif;
     gap: 25px;
 }
 
