@@ -1106,7 +1106,8 @@ function parseDataset(body, seen) {
 
     return {
         fieldVal: Number(get("fieldVal")),
-        polyDeg: Number(get("polyDeg")),    
+        polyDeg: Number(get("polyDeg")),
+        codeType: get("codeType"),
         codeLen: Number(get("codeLen")),
         codeDim: Number(get("codeDim")),
         lenPerr: perrArr.length,        /* number of px values actually parsed */
@@ -1151,6 +1152,7 @@ export function exportCacheDataToPGF(includeLayout = true) {
             /* meta, once per cache key */
             fieldVal    : c.fieldVal,
             polyDeg     : c.polyDeg,
+            codeType    : c.codeType,
             codeLen     : c.codeLen,
             codeDim     : c.codeDim,
             pxPts       : c.lenPerr,
@@ -1202,6 +1204,9 @@ export function exportCacheDataToPGF(includeLayout = true) {
     const plots = datasets.map(m => {
         const header = `
 % === dataset ===
+% fieldVal: ${m.fieldVal}
+% polyDeg: ${m.polyDeg}
+% codeType: ${m.codeType}
 % codeLen: ${m.codeLen}
 % codeDim: ${m.codeDim}
 % pxPts: ${m.pxPts}
