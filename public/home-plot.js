@@ -78,7 +78,7 @@ export function plotSingleData(dataBase, pxIdx) {
 
     if (dataBase.fieldVal === 2 && dataBase.polyDeg === 1) {
         /* Add Uncoded Curve as trace - for binary case only (GF(2), no extension) */
-        traces.push(...addUncodedToTraces(dataBase.EbN0_const));
+        traces.push(...addUncodedToTraces(dataBase.EbN0_const, dataBase.peVals));
     }
     /* Add Error Curves of specified "pxIdx" as traces */
     for (const errKey of Type.errors) {
@@ -229,47 +229,17 @@ function getPlotLayout() {
  *  PART IV - REFERENCE CURVES                                                        *
  * ================================================================================== */
 /* ------------------------------- Uncoded BPSK bit error ------------------------------ */
-function addUncodedToTraces(EbN0_const) {
-    const {x, y} = getUncodedData(EbN0_const);
+function addUncodedToTraces(EbN0_const, peVals) {
+    const {x, y} = getUncodedData(EbN0_const, peVals);
     const trace = addPlotData(x, y, "Bit Error <Uncoded>", getCodeColor(0), 'longdash');
     currTrace.uncodedBitErr.traces.push(trace);
     return [trace];
 }
 
-/* BER = Q(sqrt(2 Eb/N0)) = 0.5 * erfc(sqrt(Eb/N0)) */
-function getUncodedData(EbN0_const) {
-    const x = [];
-    const y = [];
-    for (let i = 0; i < EbN0_const.length; i++) {
-        const EbN0Linear = Math.pow(10, EbN0_const[i]/10);
-        const ber = 0.5 * erfc(Math.sqrt(2 * EbN0Linear) / Math.SQRT2);
-        x.push(EbN0_const[i]);
-        y.push(ber);
-    }
-    return { x, y };
+/* Uncoded curve from CECCO library: p_e values for EbN0_const (dB) */
+function getUncodedData(EbN0_const, peVals) {
+    return { x: EbN0_const, y: peVals };
 }
-
-/* Complementary error function (rational approximation, relative error < 1.2e-7) */
-function erfc(x) {
-    const z = Math.abs(x);
-    const t = 1 / (1 + 0.5 * z);
-    const ans =
-        t * Math.exp(
-            -z * z
-            - 1.26551223 +
-            1.00002368 * t +
-            0.37409196 * t ** 2 +
-            0.09678418 * t ** 3 -
-            0.18628806 * t ** 4 +
-            0.27886807 * t ** 5 -
-            1.13520398 * t ** 6 +
-            1.48851587 * t ** 7 -
-            0.82215223 * t ** 8 +
-            0.17087277 * t ** 9
-        );
-    return x >= 0 ? ans : 2 - ans;
-}
-
 /* --------------------------------- Shannon limit ------------------------------------ */
 /* Shannon curves consider as "shape" NOT "trace",
  * to avoid affecting the y-axis scaling

@@ -307,7 +307,8 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
             /* Store EbN0_const (dB) and p_e: x-axis (upper and lower) of the graphs */
             if (j == 0) {
                 res.EbN0_const.push_back(EbN0dB_const);
-                res.peVals.push_back(ps);
+                AWGN awgn_uncoded(EbN0dB_const, 0.0, 2.0);
+                res.peVals.push_back(awgn_uncoded.get_pe());
             }
 
             /* Calculation of data points */
@@ -377,7 +378,8 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
             /* Store EbN0_const (dB) and p_e: x-axis (upper and lower) of the graphs */
             if (j == 0) {
                 res.EbN0_const.push_back(EbN0dB_const);
-                res.peVals.push_back(ps);
+                AWGN awgn_uncoded(EbN0dB_const, 0.0, 2.0);
+                res.peVals.push_back(awgn_uncoded.get_pe());
             }
 
             SimCounter simCnt;
@@ -502,7 +504,8 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
 
             if (j == 0) {
                 res.EbN0_const.push_back(EbN0dB_const);
-                res.peVals.push_back(ps);
+                AWGN awgn_uncoded(EbN0dB_const, 0.0, 2.0);
+                res.peVals.push_back(awgn_uncoded.get_pe());
             }
 
             SimCounter simCnt;
