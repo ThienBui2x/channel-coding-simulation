@@ -194,7 +194,7 @@ function getBaseAxes() {
                      font: { family: 'Helvetica, Arial, sans-serif', size: 14 } }
         },
         yaxis: {
-            title: { text: '<b>Prime-symbol error rate (SER over F<sub>q</sub>)</b>',
+            title: { text: '<b>Error Probability</b>',
                      font: { family: 'Helvetica, Arial, sans-serif', size: 14 } },
             type: 'log',
             tickformat: ".0e"
