@@ -1,29 +1,42 @@
+\only<1>{\begin{plainblock}[][mittelblau!10]
+		{\bfseries Use case:} simulating with a fixed RNG seed of 1234 for reproducibility.
+\end{plainblock}}
+
+\only<2-4>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} simulating with a goal of 200 errors over
+		$10^6$ events, in an $E_b/N_0$ range from 0\,dB to 9\,dB.
+\end{plainblock}}
+
+\only<5-7>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} simulating with erasure 
+		($p_x = 0.005$, $p_x = 0.01$).
+\end{plainblock}}
+
 \begin{columns}[T,onlytextwidth]
 	
 	% ================= LEFT: screenshot, remark, INFO message =================
 	\begin{column}{0.47\textwidth}
 		\centering
-		\only<1-2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim1.PNG}}}%
-		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim2.PNG}}}%
-		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim3.PNG}}}%
-		\only<5-7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim4.PNG}}}
-		
+		\only<1>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim1.PNG}}}%
+		\only<2-4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim2.PNG}}}%
+		\only<5-7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim3.PNG}}}
+
 		\medskip
 		
-		\only<1-2>{\begin{plainblock}[Remark:][apfelgruen!10]
-				The simulation stops when the symbol error goal is achieved or the maximum is reached.
+		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
+			The simulation stops when the error goal is achieved
+			or the maximum number of events is reached.
 		\end{plainblock}}
 		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
-				The seed is fixed for data reproducibility.
+			The uncoded curve, annotated with $p_s$, is visible
+			only for a binary field.
 		\end{plainblock}}
 		\only<4>{\begin{plainblock}[Remark:][apfelgruen!10]
-				$E_b/N_0$ (constituent) is converted to $E_b/N_0$ (super) by the code penalty to obtain $p_e,p_s$.
+			The Shannon limit is a theoretical bound for any code of given rate and channel.
 		\end{plainblock}}
-		\only<5>{\begin{plainblock}[Remark:][apfelgruen!10]
-				Range of $p_x$ points for erasure support.
-		\end{plainblock}}
-		\only<6-7>{\begin{plainblock}[Remark:][apfelgruen!10]
-				The slider selects one $p_x$ value, so the 3-D result is shown as a 2D plot.
+		\only<6-7>{\begin{plainblock}[Remark:][orange!10]
+			The slider selects one $p_x$ value, so the 3-D result
+			is shown as a 2-D plot.
 		\end{plainblock}}	
 	\end{column}
 	
@@ -31,11 +44,11 @@
 	\begin{column}{0.5\textwidth}
 		\centering
 		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_max.PNG}}}%
-		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_plain.PNG}}}%
-		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_ps.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_ps.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_shannon.PNG}}}%
 		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_erasure1.PNG}}}%
 		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_erasure2.PNG}}}%
-		\only<7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_erasure3.PNG}}}	
+		\only<7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_sim_erasure3.PNG}}}
 	\end{column}
 	
 \end{columns}

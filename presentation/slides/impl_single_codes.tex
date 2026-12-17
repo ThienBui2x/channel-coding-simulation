@@ -1,49 +1,56 @@
+\only<1>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} obtaining the code properties of the binary
+		Hamming $[7,4]$ code with $s = 3$.
+\end{plainblock}}
+
+\only<2>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} obtaining the code properties of the extended
+		binary Hamming $[8,4]$ code with $s = 3$.
+\end{plainblock}}
+
+\only<3>{\begin{plainblock}[][mittelblau!10]
+		{\bfseries Use case:} obtaining the code properties of the binary
+		Hamming $[7,4]$ code with $s = 3$ in standard form.
+\end{plainblock}}
+
+\only<4>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} obtaining the dual code properties of the
+		binary Hamming $[7,4]$ code with $s = 3$.
+\end{plainblock}}
+
+\only<5-6>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} importing and obtaining the code properties of
+		LDPC-BG2-N32-K24 from WebDemo.
+\end{plainblock}}
+
+\smallskip
 \begin{columns}[T,onlytextwidth]
 	
-	% ================= LEFT (0.35): screenshot + use case / remark =================
+	% ================= LEFT: screenshot, remark =================
 	\begin{column}{0.47\textwidth}
 		\centering
-		\only<1-2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code1.PNG}}}%
-		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code2.PNG}}}%
-		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code3.PNG}}}%
-		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code4.PNG}}}%
-		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code5.PNG}}}%
-		\only<7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code6.PNG}}}
+		\only<1>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code1.PNG}}}%
+		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code2.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code3.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code4.PNG}}}%
+		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code5.PNG}}}%
+		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_code6.PNG}}}
 		
 		\medskip
 		
-		\only<1-2>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Binary Hamming code with $s=3$, i.e.\ $[7,4]$.
-		\end{plainblock}}
-		\only<3>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Binary Hamming code with $s=3$, i.e.\ $[7,4]$, and extended.
-		\end{plainblock}}
-		\only<4>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Binary Hamming code with $s=3$, i.e.\ $[7,4]$, and is in standard form.
-		\end{plainblock}}
-		\only<5>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Binary Hamming code with $s=3$, i.e.\ $[7,4]$, and its dual code (Simplex code).
-		\end{plainblock}}
-		\only<6>{\begin{plainblock}[Remark:][apfelgruen!10]
-				A matrix can be imported from a \texttt{.txt} file of the WebDemo.
-		\end{plainblock}}
-		\only<7>{\begin{plainblock}[Use case:][apfelgruen!10]
-				\texttt{k24\_n32\_bg2\_h} is imported:
-				\begin{itemize}
-					\item Matrix is parsed and hashed.
-					\item Type is selected manually!
-				\end{itemize}
+		\only<6>{\begin{plainblock}[Remark:][orange!10]
+				\texttt{k24\_n32\_bg2\_h.txt} is imported.
 		\end{plainblock}}
 	\end{column}
 	
-	% ================= RIGHT (0.6): code info =================
+	% ================= RIGHT: code info =================
 	\begin{column}{0.5\textwidth}
 		\centering
-		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo1.PNG}}}%
-		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo2.PNG}}}%
-		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo3.PNG}}}%
-		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo4.PNG}}}%
-		\only<7>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo6.PNG}}}
+		\only<1>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo1.PNG}}}%
+		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo2.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo3.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo4.PNG}}}%
+		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_codeinfo6.PNG}}}
 	\end{column}
 	
 \end{columns}

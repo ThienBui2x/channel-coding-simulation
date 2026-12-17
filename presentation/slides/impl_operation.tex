@@ -1,34 +1,66 @@
+\only<2>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} plotting multiple codes
+		(Gol $[\mathbb{F}_2;23,12]$ and BCH $[\mathbb{F}_2;15,7]$).
+\end{plainblock}}
+
+\only<3>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} plotting ML and BD decoding
+		of Gol $[\mathbb{F}_2;23,12]$ (hard-decision).
+\end{plainblock}}
+
+\only<4-5>{\begin{plainblock}[][mittelblau!10]
+		{\bfseries Use case:} plotting ML and BD decoding
+		of BCH $[\mathbb{F}_2;15,7]$ (hard-decision).
+\end{plainblock}}
+
+\only<6>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} exporting/importing the simulation setup
+		via QR code.
+\end{plainblock}}
+
+\smallskip
 \begin{columns}[T,onlytextwidth]
 	
-	% ================= LEFT (0.47): screenshot + remark =================
 	\begin{column}{0.47\textwidth}
 		\centering
 		\only<1>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op1.PNG}}}%
-		\only<2-4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op2.PNG}}}
+		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op2.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op4.PNG}}}%
+		\only<4-5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op6.PNG}}}%
+		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op9.PNG}}}
 		
-		\medskip
+		\smallskip
 		
 		\only<1>{\begin{plainblock}[Remark:][apfelgruen!10]
-				Run / Abort starts or stops a new simulation.
+				Run/Abort a new simulation.\\
+				Plot/Delete cached data.
 		\end{plainblock}}
 		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
-				Data is cached temporarily.
+				Uncoded curve with $p_e$ annotation is omitted.
 		\end{plainblock}}
-		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
-				(Multiple) re-plot is also supported.
+		\only<3>{\begin{plainblock}[Remark:][orange!10]
+				$P_{w,\mathrm{BD}} = P_{w,\mathrm{ML}}$.
 		\end{plainblock}}
-		\only<4>{\begin{plainblock}[Remark:][apfelgruen!10]
-				Simulation settings can be exported and imported as a \texttt{.json} file or a QR code.
+		\only<4>{\begin{plainblock}[Remark:][mittelblau!10]
+				BCH code is not perfect.
+		\end{plainblock}}
+		\only<5>{\begin{plainblock}[Remark:][mittelblau!10]
+				$P_{w,\mathrm{BD}} > P_{w,\mathrm{ML}}$.
+		\end{plainblock}}
+		\only<6>{\begin{plainblock}[Remark:][apfelgruen!10]
+				\texttt{.json} file is also possible.
 		\end{plainblock}}
 	\end{column}
 	
-	% ================= RIGHT (0.50): plot / QR code =================
 	\begin{column}{0.50\textwidth}
 		\centering
-		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op3.PNG}}}%
-		\only<4>{%
-			\includegraphics[height=3cm]{figures/impl_op4.PNG}\\[0.4em]
-			{\small Binary Hamming code with soft-decision decoding}}
+		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op3.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op5.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op7.PNG}}}%
+		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_op8.PNG}}}%
+		\only<6>{%
+			\includegraphics[height=3cm]{figures/impl_op10.PNG}\\[0.4em]
+			{\small BCH $[\mathbb{F}_2;15,7]$ with BD decoding}}
 	\end{column}
 	
 \end{columns}

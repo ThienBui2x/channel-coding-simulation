@@ -1,28 +1,43 @@
+\only<1-2>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} bootstrapping one's own local simulation
+		(hard-decision ML).
+\end{plainblock}}
+
+\only<3-4>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} bootstrapping one's own local simulation
+		(soft-decision BP).
+\end{plainblock}}
+
+\smallskip
 \begin{columns}[T,onlytextwidth]
 	
 	\begin{column}{0.47\textwidth}
 		\centering
 		\only<1-2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_dec1.PNG}}}%
 		\only<3-4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_dec2.PNG}}}
-	
+		
 		\medskip
 		
-		\only<1-2>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Binary Hamming code with hard-decision ML decoding.
+		\only<1-2>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Binary Hamming code is selected.\\
+				$E_b/N_0$ is hard-coded to 4\,dB.
 		\end{plainblock}}
-		\only<3-4>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Binary Hamming code with soft-decision BP decoding.
+		\only<3-4>{\begin{plainblock}[Remark:][orange!10]
+				Binary Hamming code is selected.\\
+				$E_b/N_0$ is hard-coded to 4\,dB.
 		\end{plainblock}}
 	\end{column}
 	
-	\setbeamercolor{codebox}{bg=mittelblau!10}
 	\begin{column}{0.5\textwidth}
-		\vspace{-1.2em}
-		\only<2>{\begin{beamercolorbox}[wd=\linewidth,sep=0.5em]{codebox}
-				\lstinputlisting{figures/dec_ml.cpp}
+		\only<2>{%
+			\setbeamercolor{codebox}{bg=apfelgruen!10}%
+			\begin{beamercolorbox}[wd=\linewidth,sep=0.3em]{codebox}
+				\lstinputlisting[style=mlstyle]{figures/dec_ml.cpp}
 		\end{beamercolorbox}}
-		\only<4>{\begin{beamercolorbox}[wd=\linewidth,sep=0.5em]{codebox}
-				\lstinputlisting{figures/dec_bp.cpp}
+		\only<4>{%
+			\setbeamercolor{codebox}{bg=orange!10}%
+			\begin{beamercolorbox}[wd=\linewidth,sep=0.3em]{codebox}
+				\lstinputlisting[style=bpstyle]{figures/dec_bp.cpp}
 		\end{beamercolorbox}}
 	\end{column}
 	

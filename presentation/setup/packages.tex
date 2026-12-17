@@ -15,6 +15,18 @@
 \lstset{basicstyle=\fontsize{5}{6}\ttfamily, language=C++, columns=fullflexible,
 	keepspaces=true, showstringspaces=false, commentstyle=\itshape\color{corporateanthrazit!70},
 	keywordstyle=\bfseries\color{mittelblau},
-	xleftmargin=1em}
+	xleftmargin=1em, aboveskip=0pt, belowskip=0pt}
 	
+\lstdefinestyle{mlstyle}{
+	literate=
+	{method_t::ML}{{\textbf{\color{red}method\_t::ML}}}{12}
+	{SDMC<F>}{{\textbf{\color{red}SDMC<F>}}}{7}
+}
+\lstdefinestyle{bpstyle}{
+	literate=
+	{method_t::BP}{{\textbf{\color{red}method\_t::BP}}}{12}
+	{BI_AWGN}{{\textbf{\color{red}BI\_AWGN}}}{7}
+	{LLRCalculator<F>}{{\textbf{\color{red}LLRCalculator<F>}}}{16}
+}
+
 \newlength{\axh}

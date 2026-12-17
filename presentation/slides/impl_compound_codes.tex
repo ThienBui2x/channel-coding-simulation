@@ -1,48 +1,56 @@
+\only<3-6>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} combining two binary Hamming codes ($s = 4$)
+		into a product code.
+\end{plainblock}}
+
+\only<7-9>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} combining a RS code over
+		$\mathbb{F}_{16}\ [15,11]$ with a binary Hamming code.
+\end{plainblock}}
+
+\smallskip
 \begin{columns}[T,onlytextwidth]
 	
-	% ================= LEFT (0.6): screenshot + remark / use case =================
-	\begin{column}{0.5\textwidth}
+	% ================= LEFT: screenshot, remark =================
+	\begin{column}{0.47\textwidth}
 		\centering
 		\only<1>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp1.PNG}}}%
 		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp2.PNG}}}%
-		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp3.PNG}}}%
-		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp4.PNG}}}%
-		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp5.PNG}}}%
-		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp6.PNG}}}
+		\only<3-4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp3.PNG}}}%
+		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp4.PNG}}}%
+		\only<6>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp5.PNG}}}%
+		\only<7-9>{\fbox{\includegraphics[width=0.97\linewidth]{figures/impl_comp6.PNG}}}
 		
 		\medskip
 		
 		\only<1>{\begin{plainblock}[Remark:][apfelgruen!10]
-				Compound code construction is enabled.
+				This must be enabled manually.
 		\end{plainblock}}
 		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
-				A single code component is added or removed.
+				Add or remove code components.
 		\end{plainblock}}
-		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
-				Product and concatenated code are supported.
+		\only<6>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Components are identical.
 		\end{plainblock}}
-		\only<4>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Combine binary $\mathrm{Ham}\times\mathrm{Ham}$.
-		\end{plainblock}}
-		\only<5>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Combine binary $\mathrm{Ham}\times\mathrm{Ham}$.
-		\end{plainblock}}
-		\only<6>{\begin{plainblock}[Use case:][apfelgruen!10]
-				Combine $\mathrm{RS}$ over $\mathbb{F}_{16}$ with $\mathrm{Ham}$ over $\mathbb{F}_2$.
+		\only<9>{\begin{plainblock}[Remark:][orange!10]
+				The extension degree $m = k_i$.
 		\end{plainblock}}
 	\end{column}
 	
-	% ================= RIGHT (0.37): block of the combined code =================
+	% ================= RIGHT: box-by-box construction =================
 	\begin{column}{0.5\textwidth}
 		\centering
-		\only<5>{%
-			\resizebox{0.65\linewidth}{!}{\input{figures/prod_code.tex}}\\[0.3em]
-	        \parbox{0.9\linewidth}{\centering\small
-				Product code (redrawn from \cite{LinCostelloECC})}}
-		\only<6>{%
-			\resizebox{0.8\linewidth}{!}{\input{figures/concat_code.tex}}\\[0.3em]
-      		\parbox{0.9\linewidth}{\centering\small
-				Concatenated code (redrawn from \cite{LinCostelloECC})}}
+		\only<3>{\input{figures/prod_box1.tex}\\[0.3em]
+			{\small Information array}}
+		\only<4>{\input{figures/prod_box2.tex}\\[0.3em]
+			{\small Rows encoded}}
+		\only<5-6>{\input{figures/prod_box3.tex}\\[0.3em]
+			{\small Columns encoded}}
+		\only<7>{\input{figures/concat_box1.tex}\\[0.3em]
+			{\small RS codeword over $\mathbb{F}_{16}$}}
+		\only<8>{\input{figures/concat_box2.tex}\\[0.3em]
+			{\small Each symbol as 4 bits}}
+		\only<9>{\input{figures/concat_box3.tex}}
 	\end{column}
 	
 \end{columns}
