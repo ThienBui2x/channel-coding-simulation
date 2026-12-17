@@ -939,8 +939,9 @@ export function parseJSONSettingFile (text) {
         UI.dualBox.checked = cfg.code.isDual;
         UI.stdBox.checked = cfg.code.isSys;  
           
-        if (cfg.code.type != "Gol")
-            UI.param[cfg.code.type].value = cfg.code.paramVal;               
+        /* Lin/Gol/Prod/Concat have no param field in UI.param */
+        if (UI.param[cfg.code.type])
+            UI.param[cfg.code.type].value = cfg.code.paramVal; 
         switch (cfg.code.type) {
             case "Lin":
                 UI.GMatBox.checked = (cfg.code.matrix.type === "G");
