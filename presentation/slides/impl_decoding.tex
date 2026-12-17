@@ -5,7 +5,7 @@
 
 \only<3-4>{\begin{plainblock}[][orange!10]
 		{\bfseries Use case:} bootstrapping one's own local simulation
-		(soft-decision BP).
+		(soft-decision ML).
 \end{plainblock}}
 
 \smallskip
@@ -30,13 +30,13 @@
 	
 	\begin{column}{0.5\textwidth}
 		\only<2>{%
-			{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}\fcolorbox{decgreen}{apfelgruen!10}{\begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}
-				\vspace{0.3em}\lstinputlisting[style=mlstyle]{figures/dec_ml.cpp}\vspace{0.3em}
-			\end{minipage}}}}
+			{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}\fcolorbox{decgreen}{apfelgruen!10}{\begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}
+						\vspace{0.3em}\lstinputlisting[style=mlhardstyle]{figures/dec_ml_hard.cpp}\vspace{0.3em}
+		\end{minipage}}}}
 		\only<4>{%
-			{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}\fcolorbox{decgreen}{orange!10}{\begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}
-				\vspace{0.3em}\lstinputlisting[style=bpstyle]{figures/dec_bp.cpp}\vspace{0.3em}
-			\end{minipage}}}}
+			{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}\fcolorbox{decgreen}{orange!10}{\begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}
+						\vspace{0.3em}\lstinputlisting[style=mlsoftstyle]{figures/dec_ml_soft.cpp}\vspace{0.3em}
+		\end{minipage}}}}
 	\end{column}
 	
 \end{columns}

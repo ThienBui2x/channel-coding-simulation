@@ -32,8 +32,10 @@
 		\smallskip
 		
 		\only<1>{\begin{plainblock}[Remark:][apfelgruen!10]
-				Run/Abort a new simulation.\\
-				Plot/Delete cached data.
+				\begin{itemize}
+					\item Run/Abort a new simulation.
+					\item Plot/Delete cached data.
+				\end{itemize}
 		\end{plainblock}}
 		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
 				Uncoded curve with $p_e$ annotation is omitted.
@@ -54,10 +56,10 @@
 	
 	\begin{column}{0.50\textwidth}
 		\centering
-		\only<2>{\cfig{opsbrown}{figures/impl_op3.PNG}}%
-		\only<3>{\cfig{opsbrown}{figures/impl_op5.PNG}}%
-		\only<4>{\cfig{opsbrown}{figures/impl_op7.PNG}}%
-		\only<5>{\cfig{opsbrown}{figures/impl_op8.PNG}}%
+		\only<2>{\cbox{opsbrown}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.75\textheight,keepaspectratio]{figures/impl_op3.PNG}}}%
+		\only<3>{\cbox{opsbrown}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.75\textheight,keepaspectratio]{figures/impl_op5.PNG}}}%
+		\only<4>{\cbox{opsbrown}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.75\textheight,keepaspectratio]{figures/impl_op7.PNG}}}%
+		\only<5>{\cbox{opsbrown}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.75\textheight,keepaspectratio]{figures/impl_op8.PNG}}}%
 		\only<6>{%
 			\cbox{opsbrown}{\includegraphics[height=3cm]{figures/impl_op10.PNG}}\\[0.4em]
 			{\small BCH $[\mathbb{F}_2;15,7]$ with BD decoding}}

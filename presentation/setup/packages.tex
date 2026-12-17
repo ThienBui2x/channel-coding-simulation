@@ -17,14 +17,16 @@
 	keywordstyle=\bfseries\color{mittelblau},
 	xleftmargin=1em, aboveskip=0pt, belowskip=0pt}
 	
-\lstdefinestyle{mlstyle}{
+\lstdefinestyle{mlhardstyle}{
+	basicstyle=\fontsize{4.5}{5.5}\ttfamily,
 	literate=
 	{method_t::ML}{{\textbf{\color{red}method\_t::ML}}}{12}
 	{SDMC<F>}{{\textbf{\color{red}SDMC<F>}}}{7}
 }
-\lstdefinestyle{bpstyle}{
+\lstdefinestyle{mlsoftstyle}{
+	basicstyle=\fontsize{4.5}{5.5}\ttfamily,
 	literate=
-	{method_t::BP}{{\textbf{\color{red}method\_t::BP}}}{12}
+	{method_t::ML}{{\textbf{\color{red}method\_t::ML}}}{12}
 	{BI_AWGN}{{\textbf{\color{red}BI\_AWGN}}}{7}
 	{LLRCalculator<F>}{{\textbf{\color{red}LLRCalculator<F>}}}{16}
 }
@@ -39,8 +41,8 @@
 \definecolor{opsbrown}{RGB}{150,75,0}
 % Coloured border around a screenshot, same total width as before
 \newcommand{\cfig}[2]{%
-	{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}%
-	\fcolorbox{#1}{white}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax]{#2}}}}
+	{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
+		\fcolorbox{#1}{white}{\includegraphics[width=\dimexpr1\linewidth-2\fboxrule\relax]{#2}}}}
 \newcommand{\cbox}[2]{%
-	{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1.2pt}%
-	\fcolorbox{#1}{white}{#2}}}
+	{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
+		\fcolorbox{#1}{white}{#2}}}

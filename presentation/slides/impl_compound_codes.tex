@@ -29,6 +29,15 @@
 		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
 				Add or remove code components.
 		\end{plainblock}}
+		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Information array.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Rows encoded.
+		\end{plainblock}}
+		\only<5>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Columns encoded.
+		\end{plainblock}}
 		\only<6>{\begin{plainblock}[Remark:][apfelgruen!10]
 				Components are identical.
 		\end{plainblock}}
@@ -40,16 +49,13 @@
 	% ================= RIGHT: box-by-box construction =================
 	\begin{column}{0.5\textwidth}
 		\centering
-		\only<3>{\input{figures/prod_box1.tex}\\[0.3em]
-			{\small Information array}}
-		\only<4>{\input{figures/prod_box2.tex}\\[0.3em]
-			{\small Rows encoded}}
-		\only<5-6>{\input{figures/prod_box3.tex}\\[0.3em]
-			{\small Columns encoded}}
+		\only<3>{\input{figures/prod_box1.tex}}%
+		\only<4>{\input{figures/prod_box2.tex}}%
+		\only<5-6>{\input{figures/prod_box3.tex}}%
 		\only<7>{\input{figures/concat_box1.tex}\\[0.3em]
-			{\small RS codeword over $\mathbb{F}_{16}$}}
+			{\small RS codeword over $\mathbb{F}_{16}$}}%
 		\only<8>{\input{figures/concat_box2.tex}\\[0.3em]
-			{\small Each symbol as 4 bits}}
+			{\small Each symbol as 4 bits}}%
 		\only<9>{\input{figures/concat_box3.tex}}
 	\end{column}
 	
