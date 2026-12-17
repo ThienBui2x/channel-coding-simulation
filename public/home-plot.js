@@ -217,7 +217,7 @@ function getPlotLayout() {
             y: 1.25,            /* position above the plot */
             xref: 'x',
             yref: 'paper',
-            text: `p<sub>s</sub> = ${pe_labels[i]}`,
+            text: `p<sub>e</sub> = ${pe_labels[i]}`,
             textangle: -45,
             showarrow: false
         }));
@@ -245,12 +245,6 @@ function getUncodedData(EbN0_const, peVals) {
  * to avoid affecting the y-axis scaling
  */
 function getShannonLimit(dataBase, pxIdx) {
-    // const n = dataBase.codeLen;
-    // const k = dataBase.codeDim;
-    // const R = k / n;
-    // const EbN0Linear = (Math.pow(2, 2*R) - 1) / (2*R);
-    // const EbN0Db = 10 * Math.log10(EbN0Linear);
-
     const EbN0Db = dataBase.Shannons[pxIdx];
 
     const color = dataBase.perrArr[0].wordErr.color;
