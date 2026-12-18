@@ -1,3 +1,20 @@
+/**
+ * @file construct.hpp
+ * @author Thien Bui Vinh
+ * Assisted-by: Mityl (Muse Spark 1.3)
+ * Assisted-by: Claude (Sonnet 5.5)
+ * @brief Code construction factory for Web CECCO simulations.
+ *
+ * Turns a CodeConfig (types.hpp) into a CECCO code object held in
+ * SupportedCodes: create by type string, then optionally apply
+ * dual, standard form and modification (see getCode).
+ *
+ * @note EXTEND_FIELD and FIELD_ID must be defined at compile time;
+ *       they decide which code types exist in SupportedCodes.
+ * @note Unsupported combinations throw std::invalid_argument
+ *       instead of failing to compile, so the frontend can show
+ *       the error message to the user.
+ */
 #pragma once
 #include <variant>
 #include <cctype>
@@ -21,7 +38,7 @@
 static_assert(std::is_destructible_v<LinearCode<SUB>>);
 #endif
 
-/* All code types that can be returned by the factory below.
+/** @brief All code types the factory below can return.
  * Availability depends on the compile-time configuration:
  *   - Golay:             binary or ternary field, no field extension
  *   - RM, Convolutional: binary field, no field extension
@@ -56,8 +73,8 @@ using SupportedCodes = std::variant<
  * 2. Parsing helpers
  * ---------------------------------------------------------------------------------------------- */
 
-/* Extract all (signed) integers from a string and return them as a vector over F.
- * Any non-digit character acts as a separator, e.g. "{0,1,2,3}" -> (0, 1, 2, 3) */
+/** @brief Extract all signed integers from a string as a vector over F.
+ * Any non-digit character acts as a separator, e.g. "{0,1,2,3}" -> (0, 1, 2, 3). */
 inline Vector<F> getVector(const std::string& s) {
     std::vector<int> values;
     std::string num;
@@ -83,9 +100,9 @@ inline Vector<F> getVector(const std::string& s) {
  * 3. Builders for codes given by a matrix
  * ---------------------------------------------------------------------------------------------- */
 
-/* Build a linear code from a matrix string such as "{{1,0,1},{0,1,1}}".
- * Class T so it works with both <F> and <SUB>. The matrix is read as a generator matrix
- * if matType == "G", otherwise as a parity-check matrix. */
+/** @brief Build a linear code from a matrix string, e.g. "{{1,0,1},{0,1,1}}".
+ * Templated on T so it works over F and SUB. The matrix is a generator
+ * matrix if matType == "G", otherwise a parity-check matrix. */
 template <class T>
 inline LinearCode<T> buildLinearCode(const CodeConfig& cCfg) {
     std::vector<std::vector<int>> rows;
@@ -133,9 +150,9 @@ inline LinearCode<T> buildLinearCode(const CodeConfig& cCfg) {
     return H;
 }
 
-/* Build a binary convolutional code from octal generator polynomials, e.g. "{{7,5}}".
- * Each row is one input stream: one row -> rate 1/n, several rows -> rate k/n.
- * cCfg.param is used as the number of trellis blocks L (zero-terminated). */
+/** @brief Build a binary convolutional code from octal polynomials, e.g. "{{7,5}}".
+ * Each row is one input stream: one row -> rate 1/n, several -> rate k/n.
+ * cCfg.param is the number of trellis blocks L (zero-terminated). */
 template <typename T>
 inline ConvolutionalCode<T> buildConvolutionalCode(const CodeConfig& cCfg) {
     std::vector<std::vector<unsigned>> rows;
@@ -174,8 +191,7 @@ inline ConvolutionalCode<T> buildConvolutionalCode(const CodeConfig& cCfg) {
  * 4. Code factory (by type string)
  * ---------------------------------------------------------------------------------------------- */
 
-/* Create the code selected by cCfg.type over the field T (F or SUB).
- * Codes available over both fields come first, codes restricted to F follow. */
+/** @brief Create the code selected by cCfg.type over field T (F or SUB). */
 template <class T>
 inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
     /* Codes available over F and SUB */
@@ -227,7 +243,7 @@ inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
                                 (std::is_same_v<T, F> ? "" : " (over the subfield)"));
 }
 
-/* Select the field (main field F or subfield SUB) and create the code */
+/** @brief Select main field F or subfield SUB, then create the code. */
 inline SupportedCodes getType(const CodeConfig& cCfg, ImplType impl = ImplType::FIELD_P) {
 #if EXTEND_FIELD
     if (impl == ImplType::FIELD_Q) return getTypeImpl<SUB>(cCfg);
@@ -242,7 +258,7 @@ inline SupportedCodes getType(const CodeConfig& cCfg, ImplType impl = ImplType::
  * 5. Code transformations
  * ---------------------------------------------------------------------------------------------- */
 
-/* Dual code. Throws at runtime if the result type is not part of SupportedCodes */
+/** @brief Return the dual code, if its type is in SupportedCodes. */
 inline SupportedCodes getDual(const SupportedCodes& code) {
     return std::visit(
         [](const auto& c) -> SupportedCodes {
@@ -256,7 +272,7 @@ inline SupportedCodes getDual(const SupportedCodes& code) {
         code);
 }
 
-/* Equivalent code in standard form. Same dispatch as getDual */
+/** @brief Return the equivalent code in standard form, if supported. */
 inline SupportedCodes getStandard(const SupportedCodes& code) {
     return std::visit(
         [](const auto& c) -> SupportedCodes {
@@ -270,8 +286,8 @@ inline SupportedCodes getStandard(const SupportedCodes& code) {
         code);
 }
 
-/* Apply the modification cfg.mod (extend, augment, lengthen, puncture, expurgate, shorten and
- * their inverses) to the code */
+/** @brief Apply the modification cfg.mod to the code.
+ * Extend, augment, lengthen, puncture, expurgate, shorten and inverses. */
 inline SupportedCodes getMod(const SupportedCodes& code, const CodeConfig& cfg) {
     return std::visit(
         [&cfg](const auto& c) -> SupportedCodes {
@@ -340,8 +356,8 @@ inline SupportedCodes getMod(const SupportedCodes& code, const CodeConfig& cfg) 
  * 6. Entry point
  * ---------------------------------------------------------------------------------------------- */
 
-/* Build the final code: create it, then apply dual, standard form and modification (in this
- * order) if requested in the configuration */
+/** @brief Build the final code from a CodeConfig.
+ * Order: create, then dual, standard form, modification if requested. */
 inline SupportedCodes getCode(const CodeConfig& cc, ImplType impl = ImplType::FIELD_P) {
     SupportedCodes code = getType(cc, impl);
     if (cc.isDual) code = getDual(code);

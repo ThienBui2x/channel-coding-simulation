@@ -1,3 +1,20 @@
+/**
+ * @file sims.hpp
+ * @author Thien Bui Vinh
+ * Assisted-by: Mityl (Muse Spark 1.3)
+ * Assisted-by: Claude (Sonnet 5.5)
+ * @brief Monte-Carlo simulation engine for Web CECCO.
+ *
+ * Runs the configuration from types.hpp: single codes (section 4),
+ * product codes (section 5) and concatenated codes (section 6),
+ * entered through getSERData. Codes are built by construct.hpp.
+ *
+ * @note EXTEND_FIELD and FIELD_ID are compile-time settings (see
+ *       construct.hpp); soft decoding exists only for FIELD_ID == 2
+ *       and concatenated codes only with an extension field.
+ * @note Unsupported combinations throw std::invalid_argument or
+ *       std::runtime_error, so the frontend can show the message.
+ */
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -14,14 +31,19 @@
  * 1. Helpers
  * ---------------------------------------------------------------------------------------------- */
 
-/* Deduce T from the LinearCode<T> base, even through several levels of inheritance */
+/** @brief Field type T of a code's codewords.
+ * Deduced from the LinearCode<T> base, even through several levels
+ * of inheritance (e.g. modified codes); helper is never defined. */
 template <class T>
 T codeword_field_helper(const LinearCode<T>&);
 
 template <class C>
 using codeword_field_t = decltype(codeword_field_helper(std::declval<const C&>()));
 
-/* Number of px points: from 0 up to min(1 - p_e at the first Eb/N0, stopPx) */
+/** @brief Number of erasure-probability (px) points to sweep.
+ * px runs from 0 in stepPx steps up to the smaller of stopPx and
+ * 1 - p_e at the first Eb/N0 point (beyond that, nothing is left).
+ * @return Count of px values, at least 1. */
 inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
     double EbN0dB_sup_min = (double)cfg.sim.startEbN0 - 10 * std::log10(res.n)
                             + 10 * std::log10(res.k);
@@ -32,16 +54,22 @@ inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
     std::cout << " VS pxStop from user = " << cfg.sim.stopPx << std::endl;
 
     return static_cast<int>(std::floor(pxMin / cfg.sim.stepPx + 1));
-} 
+}
 
-/* Symbol error probabilitiy (p_s) for non-binary cases */
+/** @brief Symbol error probability p_s from bit error probability p_e.
+ * A symbol over the degree-m extension is wrong if any of its m
+ * prime-field symbols is wrong: p_s = 1 - (1 - p_e)^m. */
 template <class T>
 inline double symbolErrorProb(double pe) {
     constexpr size_t m = details::degree_over_prime_v<T>;
     return 1.0 - std::pow(1.0 - pe, m);
 }
 
-/* Shannon limit for hard input: Eb/N0_const (dB) where SDMEC capacity (per symbol) equals R */
+/** @brief Shannon limit for hard-decision input, in Eb/N0_const (dB).
+ * Bisection on the Eb/N0 where the SDMEC capacity per symbol equals
+ * the code rate R = k/n, then converted to the plot's x-axis.
+ * @param px Erasure probability of the hard channel.
+ * @return Limit in dB, or NaN if it lies outside the search range. */
 template <class T>
 inline double ShannonsHard(double px, int k, int n) {
     const double R = (double)k / n;
@@ -67,7 +95,9 @@ inline double ShannonsHard(double px, int k, int n) {
 }
 
 #if FIELD_ID==2
-/* Shannon limit for soft input: Eb/N0_const (dB) where BI-AWGN capacity (per bit) equals R */
+/** @brief Shannon limit for soft-decision input, in Eb/N0_const (dB).
+ * As ShannonsHard, but with the BI-AWGN capacity per bit.
+ * @return Limit in dB, or NaN if it lies outside the search range. */
 inline double ShannonsSoft(int k, int n) {
     const double R = (double)k / n;
     const double penalty = 10 * std::log10((double)n) - 10 * std::log10((double)k);
@@ -91,11 +121,13 @@ inline double ShannonsSoft(int k, int n) {
 /* ------------------------------------------------------------------------------------------------
  * 2. Channels
  * ---------------------------------------------------------------------------------------------- */
+/** @brief Hard channel for one codeword: SDMEC with error ps, erasure px. */
 template <class T>
 inline Vector<T> channelHard(Vector<T>& c, double px, double ps) {
     SDMEC<T> channel(ps, px);
     return channel(c);
 }
+/** @brief Hard channel for a codeword matrix (product code), as above. */
 template <class T>
 inline Matrix<T> channelHard(Matrix<T>& C, double px, double ps) {
     SDMEC<T> channel(ps, px);
@@ -103,7 +135,9 @@ inline Matrix<T> channelHard(Matrix<T>& C, double px, double ps) {
 }
 
 #if FIELD_ID==2
-/* Soft channel: BI-AWGN followed by LLR computation (binary field and its extensions) */
+/** @brief Soft channel: BI-AWGN followed by LLR computation.
+ * Binary field and its extensions only (FIELD_ID == 2); extension
+ * symbols are expanded to bits with as_matrix<Fp<2>> first. */
 template <class T>
 inline auto channelSoft(Vector<T>& c, double EbN0dB_sup) {
     BI_AWGN bi_awgn(EbN0dB_sup);
@@ -121,6 +155,10 @@ inline auto channelSoft(Vector<T>& c, double EbN0dB_sup) {
  * 3. Decoders
  * ---------------------------------------------------------------------------------------------- */
 
+/** @brief Decode one received word with the configured hard decoder.
+ * ML, BD, recursive, GSA list (via ListProcessor) or Patterson.
+ * @note Patterson throws unless the code provides dec_Patterson
+ *       (Goppa codes); unknown decoder types throw as well. */
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline Vector<T> decodeHard(const CodeType& code, const SERConfigs& cfg, const Vector<T>& r) {
     Vector<T> c_hat;
@@ -145,6 +183,10 @@ inline Vector<T> decodeHard(const CodeType& code, const SERConfigs& cfg, const V
     return c_hat;
 }
 
+/** @brief Decode LLRs with the configured soft decoder.
+ * ML soft, symbol-wise MAP, BP, LC-OS or KVA list (via
+ * ListProcessor). ssMAP returns info symbols, so they are
+ * re-encoded to a codeword before returning. */
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline Vector<T> decodeSoft(const CodeType& code, const SERConfigs& cfg, const auto& L) {
     Vector<T> c_hat;
@@ -173,7 +215,9 @@ inline Vector<T> decodeSoft(const CodeType& code, const SERConfigs& cfg, const a
  * 4. Single code: closed-form / bound and simulation
  * ---------------------------------------------------------------------------------------------- */
 
-/* Closed-form formula or bound for one data point */
+/** @brief Closed-form value for one data point, no simulation.
+ * ML: Bhattacharyya bound; BD: exact word-error formula. The
+ * result is appended to perr (symErr/wordFail get 0). */
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
                            Perr<double>& perr, double ps, double EbN0dB_sup) {
@@ -190,7 +234,7 @@ inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
                 gamma = bi_awgn.get_Bhattacharyya_param();
             }
             perr.wordErr.push_back(code.Bhattacharyya_bound(gamma));
-            break;            
+            break;
         }
         /* Word-error by closed-form formula */
         case DecType::BD_DEC: {
@@ -204,7 +248,10 @@ inline void calcDataPoints(const CodeType& code, const SERConfigs& cfg,
     perr.wordFail.push_back(0);
 }
 
-/* Monte-Carlo simulation of one data point */
+/** @brief Monte-Carlo simulation of one data point (one Eb/N0, one px).
+ * Random messages until errorWordsGoal error/failure words or
+ * maxTotalWords words; rates are appended to perr. A
+ * decoding_failure counts as word failure, not word error. */
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
                           Perr<double>& perr, double ps,
@@ -231,9 +278,9 @@ inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
             if (static_cast<SimType>(cfg.dec.channel) == SimType::HARD) {
                 auto r = channelHard(c, perr.px, ps);
                 c_hat = decodeHard(code, cfg, r);
-            } 
+            }
     #if FIELD_ID==2
-            else { 
+            else {
                 auto L = channelSoft(c, EbN0dB_sup);
                 c_hat = decodeSoft(code, cfg, L);
             }
@@ -260,7 +307,10 @@ inline void simDataPoints(const CodeType& code, const SERConfigs& cfg,
     perr.wordFail.push_back((double)simCnt.failureWords / simCnt.totalWords);
 }
 
-/* Sweep over all px values and Eb/N0 points of a single code */
+/** @brief Simulate a single code over all px and Eb/N0 points.
+ * Also fills the plot axes (EbN0_const, uncoded peVals) and the
+ * Shannon limit per px. With isInfoOnly, only the code info text
+ * is returned and nothing is simulated. */
 template <class CodeType, class T = codeword_field_t<CodeType>>
 inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
     SimRes<double> res;
@@ -293,7 +343,7 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
             res.Shannons.push_back(ShannonsHard<T>(perr.px, res.k, res.n));
     #if FIELD_ID==2
         else res.Shannons.push_back(ShannonsSoft(res.k, res.n));
-    #endif        
+    #endif
 
         for (int i = 0; i <= points; i++) {
             /* Eb per msg symbol (Eb constituent) in dB */
@@ -328,6 +378,10 @@ inline SimRes<double> getSimData(CodeType& code, SERConfigs cfg) {
  * 5. Product code
  * ---------------------------------------------------------------------------------------------- */
 
+/** @brief Simulate a product code (hard channel, real simulation only).
+ * Rows are encoded with codeA, columns with codeB; decoding
+ * alternates row/column passes cfg.dec.param times. Both component
+ * codes must be over the main field F (checked in getSERData). */
 template <class CodeTypeA, class CodeTypeB, class T = codeword_field_t<CodeTypeA>>
 inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
                                                const CodeTypeB& codeB,
@@ -364,7 +418,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
             res.Shannons.push_back(ShannonsHard<T>(perr.px, res.k, res.n));
     #if FIELD_ID==2
         else res.Shannons.push_back(ShannonsSoft(res.k, res.n));
-    #endif           
+    #endif
 
         for (int i = 0; i <= points; i++) {
             /* Eb per msg symbol (Eb constituent) in dB */
@@ -373,7 +427,7 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
             double EbN0dB_sup = EbN0dB_const - 10 * std::log10(res.n) + 10 * std::log10(res.k);
             AWGN awgn(EbN0dB_sup, 0.0, 2.0);
             auto pe = awgn.get_pe();
-            auto ps = symbolErrorProb<T>(pe);  
+            auto ps = symbolErrorProb<T>(pe);
 
             /* Store EbN0_const (dB) and p_e: x-axis (upper and lower) of the graphs */
             if (j == 0) {
@@ -451,6 +505,10 @@ inline SimRes<double> getSimDataForProductCode(const CodeTypeA& codeA,
  * ---------------------------------------------------------------------------------------------- */
 
 #if EXTEND_FIELD && FIELD_ID==2
+/** @brief Simulate a concatenated code: outer over F, inner over SUB.
+ * Soft inner decoding per block gives a hard outer symbol plus a
+ * GMD reliability; the outer code is then decoded with dec_GMD.
+ * Requires inner dimension k_i = [F:SUB] (see below). */
 template <class OuterCode, class InnerCode, class T = codeword_field_t<OuterCode>>
 inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                                               const InnerCode& inner,
@@ -509,7 +567,7 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
             res.Shannons.push_back(ShannonsHard<T>(perr.px, res.k, res.n));
     #if FIELD_ID==2
         else res.Shannons.push_back(ShannonsSoft(res.k, res.n));
-    #endif           
+    #endif
 
         for (int i = 0; i <= points; i++) {
             double EbN0dB_const = (double)(cfg.sim.startEbN0 + i * cfg.sim.stepEbN0);
@@ -556,8 +614,8 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                     Vector<double> w(n_o);
                     for (size_t b = 0; b < n_o; ++b) {
                         /* ----- Channel (on SUB symbols) ----- */
-                        Vector<SUB> c_b = C.get_row(b); 
-                        auto llr_b = channelSoft(c_b, EbN0dB_sup); 
+                        Vector<SUB> c_b = C.get_row(b);
+                        auto llr_b = channelSoft(c_b, EbN0dB_sup);
 
                         /* ------------- Decoding -------------
                         * Inner-decoding setup:
@@ -566,19 +624,18 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
                         * - w (n_o): reliability weight of each block, filled during inner decoding
                         *   and passed to the outer GMD decoder.
                         * - For every block b, take the received row y_b (length n_i) and count its
-                        *   erased symbols, since erasures add to the block's distance. */                        
+                        *   erased symbols, since erasures add to the block's distance. */
                         try {
-                            /* Inner decoding (ML/BD):
-                             * 1. Reliability weight: dist = (#errors corrected) + (#erasures)
-                             *    and w_b = n_i - dist. A large w_b means the block needed few
-                             *    corrections, so the outer GMD decoder trusts it more.
-                             * 2. Recover the inner message with encinv (non-std form
-                             *    needed) and store it as column b of D (m x 1), which later
-                             *    forms one outer symbol.
-                             * 3. If the inner decoder fails (decoding_failure), the block gets
-                             *    weight 0 so GMD erases it first. Column b of D stays 0 as a
-                             *    placeholder symbol, to be erased or corrected by the outer
-                             *    code. */
+                            /* Inner decoding of block b:
+                             * 1. Decode softly (configured decoder), then reliability
+                             *    w_b = tanh(lambda / 2) from the candidate costs below
+                             *    (fallback for large m: w_b = n_i - dist). A large w_b
+                             *    means the block is trusted more by the GMD decoder.
+                             * 2. Recover the inner message with encinv and store it as
+                             *    column b of D (m x 1), later one outer symbol.
+                             * 3. If the inner decoder fails (decoding_failure), the
+                             *    block gets weight 0 so GMD erases it first; column b
+                             *    of D stays 0 as a placeholder symbol. */
                             auto c_hat_b = decodeSoft(inner, cfg, llr_b);
                             /* Reliability as in the CECCO GMD example:
                              * w_b = tanh(lambda / 2), lambda = second-best
@@ -640,8 +697,10 @@ inline SimRes<double> getSimDataForConcatCode(const OuterCode& outer,
  * 7. Entry point
  * ---------------------------------------------------------------------------------------------- */
 
-/* Instantiated for every alternative of SupportedCodes: build the code selected by cfg and run
- * the matching simulation (single, product or concatenated code) */
+/** @brief Entry point: build the configured code and simulate it.
+ * Dispatches on cfg.code.type: "Prod" and "Concat" take their two
+ * component codes from cfg.comps, everything else is a single code.
+ * std::visit instantiates this for every SupportedCodes type. */
 inline SimRes<double> getSERData(SERConfigs cfg) {
     if (cfg.code.type == "Prod") {
         /* Assertion ensuring the availability of 2 linear codes */

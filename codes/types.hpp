@@ -1,3 +1,22 @@
+/**
+ * @file types.hpp
+ * @author Thien Bui Vinh
+ * Assisted-by: Mityl (Muse Spark 1.3)
+ * Assisted-by: Claude (Sonnet 5.5)
+ * @brief Shared configuration and result types for Web CECCO simulations.
+ *
+ * Defines the enumerations and plain structs exchanged between the
+ * frontend (via app_bind.cpp), the simulation entry point in
+ * sims.hpp, and code construction in construct.hpp.
+ * Detailed field meaning lives here; app_bind.cpp only fixes
+ * the JavaScript names.
+ *
+ * @note Enum numeric values are exchanged with the frontend.
+ *       Do not reorder or insert entries in the middle; append only
+ *       and keep the frontend in sync.
+ * @note Adding a struct field also requires registering it in
+ *       app_bind.cpp, otherwise it is invisible in JavaScript.
+ */
 #pragma once
 #include <cstdint>
 #include <string>
@@ -10,7 +29,7 @@
  * sync with the frontend, do not reorder or insert entries in the middle.
  * ---------------------------------------------------------------------------------------------- */
 
-/* Modification applied to a code (see getMod in construct.hpp) */
+/** @brief Modification applied to a code (CodeConfig::mod). */
 enum ModType {
     IDLE = 0,
     EXTEND,
@@ -24,19 +43,19 @@ enum ModType {
     SHORTEN
 };
 
-/* Field over which the code is built */
+/** @brief Field over which the code is built: prime field or extension field. */
 enum ImplType {
     FIELD_P = 0,        // F_p (F_q^m)
     FIELD_Q = 1         // F_q
 };
 
-/* Type of decoder input */
+/** @brief Decoder input type: hard decisions or soft (LLR) values. */
 enum SimType {
     HARD = 0,
     SOFT = 1
 };
 
-/* Available decoders */
+/** @brief Available decoders (DecConfig::type). */
 enum DecType {
     ML_DEC = 0,
     BD_DEC,
@@ -53,22 +72,24 @@ enum DecType {
  * 2. Configuration of the simulation
  * ---------------------------------------------------------------------------------------------- */
 
+/** @brief Monte Carlo simulation settings. */
 struct SimConfig {
-    uint32_t    errorWordsGoal = 0;
-    uint32_t    maxTotalWords = 0;
-    uint32_t    seed = 0;
-    bool        isInfoOnly = false;
-    double      startEbN0 = 0.0;
-    double      stopEbN0 = 0.0;
-    double      stepEbN0 = 0.0;
-    double      stopPx = 0.0;
-    double      stepPx = 0.0;
+    uint32_t    errorWordsGoal = 0;  /* stop after this many word errors */
+    uint32_t    maxTotalWords = 0;   /* or after this many simulated words */
+    uint32_t    seed = 0;            /* RNG seed */
+    bool        isInfoOnly = false;  /* only return code info (n, k) */
+    double      startEbN0 = 0.0;     /* Eb/N0 sweep [dB]: start */
+    double      stopEbN0 = 0.0;      /* Eb/N0 sweep [dB]: stop */
+    double      stepEbN0 = 0.0;      /* Eb/N0 sweep [dB]: step */
+    double      stopPx = 0.0;        /* erasure sweep stop, 0 disables */
+    double      stepPx = 0.0;        /* erasure-probability step */
 };
 
 /* ------------------------------------------------------------------------------------------------
  * 3. Configuration of the code
  * ---------------------------------------------------------------------------------------------- */
 
+/** @brief Configuration of one code. */
 struct CodeConfig {
     /* Common configurations */
     std::string type;
@@ -117,24 +138,28 @@ struct CodeConfig {
  * 4. Configuration of the decoder
  * ---------------------------------------------------------------------------------------------- */
 
+/** @brief LC-OS decoder parameters. */
 struct LC_OS_Dec {
-    int delta = 0;
-    int ellMax = 0;
+    int delta = 0;   /* number of local constraints */
+    int ellMax = 0;  /* candidate-list size */
 };
 
+/** @brief GSA list-decoder parameters. */
 struct GSA_LDec {
-    int mul = 0;
-    int size = 0;
+    int mul = 0;   /* multiplicity */
+    int size = 0;  /* list size */
 };
 
+/** @brief KVA list-decoder parameters. */
 struct KVA_LDec {
-    int strength = 0;
-    int size = 0;
+    int strength = 0;  /* KVA strength */
+    int size = 0;      /* list size */
 };
 
+/** @brief Decoder configuration. */
 struct DecConfig {
     /* Common configurations */
-    unsigned channel = 0;
+    unsigned channel = 0;   /* value of SimType */
     unsigned type = 0;      /* value of DecType */
 
     /* 'true'  -> run simulation with SimConfig
@@ -151,7 +176,7 @@ struct DecConfig {
     KVA_LDec KVA;
 };
 
-/* Complete input of one SER computation */
+/** @brief Complete input of one SER computation: sim + code + dec. */
 struct SERConfigs {
     SimConfig sim;
     CodeConfig code;
@@ -165,30 +190,33 @@ struct SERConfigs {
  * 5. Simulation results
  * ---------------------------------------------------------------------------------------------- */
 
+/** @brief Raw Monte Carlo counters at one Eb/N0 point. */
 struct SimCounter {
-    uint32_t  errorSyms = 0;
-    uint32_t  totalSyms = 0;
-    uint32_t  errorWords = 0;
-    uint32_t  failureWords = 0;
-    uint32_t  totalWords = 0;
+    uint32_t  errorSyms = 0;     /* symbol errors */
+    uint32_t  totalSyms = 0;     /* total symbols */
+    uint32_t  errorWords = 0;    /* word errors */
+    uint32_t  failureWords = 0;  /* decoder declared failure */
+    uint32_t  totalWords = 0;    /* total words */
 };
 
+/** @brief Error rates at one erasure probability px. */
 template<typename T>
 struct Perr {
-    double px;
-    std::vector<T> symErr;
-    std::vector<T> wordErr;
-    std::vector<T> wordFail;
+    double px;                  /* erasure probability */
+    std::vector<T> symErr;      /* symbol error rate per Eb/N0 point */
+    std::vector<T> wordErr;     /* word error rate per Eb/N0 point */
+    std::vector<T> wordFail;    /* word failure rate per Eb/N0 point */
 };
 
+/** @brief Simulation result returned to the frontend. */
 template<typename T>
 struct SimRes {
-    std::string infoMsg;
-    size_t n;
-    size_t k;
-    int lenPerr;
-    std::vector<Perr<T>> perr;
-    std::vector<T> EbN0_const;
-    std::vector<T> peVals;
-    std::vector<T> Shannons;
+    std::string infoMsg;           /* human-readable code info */
+    size_t n;                      /* code length (codeLen in JS) */
+    size_t k;                      /* code dimension (codeDim in JS) */
+    int lenPerr;                   /* number of Perr entries */
+    std::vector<Perr<T>> perr;     /* error rates per px */
+    std::vector<T> EbN0_const;     /* Eb/N0 sweep points [dB] */
+    std::vector<T> peVals;         /* uncoded AWGN bit-error prob. */
+    std::vector<T> Shannons;       /* Shannon limit per point */
 };

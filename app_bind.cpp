@@ -1,3 +1,30 @@
+/**
+ * @file app_bind.cpp
+ * @author Thien Bui Vinh
+ * Assisted-by: Mityl (Muse Spark 1.3)
+ * Assisted-by: Claude (Sonnet 5.5)
+ * @brief Emscripten (Embind) interface between C++ and JavaScript.
+ *
+ * This file contains no simulation logic. It only exposes C++ types and
+ * functions (from sims.hpp / misc.hpp) to JavaScript, so the frontend
+ * can build a configuration, call the simulation, and read the result
+ * from the compiled WebAssembly module.
+ *
+ * Exposed functions:
+ *   get_irr_poly_coe()  Irreducible-polynomial coefficients for the
+ *                       chosen prime field. Only bound when
+ *                       EXTEND_FIELD == 0 (no extension field yet).
+ *   get_lut_table()     Finite-field look-up tables (e.g. for the
+ *                       .vh / FPGA export in the frontend).
+ *   getSERData(cfg)     Run one Monte Carlo simulation for the given
+ *                       SERConfigs and return a SimResDouble.
+ *
+ * @note The configuration/result types registered below are documented
+ *       in types.hpp; only their JavaScript field names are fixed here.
+ * @note Every struct field used from JavaScript must be registered
+ *       here; adding a field without adding it below makes it
+ *       invisible (undefined) on the JavaScript side.
+ */
 #include <emscripten/bind.h>
 #include "sims.hpp"
 #include "misc.hpp"
@@ -12,13 +39,13 @@ EMSCRIPTEN_BINDINGS(my_lut_tables) {
 }
 
 EMSCRIPTEN_BINDINGS(my_simulations) {
-    /* Standard (nested) vector need to be explicitly registered */
+    // Standard (nested) vectors need explicit registration
     emscripten::register_vector<int>("VectorInt");
     emscripten::register_vector<double>("VectorDouble");
     emscripten::register_vector<size_t>("VectorSizet");
     emscripten::register_vector<Perr<double>>("VectorPerrDouble");
     emscripten::register_vector<CodeConfig>("VectorCodeConfig");
-    /* Self-defined structures need to be explicitly registered */   
+    // Self-defined structures need explicit registration
     emscripten::value_object<SimConfig>("SimConfig")
         .field("errorWordsGoal",&SimConfig::errorWordsGoal)
         .field("maxTotalWords", &SimConfig::maxTotalWords)

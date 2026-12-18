@@ -1,9 +1,26 @@
+/**
+ * @file misc.hpp
+ * @author Thien Bui Vinh
+ * Assisted-by: Mityl (Muse Spark 1.3)
+ * Assisted-by: Claude (Sonnet 5.5)
+ * @brief Small helpers exposed to the frontend via app_bind.cpp.
+ *
+ * Irreducible-polynomial coefficients for building an extension
+ * field, and finite-field look-up tables (e.g. for the .vh / FPGA
+ * export in the frontend).
+ *
+ * @note The field F and the compile-time settings EXTEND_FIELD,
+ *       FIELD_ID and POLY_VEC come from commons.hpp.
+ */
 #ifndef MISC_H
 #define MISC_H
 
 #pragma once
 #include "commons.hpp"
 
+/** @brief Coefficients of an irreducible polynomial of degree m over F.
+ * Returned as a string without spaces, for the frontend field setup.
+ * Only bound in app_bind.cpp when EXTEND_FIELD == 0. */
 inline std::string get_irr_poly_coe(size_t m) {
     auto P = find_irreducible<F>(m);
 
@@ -22,6 +39,10 @@ inline std::string get_irr_poly_coe(size_t m) {
     return s;    
 }
 
+/** @brief Look-up table of one field operation, row by row.
+ * op is "add", "sub", "mul" or "div"; entry (i, j) is i op j over
+ * the Q field elements, flattened to Q * Q values. An unknown op
+ * prints an error and adds no entry for that pair. */
 inline std::vector<int> get_lut_table(string op) {
 #if (EXTEND_FIELD)
     size_t Q = sqm(Fp<FIELD_ID>::get_size(), POLY_VEC.size()-1); 
