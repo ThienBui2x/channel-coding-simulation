@@ -4,6 +4,8 @@ CECCO_INCLUDE ?= $(CECCO_LIB)/cecco
 SRC := $(wildcard *.cpp)
 BIN := $(patsubst %.cpp,out/%.out,$(SRC))
 all: $(BIN)
+generate:
+	node generate.mjs
 out/%.out: %.cpp | out
 	$(CXX) $(CXXFLAGS) -I$(CECCO_INCLUDE) $< -o $@
 out:
@@ -12,4 +14,4 @@ run: all
 	@for b in $(BIN); do echo "== $$b"; timeout 10 ./$$b || echo "FAIL $$b"; done
 clean:
 	rm -f $(BIN)
-.PHONY: all run clean
+.PHONY: all run clean generate

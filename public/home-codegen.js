@@ -1,5 +1,12 @@
-import { UI, Config } from './home-config.js'
-import { toCppArray } from './home-utils.js'
+/* No imports: this module is pure so Node (test/code_generation/generate.mjs)
+ * can import generateCppCode(cfg) directly. The browser passes its live
+ * Config/UI through exportCppCode(config, ui) below. */
+
+/* "1_1_0_0_1" -> "std::array{1,1,0,0,1}" (was home-utils.js toCppArray). */
+function toCppArray(vecStr) {
+    if (vecStr === "0") return vecStr;
+    return `std::array{${String(vecStr).split("_").filter(Boolean).join(",")}}`;
+}
 
 /* ==================================================================================
  * home-codegen.js - "Download Code Construction"
@@ -41,9 +48,9 @@ import { toCppArray } from './home-utils.js'
  * Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>() (no DEMUX wrapper for
  * as_matrix), then LLRs(bi_awgn(M)).
  *
- * CECCO Vector<T>/Matrix<T> have NO initializer-list constructors (confirmed
- * by Thiên 2026-12-17): they are built backend-style, sized then filled via
- * set_component (codes/construct.hpp getVector/buildLinearCode). The only
+ * Vector<T> is built sized + set_component; Matrix<T> uses an initializer
+ * list, rows on separate lines (verified compiling 2026-12-18, LinCode).
+ * The only
  * initializer-list option is ConvolutionalCode (octal generator polynomials,
  * e.g. ConvolutionalCode<F2>({05, 07}, L, termination_t::zero_terminated)).
  *
@@ -82,7 +89,25 @@ const SUBFIELD_CODES = new Set(["Gol", "RM", "CC", "BCH", "Alt", "Gop"]);
 const NO_STD_FORM = new Set(["RM", "BCH", "Alt", "Gop", "CC"]);
 const NO_DUAL = new Set(["Gol", "RM", "RS", "BCH", "Alt", "Gop", "CC"]);
 
-export function exportCppCode(config = Config, ui = UI) {
+/* Pure entry point for Node/tests. cfg = { config, ui } where ui is plain
+ * data: { extField: bool, channel: "hard"|"soft", decode: "ML_dec"|...,
+ * erasure: bool }. config has the same shape as the browser Config. */
+export function generateCppCode(cfg) {
+    const ui = {
+        extFieldBox: { checked: cfg.ui.extField === true },
+        channelType: { value: cfg.ui.channel },
+        decode: { value: cfg.ui.decode },
+    };
+    if (cfg.ui.erasure !== undefined) ui.erasureBox = { checked: cfg.ui.erasure === true };
+    return buildCppCode(cfg.config, ui);
+}
+
+/* Browser entry point: live Config + DOM UI objects. */
+export function exportCppCode(config, ui) {
+    return buildCppCode(config, ui);
+}
+
+function buildCppCode(config, ui) {
     const compound = config.code.type === "Prod" || config.code.type === "Concat";
     const body = compound ? buildCompound(config, ui) : buildSingle(config, ui);
     /* CECCO_ERASURE_SUPPORT must be defined before cecco.hpp is included,

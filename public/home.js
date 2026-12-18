@@ -611,7 +611,7 @@ window.addEventListener("load", () => {
 
         const fileName = `${Config.code.type}Code.cpp`;
         let cppFile;
-        try { cppFile = exportCppCode(); }
+        try { cppFile = exportCppCode(Config, UI); }
         catch (e) { UI.errOut.textContent = e.message; return; }
         const blob = new Blob([cppFile], { type: "text/plain" }); 
         downloadBlob(blob, fileName);        
