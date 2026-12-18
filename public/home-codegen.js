@@ -48,8 +48,8 @@ function toCppArray(vecStr) {
  * Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>() (no DEMUX wrapper for
  * as_matrix), then LLRs(bi_awgn(M)).
  *
- * Vector<T> is built sized + set_component; Matrix<T> uses an initializer
- * list, rows on separate lines (verified compiling 2026-12-18, LinCode).
+ * Vector<T>/Matrix<T> use initializer lists, matrix rows on separate lines
+ * (verified compiling 2026-12-18, LinCode).
  * The only
  * initializer-list option is ConvolutionalCode (octal generator polynomials,
  * e.g. ConvolutionalCode<F2>({05, 07}, L, termination_t::zero_terminated)).
@@ -110,13 +110,8 @@ export function exportCppCode(config, ui) {
 function buildCppCode(config, ui) {
     const compound = config.code.type === "Prod" || config.code.type === "Concat";
     const body = compound ? buildCompound(config, ui) : buildSingle(config, ui);
-    /* CECCO_ERASURE_SUPPORT must be defined before cecco.hpp is included.
-     * Needed when the generated SDMEC actually erases (px != 0), and always
-     * for Concat: buildConcat emits Co.dec_GMD(...), which CECCO only
-     * declares with erasure support enabled (found 2026-12-18 compiling
-     * Concat_GMD.cpp: "no member named 'dec_GMD'"). */
-    const erasureDefine = usesErasure(config, ui) || config.code.type === "Concat"
-        ? "#define CECCO_ERASURE_SUPPORT\n" : "";
+    /* Always enable erasure support: dec_GMD and SDMEC need it. */
+    const erasureDefine = "#define CECCO_ERASURE_SUPPORT\n";
     return `${erasureDefine}#include "cecco.hpp"
 #include <cmath>
 #include <iostream>
@@ -716,19 +711,15 @@ function int(value, what) {
     return v;
 }
 
-/* "{1,2,3}" (Config form) -> backend-style Vector construction lines.
- * Vector<T> has no initializer-list constructor: size it, then set_component
- * each entry (codes/construct.hpp getVector). */
+/* "{1,2,3}" -> Vector initializer list. */
 function buildVector(name, field, input) {
     const nums = String(input ?? "").match(/-?\d+/g);
     if (!nums || nums.length === 0)
         throw new Error(`Code construction: empty vector (${input})`);
-    return [`Vector<${field}> ${name}(${nums.length});`,
-            ...nums.map((v, i) => `${name}.set_component(${i}, ${field}(${v}));`)];
+    return [`Vector<${field}> ${name}({${nums.join(",")}});`];
 }
 
-/* Matrix<T> likewise: sized, then set_component(i, j, T(v)) for every entry
- * (codes/construct.hpp buildLinearCode). */
+/* Matrix<T> initializer list, one row per line. */
 function buildMatrix(name, field, rows) {
     const body = rows.map(r => `{${r.join(",")}}`).join(",\n        ");
     return [`Matrix<${field}> ${name}({${body}});`];
