@@ -1,1096 +1,309 @@
-[
- {
-  "name": "HamCode",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 4,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Ham"
+{
+ "base": {
+  "config": {
+   "code": {
+    "fieldVal": 2,
+    "paramVal": 3,
+    "orderVal": 2,
+    "alpha": 2,
+    "b": 1,
+    "locator": "{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14}",
+    "multiplier": "{1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}",
+    "octalList": "{{7,5}}",
+    "matrix": {
+     "type": "G",
+     "value": "{{1,0,1,1},{0,1,1,0}}"
     },
-    "dec": {
-     "param": 10,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
+    "mod": {
+     "op": 0,
+     "pos": [],
+     "vec": ""
     },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
+    "isDual": false,
+    "isSys": false,
+    "type": "Ham"
    },
-   "ui": {
-    "extField": false,
-    "channel": "soft",
-    "decode": "BP_dec"
-   }
+   "dec": {
+    "param": 50,
+    "LC_OS": {
+     "delta": 4,
+     "ellMax": 16
+    },
+    "GSA": {
+     "mul": 1,
+     "size": 2
+    },
+    "KVA": {
+     "strength": 7,
+     "size": 8
+    }
+   },
+   "sim": {
+    "stopPxVal": 0,
+    "stepPxVal": 0.05,
+    "seedVal": 1234
+   },
+   "poly": {
+    "deg": 4,
+    "vec": "1_1_0_0_1"
+   },
+   "comps": []
+  },
+  "ui": {
+   "extField": false,
+   "channel": "hard",
+   "decode": "ML_dec"
   }
  },
- {
-  "name": "LinCode",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "H",
-      "value": "{{0,1,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0},{0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0},{0,0,0,1,0,0,0,1,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0},{1,0,0,0,1,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0},{0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0},{1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0},{0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0},{0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0},{0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1,0,0,0},{0,0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1,0,0},{0,0,0,1,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,1,0},{1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1},{0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1}}"
+ "cases": [
+  {
+   "name": "HamCode",
+   "override": {
+    "config": {
+     "code": {
+      "paramVal": 4
      },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Lin"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
+     "dec": {
+      "param": 10
      }
     },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "soft",
-    "decode": "BP_dec"
+    "ui": {
+     "channel": "soft",
+     "decode": "BP_dec"
+    }
    }
-  }
- },
- {
-  "name": "Ham_ML_hard",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Ham"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "hard",
-    "decode": "ML_dec"
-   }
-  }
- },
- {
-  "name": "Ham_ML_soft",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Ham"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "soft",
-    "decode": "ML_dec"
-   }
-  }
- },
- {
-  "name": "RS_GSA",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 16,
-     "paramVal": 5,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "RS"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": true,
-    "channel": "hard",
-    "decode": "GSA_list_dec"
-   }
-  }
- },
- {
-  "name": "GRS_KVA_soft",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 16,
-     "paramVal": 5,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "GRS"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": true,
-    "channel": "soft",
-    "decode": "KVA_list_dec"
-   }
-  }
- },
- {
-  "name": "Gop_Patterson",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 16,
-     "paramVal": 4,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Gop"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": true,
-    "channel": "hard",
-    "decode": "Pat_dec"
-   }
-  }
- },
- {
-  "name": "BCH_BD",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 16,
-     "paramVal": 7,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "BCH"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": true,
-    "channel": "hard",
-    "decode": "BD_dec"
-   }
-  }
- },
- {
-  "name": "Alt_ML",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 16,
-     "paramVal": 7,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Alt"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": true,
-    "channel": "hard",
-    "decode": "ML_dec"
-   }
-  }
- },
- {
-  "name": "CC_ML",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 6,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{05, 07}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "CC"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "hard",
-    "decode": "ML_dec"
-   }
-  }
- },
- {
-  "name": "RM_recursive",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 1,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "RM"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "hard",
-    "decode": "RM_dec"
-   }
-  }
- },
- {
-  "name": "LC_OS_params",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Lin"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "soft",
-    "decode": "LC_OS_dec"
-   }
-  }
- },
- {
-  "name": "ssMAP",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": true,
-     "type": "Ham"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "soft",
-    "decode": "ss_MAP_dec"
-   }
-  }
- },
- {
-  "name": "Prod_iter",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Prod"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": [
-     {
-      "fieldVal": 2,
-      "paramVal": 4,
-      "orderVal": 2,
-      "alpha": 2,
-      "b": 1,
-      "locator": "{1,2,3}",
-      "multiplier": "{1,1,1}",
-      "octalList": "{{7,5}}",
+  },
+  {
+   "name": "LinCode",
+   "override": {
+    "config": {
+     "code": {
       "matrix": {
-       "type": "G",
-       "value": "{{1,0,1,1},{0,1,1,0}}"
+       "type": "H",
+       "value": "{\n {1,0,1,0,1,0,1},\n {0,1,1,0,0,1,1},\n {0,0,0,1,1,1,1}\n}"
       },
-      "mod": {
-       "op": 0,
-       "pos": [],
-       "vec": ""
-      },
-      "isDual": false,
-      "isSys": true,
-      "type": "Ham"
-     },
-     {
-      "fieldVal": 2,
-      "paramVal": 4,
-      "orderVal": 2,
-      "alpha": 2,
-      "b": 1,
-      "locator": "{1,2,3}",
-      "multiplier": "{1,1,1}",
-      "octalList": "{{7,5}}",
-      "matrix": {
-       "type": "G",
-       "value": "{{1,0,1,1},{0,1,1,0}}"
-      },
-      "mod": {
-       "op": 0,
-       "pos": [],
-       "vec": ""
-      },
-      "isDual": false,
-      "isSys": true,
-      "type": "Ham"
+      "type": "Lin"
      }
-    ]
-   },
-   "ui": {
-    "extField": false,
-    "channel": "hard",
-    "decode": "ML_dec"
+    },
+    "ui": {
+     "channel": "soft",
+     "decode": "BP_dec"
+    }
    }
-  }
- },
- {
-  "name": "Concat_GMD",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 16,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Concat"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": [
-     {
+  },
+  {
+   "name": "Ham_ML_hard",
+   "override": {}
+  },
+  {
+   "name": "Ham_ML_soft",
+   "override": {
+    "ui": {
+     "channel": "soft"
+    }
+   }
+  },
+  {
+   "name": "RS_GSA",
+   "override": {
+    "config": {
+     "code": {
       "fieldVal": 16,
-      "paramVal": 5,
-      "orderVal": 2,
-      "alpha": 2,
-      "b": 1,
-      "locator": "{1,2,3}",
-      "multiplier": "{1,1,1}",
-      "octalList": "{{7,5}}",
-      "matrix": {
-       "type": "G",
-       "value": "{{1,0,1,1},{0,1,1,0}}"
-      },
-      "mod": {
-       "op": 0,
-       "pos": [],
-       "vec": ""
-      },
-      "isDual": false,
-      "isSys": false,
+      "paramVal": 11,
       "type": "RS"
      },
-     {
-      "fieldVal": 2,
-      "paramVal": 3,
-      "orderVal": 2,
-      "alpha": 2,
-      "b": 1,
-      "locator": "{1,2,3}",
-      "multiplier": "{1,1,1}",
-      "octalList": "{{7,5}}",
-      "matrix": {
-       "type": "G",
-       "value": "{{1,0,1,1},{0,1,1,0}}"
+     "dec": {
+      "GSA": {
+       "mul": 2,
+       "size": 4
+      }
+     }
+    },
+    "ui": {
+     "extField": true,
+     "decode": "GSA_list_dec"
+    }
+   }
+  },
+  {
+   "name": "GRS_KVA_soft",
+   "override": {
+    "config": {
+     "code": {
+      "fieldVal": 16,
+      "paramVal": 5,
+      "type": "GRS"
+     }
+    },
+    "ui": {
+     "extField": true,
+     "channel": "soft",
+     "decode": "KVA_list_dec"
+    }
+   }
+  },
+  {
+   "name": "Gop_Patterson",
+   "override": {
+    "config": {
+     "code": {
+      "fieldVal": 16,
+      "paramVal": 4,
+      "type": "Gop"
+     }
+    },
+    "ui": {
+     "extField": true,
+     "decode": "Pat_dec"
+    }
+   }
+  },
+  {
+   "name": "BCH_BD",
+   "override": {
+    "config": {
+     "code": {
+      "fieldVal": 16,
+      "paramVal": 7,
+      "type": "BCH"
+     }
+    },
+    "ui": {
+     "extField": true,
+     "decode": "BD_dec"
+    }
+   }
+  },
+  {
+   "name": "Alt_ML",
+   "override": {
+    "config": {
+     "code": {
+      "fieldVal": 16,
+      "paramVal": 7,
+      "type": "Alt"
+     }
+    },
+    "ui": {
+     "extField": true
+    }
+   }
+  },
+  {
+   "name": "CC_ML",
+   "override": {
+    "config": {
+     "code": {
+      "paramVal": 6,
+      "octalList": "{05, 07}",
+      "type": "CC"
+     }
+    }
+   }
+  },
+  {
+   "name": "RM_recursive",
+   "override": {
+    "config": {
+     "code": {
+      "orderVal": 1,
+      "type": "RM"
+     }
+    },
+    "ui": {
+     "decode": "RM_dec"
+    }
+   }
+  },
+  {
+   "name": "LC_OS_params",
+   "override": {
+    "config": {
+     "code": {
+      "type": "Lin"
+     }
+    },
+    "ui": {
+     "channel": "soft",
+     "decode": "LC_OS_dec"
+    }
+   }
+  },
+  {
+   "name": "ssMAP",
+   "override": {
+    "config": {
+     "code": {
+      "isSys": true
+     }
+    },
+    "ui": {
+     "channel": "soft",
+     "decode": "ss_MAP_dec"
+    }
+   }
+  },
+  {
+   "name": "Prod_iter",
+   "override": {
+    "config": {
+     "code": {
+      "type": "Prod"
+     },
+     "comps": [
+      {
+       "paramVal": 4,
+       "isSys": true
       },
-      "mod": {
-       "op": 0,
-       "pos": [],
-       "vec": ""
+      {
+       "paramVal": 4,
+       "isSys": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "Concat_GMD",
+   "override": {
+    "config": {
+     "code": {
+      "fieldVal": 16,
+      "type": "Concat"
+     },
+     "comps": [
+      {
+       "fieldVal": 16,
+       "paramVal": 5,
+       "type": "RS"
       },
-      "isDual": false,
-      "isSys": false,
-      "type": "Ham"
+      {}
+     ]
+    },
+    "ui": {
+     "extField": true,
+     "channel": "soft"
+    }
+   }
+  },
+  {
+   "name": "Ham_dual_sys",
+   "override": {
+    "config": {
+     "code": {
+      "isDual": true,
+      "isSys": true
      }
-    ]
-   },
-   "ui": {
-    "extField": true,
-    "channel": "soft",
-    "decode": "ML_dec"
+    }
+   }
+  },
+  {
+   "name": "Ham_erasure",
+   "override": {
+    "ui": {
+     "erasure": true
+    }
    }
   }
- },
- {
-  "name": "Ham_dual_sys",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": true,
-     "isSys": true,
-     "type": "Ham"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "hard",
-    "decode": "ML_dec"
-   }
-  }
- },
- {
-  "name": "Ham_erasure",
-  "cfg": {
-   "config": {
-    "code": {
-     "fieldVal": 2,
-     "paramVal": 3,
-     "orderVal": 2,
-     "alpha": 2,
-     "b": 1,
-     "locator": "{1,2,3}",
-     "multiplier": "{1,1,1}",
-     "octalList": "{{7,5}}",
-     "matrix": {
-      "type": "G",
-      "value": "{{1,0,1,1},{0,1,1,0}}"
-     },
-     "mod": {
-      "op": 0,
-      "pos": [],
-      "vec": ""
-     },
-     "isDual": false,
-     "isSys": false,
-     "type": "Ham"
-    },
-    "dec": {
-     "param": 50,
-     "LC_OS": {
-      "delta": 4,
-      "ellMax": 16
-     },
-     "GSA": {
-      "mul": 1,
-      "size": 2
-     },
-     "KVA": {
-      "strength": 7,
-      "size": 8
-     }
-    },
-    "sim": {
-     "stopPxVal": 0,
-     "stepPxVal": 0.05,
-     "seedVal": 1234
-    },
-    "poly": {
-     "deg": 4,
-     "vec": "1_1_0_0_1"
-    },
-    "comps": []
-   },
-   "ui": {
-    "extField": false,
-    "channel": "hard",
-    "decode": "ML_dec",
-    "erasure": true
-   }
-  }
- }
-]
+ ]
+}

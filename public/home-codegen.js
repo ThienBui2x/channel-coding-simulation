@@ -110,9 +110,12 @@ export function exportCppCode(config, ui) {
 function buildCppCode(config, ui) {
     const compound = config.code.type === "Prod" || config.code.type === "Concat";
     const body = compound ? buildCompound(config, ui) : buildSingle(config, ui);
-    /* CECCO_ERASURE_SUPPORT must be defined before cecco.hpp is included,
-     * and only when the generated SDMEC actually erases (px != 0). */
-    const erasureDefine = usesErasure(config, ui)
+    /* CECCO_ERASURE_SUPPORT must be defined before cecco.hpp is included.
+     * Needed when the generated SDMEC actually erases (px != 0), and always
+     * for Concat: buildConcat emits Co.dec_GMD(...), which CECCO only
+     * declares with erasure support enabled (found 2026-12-18 compiling
+     * Concat_GMD.cpp: "no member named 'dec_GMD'"). */
+    const erasureDefine = usesErasure(config, ui) || config.code.type === "Concat"
         ? "#define CECCO_ERASURE_SUPPORT\n" : "";
     return `${erasureDefine}#include "cecco.hpp"
 #include <cmath>
