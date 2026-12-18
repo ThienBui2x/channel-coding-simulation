@@ -1,25 +1,44 @@
-/* ================================================================================== *
- *  home-services.js - Web Worker: WASM module loading and simulation                 *
- *                                                                                    *
- *  NOTE: this file runs inside a Worker -> no access to the DOM, to "UI" or to the   *
- *        global variables of the page (home-config.js). Only pure helper functions   *
- *        (home-utils.js) can be imported; all data arrives through the message.      *
- *                                                                                    *
- *  Structure:                                                                        *
- *    1. Imports & constants                                                          *
- *    2. Message handler (one case per event type)                                    *
- *    PART I   - Config -> WASM data helpers                                          *
- *    PART II  - WASM module loading (job request, polling, instantiation)            *
- *    PART III - Error conversion                                                     *
- * ================================================================================== */
+/** --------------------------------------------------------------------------------- *
+ *  @file home-services.js                                                            *
+ *  @author Thien Bui Vinh                                                            *
+ *  Assisted-by: Mityl (Muse Spark 1.3)                                               *
+ *  Assisted-by: Claude (Sonnet 5.5)                                                  *
+ *  @brief Web Worker: WASM loading and simulation.                                   *
+ *  @note Runs inside a Worker: no access to the DOM, to UI or to                     *
+ *        the page globals (home-config.js). Only pure helpers                        *
+ *        (home-utils.js) can be imported; all data arrives through                   *
+ *        the message and results go back with postMessage.                           *
+ * ---------------------------------------------------------------------------------- */
 
-/* ------------------------------ 1. Imports & constants ---------------------------- */
+/* ---------------------------------------------------------------------------------- *
+ *  Structure:                                                                        *
+ *    1. Imports and constants                                                        *
+ *    2. Message handler (one case per event type)                                    *
+ *    3. Config -> WASM data helpers                                                  *
+ *    4. WASM module loading (job request, polling, instantiation)                    *
+ *    5. Error conversion                                                             *
+ * ---------------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------------- *
+ *  1. Imports and constants                                                          *
+ * ---------------------------------------------------------------------------------- */
 import { toSimCfg, toCodeCfg, toDecCfg, polyVecToDeg } from './home-utils.js'
 
 const POLL_MS    = 1000;                /* period of polling the compilation job */
 const TIMEOUT_MS = 10 * 60 * 1000;      /* give up waiting for the compilation */
 
-/* ------------------------------- 2. Message handler ------------------------------- */
+/* ---------------------------------------------------------------------------------- *
+ *  2. Message handler                                                                *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Handle one message from the page, one case per event type.
+ * @note POLY_CALC_EVENT: irreducible polynomial (WASM, always
+ *       non-extended mode) and/or direct polyVec -> polyDeg.
+ *       LUT_TABLE_EXP_EVENT: the four field-operation LUTs.
+ *       GEN_INFO_EVENT: info-only run. RUN_EVENT: full simulation,
+ *       converted to plain arrays for postMessage. Any error is
+ *       reported back as { success: false, errorMsg }.
+ */
 onmessage = async (e) => {
     const msg = e.data;
     try {
@@ -119,10 +138,14 @@ onmessage = async (e) => {
     }
 };
 
-/* ================================================================================== *
- *  PART I - CONFIG -> WASM DATA                                                      *
- * ================================================================================== */
-/* Convert the webpage Config to the plain structures expected by the WASM module */
+/* ---------------------------------------------------------------------------------- *
+ *  3. Config -> WASM data helpers                                                    *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Convert the webpage Config to the structures the module expects.
+ * @note Component codes are converted one by one; pos fields stay
+ *       JS arrays until runSimulation().
+ */
 function toSerCfgs(Config) {
     return {
         sim   : toSimCfg(Config.sim),
@@ -132,9 +155,13 @@ function toSerCfgs(Config) {
     };
 }
 
-/* Run "getSERData" of the WASM module.
- * Embind does not convert JS arrays to C++ vectors, not even empty ones
- * -> every array field must be converted by hand (and freed afterwards). */
+/**
+ * @brief Run getSERData of the WASM module.
+ * @note Embind does not convert JS arrays to C++ vectors, not even
+ *       empty ones, so every array field (pos of the code and of
+ *       each component, the component list) is converted by hand
+ *       and freed afterwards, also on error (finally).
+ */
 function runSimulation(Module, serCfgs) {
     const convertPosMod = new Module.VectorSizet();
     const convertComps = new Module.VectorCodeConfig();
@@ -169,7 +196,11 @@ function runSimulation(Module, serCfgs) {
     }
 }
 
-/* Convert to JS Array to be properly copied by Worker */
+/**
+ * @brief Convert the WASM result to plain JS arrays.
+ * @note Only plain data survives postMessage back to the page, so
+ *       every Embind vector is copied with Array.from().
+ */
 function toPlainSimData(wasmRaw) {
     return {
         codeLen: wasmRaw.codeLen,
@@ -188,11 +219,18 @@ function toPlainSimData(wasmRaw) {
     };
 }
 
-/* ================================================================================== *
- *  PART II - WASM MODULE LOADING                                                     *
- *  The server compiles the module for the requested field (job), the worker polls    *
- *  the job, receives the Emscripten loader (.js) and instantiates it.                *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  4. WASM module loading                                                            *
+ *     (server compiles the module for the requested field as a job;                  *
+ *     Worker polls it, receives the Emscripten loader (.js)                          *
+ *     and instantiates it)                                                           *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Load the WASM module for the configured field.
+ * @note Throws if the server address is missing (static-configs.json
+ *       not loaded / not passed in the message).
+ * @return the instantiated Emscripten module (a promise).
+ */
 async function loadWasm(Config) {
     if (!Config.SERVER) throw new Error("Server address is not available (static-configs.json)");
     const jobId = await createWasmJob(Config);
@@ -200,7 +238,15 @@ async function loadWasm(Config) {
     return instantiateWasm(Config, jsCode);
 }
 
-/* 1st Fetch to create Job from server */
+/**
+ * @brief First fetch: create the compilation job on the server.
+ * @note The job is compiled for the base field: the integer root of
+ *       the extension-field size (rounded, e.g. 125 ** (1/3) is
+ *       4.999...), or the field itself in non-extended mode
+ *       (poly.vec == "0"). A busy server (HTTP 429) reports how
+ *       many jobs are waiting and when to retry.
+ * @return the job id from the server.
+ */
 async function createWasmJob(Config) {
     const urlReqStr = `${Config.SERVER}/wasm?`;
     /* Integer root of the extension field size (rounded: 125 ** (1/3) = 4.999...) */
@@ -236,7 +282,14 @@ async function createWasmJob(Config) {
     return jobId;
 }
 
-/* 2nd Fetch to poll Job's results from server; returns the loader JS code */
+/**
+ * @brief Second fetch: poll the job until the loader JS arrives.
+ * @note Polls every POLL_MS and gives up after TIMEOUT_MS. A finished
+ *       job answers with JavaScript; an HTTP failure (e.g. 404, job
+ *       not found) stops at once instead of looping forever, and a
+ *       "failed" job state throws with the server reason.
+ * @return the Emscripten loader code as text.
+ */
 async function waitForWasmJob(Config, jobId) {
     const t0 = Date.now();
     while (true) {
@@ -268,6 +321,15 @@ async function waitForWasmJob(Config, jobId) {
     }
 }
 
+/**
+ * @brief Instantiate the module from the received loader code.
+ * @note The .wasm file is located in the matching output directory
+ *       (finiteField_<q>/polyVector_<vec>/ on the server) through
+ *       the Emscripten locateFile hook; print / printErr redirect
+ *       the C++ cout / cerr to the page as LOG_EVENT messages.
+ * @param jsCode loader text from waitForWasmJob(); evaluating it must
+ *               define the createModule factory.
+ */
 function instantiateWasm(Config, jsCode) {
     /* Locate the matching 'output' directory */
     const base = `${Config.SERVER}/output/wasm/` +
@@ -293,9 +355,15 @@ function instantiateWasm(Config, jsCode) {
     });
 }
 
-/* ================================================================================== *
- *  PART III - ERROR CONVERSION                                                       *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  5. Error conversion                                                               *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Convert a thrown value to a readable error message.
+ * @note A WebAssembly.Exception carries e.message as a pair
+ *       ["std::invalid_argument", "ERROR: ..."], joined here;
+ *       anything else falls back to e.message or String(e).
+ */
 function wasmErrorToString(e) {
     if (typeof WebAssembly !== "undefined" && e instanceof WebAssembly.Exception) {
         /* e.message is ['std::invalid_argument', 'ERROR: ...'] */

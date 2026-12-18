@@ -1,18 +1,26 @@
-/* ================================================================================== *
- *  home-data.js - Data layer of the web front-end                                    *
- *                                                                                    *
+/** --------------------------------------------------------------------------------- *
+ *  @file home-data.js                                                                *
+ *  @author Thien Bui Vinh                                                            *
+ *  Assisted-by: Mityl (Muse Spark 1.3)                                               *
+ *  Assisted-by: Claude (Sonnet 5.5)                                                  *
+ *  @brief Data layer of the web front-end.                                           *
+ * ---------------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------------- *
  *  Structure:                                                                        *
  *    1. Imports & module state                                                       *
  *    2. Small helpers                                                                *
- *    PART I   - Webpage -> Config / ExpConfig (parseToConfig and its sub-parsers)    *
- *    PART II  - Cache keys, availability and creation of new data / info             *
- *    PART III - Cache table (webpage list of simulated data)                         *
- *    PART IV  - Component codes (for compound codes)                                 *
- *    PART V   - Import (matrix file, settings JSON, .tex data file)                  *
- *    PART VI  - Export (.tex / PGF data file)                                        *
- * ================================================================================== */
+ *    3. Webpage -> Config / ExpConfig (parseToConfig and sub-parsers)                *
+ *    4. Cache keys, availability and creation of new data / info                     *
+ *    5. Cache table (webpage list of simulated data)                                 *
+ *    6. Component codes (for compound codes)                                         *
+ *    7. Import (matrix file, settings JSON, .tex data file)                          *
+ *    8. Export (.tex / PGF data file)                                                *
+ * ---------------------------------------------------------------------------------- */
 
-/* ---------------------------- 1. Imports & module state --------------------------- */
+/* ---------------------------------------------------------------------------------- *
+ *  1. Imports & module state                                                         *
+ * ---------------------------------------------------------------------------------- */
 import { UI, Type, Config, ExpConfig, MOD_SPEC } from './home-config.js'
 import { dataComps, dataCache, infoCache, currTraceKey } from './home-config.js'
 import { LINE_TYPES, PGF_LAYOUT, LATEX_ESCAPES, UNESCAPES } from './home-config.js'
@@ -24,21 +32,24 @@ let lastIndex = null;   /* Global Index for Cached Data (Shift-click range selec
 
 const NO_HASH = "xxxxxxxxx";    /* Placeholder of the matrix hash (no hash available) */
 
-/* ------------------------------- 2. Small helpers --------------------------------- */
-/* Keys of the components currently dropped in the compound-code zone (in order) */
+/* ---------------------------------------------------------------------------------- *
+ *  2. Small helpers                                                                  *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Keys of component chips in the drop zone, in order. */
 function getChipKeys() {
     return [...UI.compDropZone.querySelectorAll('.chip')].map(c => c.dataset.key);
 }
-/* Store one parameter in both the run config and the export config */
+/** @brief Store a code parameter in run and export configs. */
 function setCodeParam(key, value) {
     Config.code[key] = value;
     ExpConfig.code[key] = value;
 }
+/** @brief Store a simulation parameter in run and export configs. */
 function setSimParam(key, value) {
     Config.sim[key] = value;
     ExpConfig.sim[key] = value;
 }
-/* Enable (or disable) the Erasure slider according to the number of erasure rates (px) */
+/** @brief Set up erasure slider; enable/disable by number of erasure rates (px). */
 export function setupErasureSlider(lenPerr) {
     if (lenPerr > 1) {
         UI.erasureOut.value       = 0.0;            /* px value */
@@ -48,9 +59,10 @@ export function setupErasureSlider(lenPerr) {
     } else UI.erasureSlider.disabled = true;
 }
 
-/* ================================================================================== *
- *  PART I - WEBPAGE -> CONFIG                                                        *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  3. Webpage -> Config                                                              *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Parse the webpage form into Config / ExpConfig. */
 export function parseToConfig (type) {
     /* Reset Export Simulation Settings */
     ExpConfig.sim = {};
@@ -86,7 +98,7 @@ export function parseToConfig (type) {
     return 1;
 }
 
-/* Parsing Field Information */
+/** @brief Parse field configuration from the form. */
 function parseFieldConfig() {
     const fieldVal = parseInt(UI.field.value);
     const polyDeg = parseInt(UI.polyDeg.value);
@@ -112,7 +124,7 @@ function parseFieldConfig() {
     return 1;
 }
 
-/* Parsing Simulation Information */
+/** @brief Parse simulation configuration from the form. */
 function parseSimConfig() {
     Config.sim.isInfoOnly = false;
     setSimParam("goalVal", parseInt(UI.goal.value));
@@ -130,7 +142,7 @@ function parseSimConfig() {
     }
 }
 
-/* Parsing Code Information (single code + modification) */
+/** @brief Parse single-code configuration (incl. modification) from the form. */
 function parseCodeConfig() {
     const codeType = UI.code.value;
 
@@ -229,7 +241,7 @@ function parseCodeConfig() {
     return 1;
 }
 
-/* Additional change for compound codes */
+/** @brief Parse compound-code configuration from the form. */
 function parseCompoundConfig() {
     if (UI.compoundBox.checked !== true) {
         Config.comps = [];      /* Reset comps JS array */
@@ -272,7 +284,7 @@ function parseCompoundConfig() {
     return 1;
 }
 
-/* Parsing Decoder Information */
+/** @brief Parse decoder configuration from the form. */
 function parseDecoderConfig() {
     /* Assertions for decoder types */
     if (UI.channelType.value === "soft") {
@@ -299,7 +311,7 @@ function parseDecoderConfig() {
         Config.dec.param = parseInt(UI.decParam["BP_dec"].value);
 
         /* Parsing to Export Setting Config */
-        ExpConfig.dec.param = Config.dec.param;        
+        ExpConfig.dec.param = Config.dec.param;
     }
 
     /* Additional Decoding Information for produc-codes */
@@ -308,7 +320,7 @@ function parseDecoderConfig() {
 
         /* Parsing to Export Setting Config */
         ExpConfig.dec.param = Config.dec.param;
-    }           
+    }
     else if (UI.decode.value === "LC_OS_dec") {
         Config.dec.LC_OS.delta = parseInt(UI.lc_osd.delta.value);
         Config.dec.LC_OS.ellMax = parseInt(UI.lc_osd.ellMax.value);
@@ -349,7 +361,8 @@ function parseDecoderConfig() {
     return 1;
 }
 
-/* ------------------- Text -> C++ literal helpers (matrix / vector) ---------------- */
+/* ----------------- Text -> C++ literal helpers (matrix / vector) ------------------ */
+/** @brief Convert matrix text to a C++ literal / entries. */
 function getMatrix(input) {
     const normalized = input
         .replace(/\r/g, '')
@@ -372,6 +385,7 @@ function getMatrix(input) {
     return `{{${rows.join('},{')}}}`;
 }
 
+/** @brief Hash a matrix configuration for cache keys. */
 function getHashMatrix(cfgMat) {
     const cleaned = cfgMat.value
         .replace(/\s+/g, '')
@@ -391,6 +405,7 @@ function getHashMatrix(cfgMat) {
     return `${cfgMat.type}${hash.toString(16)}`;
 }
 
+/** @brief Convert vector text to entries. */
 function getVector(input) {
     const normalized = input
         .replace(/\r/g, "")
@@ -406,9 +421,10 @@ function getVector(input) {
     return `{${elements.join(",")}}`;
 }
 
-/* ================================================================================== *
- *  PART II - CACHE KEYS, AVAILABILITY AND NEW DATA                                   *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  4. Cache keys and new data                                                        *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Build the unique cache key for a configuration. */
 function getUniqueKey(type) {
     /* Construct unique key for each run */
     const code = Config.code;
@@ -432,7 +448,7 @@ function getUniqueKey(type) {
         key_infix += ` (alpha: ${code.alpha} b: ${code.b} d: ${code.paramVal})`;
     else if (code.type === "GRS")
         key_infix += ` (a: ${code.locator} d: ${code.multiplier} k: ${code.paramVal})`;
-    else if (code.type === "Alt") 
+    else if (code.type === "Alt")
         key_infix += ` (a: ${code.locator} d: ${code.multiplier} d: ${code.paramVal})`;
     else if (code.type === "Gop")
         key_infix += ` (a: ${code.locator} k: ${code.paramVal})`;
@@ -458,7 +474,7 @@ function getUniqueKey(type) {
     /* Building component code information only */
     if (type === "comp") {
         return `${key_prefix}${key_infix}${key_posfix}`;
-    }    
+    }
 
     /* Duality not supported for Compound codes */
     if (code.isDual === true) key_posfix += ` (dual)`;
@@ -472,7 +488,7 @@ function getUniqueKey(type) {
         key_posfix += ` (${UI.channelType.value})`;
         if (UI.decode.value === "BP_dec") {
             key_posfix += ` (${UI.decode.value}` +
-                          ` Iteration-max: ${decode.param})`;            
+                          ` Iteration-max: ${decode.param})`;
         }
         else if (UI.decode.value === "LC_OS_dec") {
             key_posfix += ` (${UI.decode.value}` +
@@ -491,8 +507,8 @@ function getUniqueKey(type) {
         }
         if (code.type === "Prod") {
             key_posfix += ` (${UI.decode.value}` +
-                          ` Iteration: ${decode.param})`;            
-        }                
+                          ` Iteration: ${decode.param})`;
+        }
         else key_posfix += ` (${UI.decode.value})`;
     }
     else {
@@ -500,13 +516,14 @@ function getUniqueKey(type) {
     }
     key_posfix += ` ( Goal ${Config.sim.goalVal}-Sym-errors Max:${Config.sim.maxVal}` +
                     ` (${Config.sim.startVal}dB->${Config.sim.stopVal}dB` +
-                    ` Step: ${Config.sim.stepVal}) )`;    
+                    ` Step: ${Config.sim.stepVal}) )`;
     if (UI.erasureBox.checked) key_posfix += ` (px: 0.0->${Config.sim.stopPxVal}-` +
                                              `Step:${Config.sim.stepPxVal})`;
 
     return `${key_prefix}${key_infix}${key_posfix}`;
 }
 
+/** @brief Whether simulation data is available in cache. */
 export function isDataAvailable () {
     const key = getUniqueKey("default");
     /* Check the data availablity */
@@ -519,6 +536,7 @@ export function isDataAvailable () {
     return null;
 }
 
+/** @brief Whether code info is available in cache. */
 export function isInfoAvailable (reqKey) {
     let key = reqKey;
     if (key === "default") key = getUniqueKey("info");
@@ -530,6 +548,7 @@ export function isInfoAvailable (reqKey) {
     return null;
 }
 
+/** @brief Id for a new simulation-data entry. */
 export function getIdDataNew () {
     return {
         code: Config.code,
@@ -545,6 +564,7 @@ export function getIdDataNew () {
         }
     };
 }
+/** @brief Create/store a new simulation-data entry from a result. */
 export function getDataNew (res, id) {
     const code = id.code;
     const polyDeg = id.polyDeg;
@@ -554,8 +574,8 @@ export function getDataNew (res, id) {
     if (code.type === "BCH" || code.type === "Alt" || code.type === "Gop") {
         const baseFieldVal = Math.round(code.fieldVal ** (1/Config.poly.deg));
         codeTag = `[F${baseFieldVal};${res.codeLen},${res.codeDim}]`;
-    } 
-    else   
+    }
+    else
         codeTag = `[F${code.fieldVal};${res.codeLen},${res.codeDim}]`;
 
     let newName = `${code.type} ${codeTag}`;
@@ -564,7 +584,7 @@ export function getDataNew (res, id) {
         newName += ` ${id.UI.decode} (${id.UI.channelType})`;
         /* Include 'max-iteration' for BP decoding */
         if (id.UI.decode === "BP_dec")
-            newName += ` (it-max:${decode.param})`;                  
+            newName += ` (it-max:${decode.param})`;
         /* Include 'delta' & 'ellMax' for LC-OS list decoding */
         if (id.UI.decode === "LC_OS_dec")
             newName += ` (d:${decode.LC_OS.delta},e:${decode.LC_OS.ellMax})`;
@@ -574,9 +594,9 @@ export function getDataNew (res, id) {
         /* Include 'str' & 'size' for KVA list decoding */
         if (id.UI.decode === "KVA_list_dec")
             newName += ` (s:${decode.KVA.strength},l:${decode.KVA.size})`;
-        /* Include 'iteration' for Product codes */       
+        /* Include 'iteration' for Product codes */
         if (code.type === "Prod")
-            newName += ` (it:${decode.param})`;        
+            newName += ` (it:${decode.param})`;
     }
     else newName += ` ${id.UI.decode} (${id.UI.typeRunning})`;
 
@@ -646,6 +666,7 @@ export function getDataNew (res, id) {
     return dataNew;
 }
 
+/** @brief Id for a new code-info entry. */
 export function getIdInfoNew () {
     return {
         key: getUniqueKey("info"),
@@ -653,6 +674,7 @@ export function getIdInfoNew () {
         hash: Config.code.matrix.hash
     };
 }
+/** @brief Create/store a new code-info entry from a result. */
 export function getInfoNew (res, id) {
     const key = id.key;
     /* Matrix Hash applies only for LinearCode type */
@@ -670,9 +692,10 @@ export function getInfoNew (res, id) {
     return infoCache[key];
 }
 
-/* ================================================================================== *
- *  PART III - CACHE TABLE                                                            *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  5. Cache table                                                                    *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Refresh the cache table in the webpage. */
 export function updateCacheData () {
     lastIndex = null;
     const list = UI.cacheData;
@@ -688,10 +711,12 @@ export function updateCacheData () {
         list.appendChild(el);
     });
 }
+/** @brief Keys of selected cache-table rows. */
 export function getSelectedCacheKeys() {
     return [...UI.cacheData.querySelectorAll(".item.selected")]
         .map(el => el.dataset.value);
 }
+/** @brief Handle clicks (incl. shift-range) on the cache table. */
 export function handleCacheClick(e) {
     const list = UI.cacheData;
     const item = e.target.closest(".item");
@@ -708,6 +733,7 @@ export function handleCacheClick(e) {
         lastIndex = idx;
     }
 }
+/** @brief Show code information for a cache key. */
 export function updateCodeInfo(key) {
     const infoKey = (key === undefined) ? undefined : dataCache[key]?.infoKey;
     if (!infoKey) {
@@ -725,9 +751,10 @@ export function updateCodeInfo(key) {
     }
 }
 
-/* ================================================================================== *
- *  PART IV - COMPONENT CODES (for compound codes)                                    *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  6. Component codes                                                                *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Add a component code to the compound-code zone. */
 export function addComponentData (inputKey = null, cfg) {
     const key = inputKey || getUniqueKey("comp");
     if (dataComps[key]) {
@@ -750,12 +777,13 @@ export function addComponentData (inputKey = null, cfg) {
     });
 }
 
-/* Show the placeholder text when the drop zone has no chip left */
+/** @brief Update the drop-zone placeholder text. */
 export function updateDropZonePlaceholder() {
     if (UI.compDropZone.querySelector('.chip')) return;
     UI.compDropZone.classList.remove('has-items');
     UI.compDropZone.textContent = 'Drop components here';
 }
+/** @brief Remove component code(s) from the drop zone. */
 export function removeComponentData () {
     const keys = Array.from(UI.compsData.selectedOptions).map(opt => opt.value);
     if(keys.length === 0) return;
@@ -778,6 +806,7 @@ export function removeComponentData () {
     }
 }
 
+/** @brief Combine component codes into a compound config. */
 export function combineComponentData () {
     if (UI.compoundCode.value === "") {
         UI.compoundOut.textContent = "Please choose the compound code";
@@ -813,7 +842,7 @@ export function combineComponentData () {
             if (firstCode.isSys !== true) {
                 UI.compoundOut.textContent = "Components require in standard form!";
                 return 0;
-            }        
+            }
             comps.push(tempCode);
         }
         /* Combining for Concatenated code */
@@ -821,7 +850,7 @@ export function combineComponentData () {
             if (!isExtensionOf(firstCode.fieldVal, tempCode.fieldVal)) {
                 UI.compoundOut.textContent = "Outer field must be an extension of the inner field";
                 return 0;
-            }            
+            }
             comps.push(tempCode);
         }
     }
@@ -830,10 +859,11 @@ export function combineComponentData () {
     return 1;
 }
 
-/* ================================================================================== *
- *  PART V - IMPORT                                                                   *
- * ================================================================================== */
-/* ------------------------------------ Matrix file --------------------------------- */
+/* ---------------------------------------------------------------------------------- *
+ *  7. Import                                                                         *
+ * ---------------------------------------------------------------------------------- */
+/* ---------------------------------- Matrix file ----------------------------------- */
+/** @brief Parse an imported matrix file (G/H). */
 export function parseMatrixFile(text) {
     const lines = text
         .split(/\r?\n/)
@@ -896,14 +926,15 @@ export function parseMatrixFile(text) {
     UI.HMatBox.checked = (matrixType === "H");
 }
 
-/* ------------------------------------ Settings JSON ------------------------------- */
+/* --------------------------------- Settings JSON ---------------------------------- */
+/** @brief Parse imported settings JSON into the form. */
 export function parseJSONSettingFile (text) {
     const cfg = JSON.parse(text);
     /* Parsing Field Information */
     {
         UI.field.value = cfg.code.fieldVal;
         UI.extFieldBox.checked = cfg.poly.vec != "0";
-        triggerChange(UI.extFieldBox);  
+        triggerChange(UI.extFieldBox);
         UI.polyDeg.value = cfg.poly.deg;
         UI.polyVec.value = cfg.poly.vec;
     }
@@ -917,7 +948,7 @@ export function parseJSONSettingFile (text) {
         UI.stepEbN0.value = cfg.sim.stepVal;
         UI.seed.value = cfg.sim.seedVal;
         UI.erasureBox.checked = cfg.sim.stopPxVal != 0;
-        triggerChange(UI.erasureBox);   
+        triggerChange(UI.erasureBox);
         UI.erasureStop.value = cfg.sim.stopPxVal;
         UI.erasureStep.value = cfg.sim.stepPxVal;
     }
@@ -928,20 +959,20 @@ export function parseJSONSettingFile (text) {
             console.log("Compound code detected");
             UI.code.value = "Rep";     /* default */
             UI.compoundBox.checked = true;
-            triggerChange(UI.compoundBox); 
+            triggerChange(UI.compoundBox);
             UI.compoundCode.value = cfg.code.type;
-            triggerChange(UI.compoundCode);  
+            triggerChange(UI.compoundCode);
         }
         else {
             UI.code.value = cfg.code.type;
         }
-        triggerChange(UI.code);   
+        triggerChange(UI.code);
         UI.dualBox.checked = cfg.code.isDual;
-        UI.stdBox.checked = cfg.code.isSys;  
-          
+        UI.stdBox.checked = cfg.code.isSys;
+
         /* Lin/Gol/Prod/Concat have no param field in UI.param */
         if (UI.param[cfg.code.type])
-            UI.param[cfg.code.type].value = cfg.code.paramVal; 
+            UI.param[cfg.code.type].value = cfg.code.paramVal;
         switch (cfg.code.type) {
             case "Lin":
                 UI.GMatBox.checked = (cfg.code.matrix.type === "G");
@@ -979,10 +1010,10 @@ export function parseJSONSettingFile (text) {
         /* Parsing Code Mod Information */
         {
             UI.mod.value = cfg.code.mod.op;
-            triggerChange(UI.mod);      
+            triggerChange(UI.mod);
             if (cfg.code.mod.op === "Extend") {
                 if (cfg.code.mod.vec != "") UI.extendModBox.checked = true;
-                triggerChange(UI.extendModBox);     
+                triggerChange(UI.extendModBox);
             }
             UI.vecMod.value = cfg.code.mod.vec;
             UI.pos0Mod.value = cfg.code.mod.pos[0];
@@ -1001,11 +1032,11 @@ export function parseJSONSettingFile (text) {
     /* Parsing Decoders Information */
     {
         UI.typeRunning.value = cfg.dec.isSim;
-        triggerChange(UI.typeRunning);          
+        triggerChange(UI.typeRunning);
         UI.channelType.value = cfg.dec.channel;
-        triggerChange(UI.channelType);  
+        triggerChange(UI.channelType);
         UI.decode.value = cfg.dec.type;
-        triggerChange(UI.decode);       
+        triggerChange(UI.decode);
 
         /* Parsing unique decoder parameters */
         switch (cfg.dec.type) {
@@ -1033,8 +1064,8 @@ export function parseJSONSettingFile (text) {
     }
 }
 
-/* ------------------------------------ .tex data file ------------------------------ */
-/* reverse of the LaTeX escaping used in the export: "P\_x" -> "P_x" */
+/* --------------------------------- .tex data file --------------------------------- */
+/** @brief Undo LaTeX escaping in imported text (e.g. "P\_x" -> "P_x"). */
 function latexUnescape(str) {
     return str.replace(
         /\\textbackslash |\\textasciitilde |\\textasciicircum |\\([&%$#_{}])/g,
@@ -1042,6 +1073,7 @@ function latexUnescape(str) {
     );
 }
 
+/** @brief Parse one dataset block from a .tex data file. */
 function parseDataset(body, seen) {
     const get  = name => body.match(new RegExp(`^% ${name}:[ \\t]*(.*)$`, "m"))?.[1]?.trim();
     const list = s => (s ? s.split(",").map(Number) : []);
@@ -1123,23 +1155,25 @@ function parseDataset(body, seen) {
     };
 }
 
+/** @brief Parse an imported .tex data file into cache. */
 export function parseTexDataFile(text) {
     const marker = "% === dataset ===";
-    const blocks = text.split(marker).slice(1);      
+    const blocks = text.split(marker).slice(1);
     if (blocks.length === 0) throw new Error("No '% === dataset ===' block found");
     /* guards against duplicate simKeys inside one file */
-    const seen = new Set();                          
+    const seen = new Set();
     const datasets = [];
     for (const body of blocks) {
         const ds = parseDataset(body, seen);
         /* skip cached / duplicate datasets */
-        if (ds) datasets.push(ds);                   
+        if (ds) datasets.push(ds);
     }
     return datasets;
 }
-/* ================================================================================== *
- *  PART VI - EXPORT (.tex / PGF)                                                     *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  8. Export                                                                         *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Export cached data as a .tex / PGF data file. */
 export function exportCacheDataToPGF(includeLayout = true) {
     const keys = getSelectedCacheKeys();
     if (keys.length === 0) {

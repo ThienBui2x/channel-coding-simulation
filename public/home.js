@@ -1,18 +1,29 @@
-/* ================================================================================== *
- *  home.js - Main controller of the web front-end                                    *
- *                                                                                    *
+/** --------------------------------------------------------------------------------- *
+ *  @file home.js                                                                     *
+ *  @author Thien Bui Vinh                                                            *
+ *  Assisted-by: Mityl (Muse Spark 1.3)                                               *
+ *  Assisted-by: Claude (Sonnet 5.5)                                                  *
+ *  @brief Main controller of the Web CECCO front-end.                                *
+ *  @note Form behaviour, action handlers, Web Workers, timeout                       *
+ *        popup and share-link helpers. Element ids come from                         *
+ *        home-config.js; do not rename without updating it.                          *
+ * ---------------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------------- *
  *  Structure:                                                                        *
  *    1. Imports                                                                      *
  *    2. Global state                                                                 *
  *    3. Page lifecycle ("DOMContentLoaded")                                          *
- *    PART I   - Form behaviour: options shown / enabled depending on user input      *
- *    PART II  - Action handlers: buttons, file inputs, cache (registered on "load")  *
- *    PART III - Web Workers and worker messages                                      *
- *    PART IV  - Simulation timeout pop-up                                            *
- *    PART V   - Miscellaneous helpers                                                *
- * ================================================================================== */
+ *    4. Form behaviour: options shown / enabled depending on user input              *
+ *    5. Action handlers: buttons, file inputs, cache (registered on "load")          *
+ *    6. Web Workers and worker messages                                              *
+ *    7. Simulation timeout pop-up                                                    *
+ *    8. Miscellaneous helpers                                                        *
+ * ---------------------------------------------------------------------------------- */
 
-/* ---------------------------------- 1. Imports ---------------------------------- */
+/* ---------------------------------------------------------------------------------- *
+ *  1. Imports                                                                        *
+ * ---------------------------------------------------------------------------------- */
 import { UI, Config, ExpConfig, Type } from './home-config.js'
 import { POLY_MODES, CODE_SPEC, MOD_SPEC, DEC_SPEC } from './home-config.js'
 import { dataCache, currTraceKey } from './home-config.js'
@@ -29,7 +40,9 @@ import { exportCppCode } from './home-codegen.js'
 import { generateLUTFile } from './home-lut.js'
 import { isPrime, downloadBlob, triggerChange } from './home-utils.js'
 
-/* -------------------------------- 2. Global state -------------------------------- */
+/* ---------------------------------------------------------------------------------- *
+ *  2. Global state                                                                   *
+ * ---------------------------------------------------------------------------------- */
 /* Web Workers */
 let fieldInfoWorker = createWorker();
 let genInfoWorker = createWorker();
@@ -47,7 +60,9 @@ let qrExists  = false;   /* has a QR been generated yet? */
 let timerID = null;
 let simRunning = false;
 
-/* ------------------------------ 3. Page lifecycle -------------------------------- */
+/* ---------------------------------------------------------------------------------- *
+ *  3. Page lifecycle                                                                 *
+ * ---------------------------------------------------------------------------------- */
 /* "DOMContentLoaded" - takes place just right after the HTML is parsed */
 window.addEventListener("DOMContentLoaded", async () => {
     /* Initial state: nothing to show, down arrow, box hidden */
@@ -70,12 +85,12 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
 });
 
-/* ================================================================================== *
- *  PART I - FORM BEHAVIOUR                                                           *
+/* ---------------------------------------------------------------------------------- *
+ *  4. Form behaviour                                                                 *
  *  (options shown / enabled depending on the user's selections)                      *
- * ================================================================================== */
+ * ---------------------------------------------------------------------------------- */
 
-/* ----------------------------- Showing Option for Fields ----------------------------- */
+/* --------------------------- Showing Option for Fields ---------------------------- */
 /* Field values are restricted to prime numbers */
 let prevVal = parseInt(UI.field.value); /* Initial state */
 UI.field.addEventListener("input", (e) => {
@@ -95,7 +110,7 @@ UI.field.addEventListener("input", (e) => {
     prevVal = parseInt(e.target.value);
 });
 
-/* Set all polynomial controls from the extension-field state and the chosen mode */
+/** @brief Sync polynomial-mode controls with extension-field state. */
 function updatePolyControls(chosenBox = null) {
     const ext = UI.extFieldBox.checked;
 
@@ -118,9 +133,10 @@ POLY_MODES.forEach(({ box }) => {
     box.addEventListener("change", () => updatePolyControls(box.checked ? box : null));
 });
 updatePolyControls();       /* initial state */
-/* ------------------------- End of Showing Option for Fields -------------------------- */
+/* ------------------------ End of Showing Option for Fields ------------------------ */
 
-/* ----------------------------- Showing Option for Codes ------------------------------ */
+/* ---------------------------- Showing Option for Codes ---------------------------- */
+/** @brief Enable codes allowed for current field; reset lost selection. */
 function updateCodeAvailability() {
     const q = parseInt(UI.field.value);
     const ext = UI.extFieldBox.checked;
@@ -141,8 +157,11 @@ function updateCodeAvailability() {
 UI.field.addEventListener("change", updateCodeAvailability);
 UI.extFieldBox.addEventListener("change", updateCodeAvailability);
 
-/* Std-form and Dual availability: depends on the selected code AND on
- * the compound mode, so both handlers call this one function */
+/**
+ * @brief Enable standard-form/dual boxes per selected code.
+ * @note Depends on the selected code AND on the compound mode,
+ *       so both handlers call this one function.
+ */
 function updateFormBoxes() {
     const compound = UI.compoundBox.checked;
     const spec     = CODE_SPEC[UI.code.value];
@@ -151,7 +170,7 @@ function updateFormBoxes() {
 
     let sysNote = "", dualNote = "";
     if (noStdForm) sysNote = "This code doesn't have standard-form";
-    if (noDual)    dualNote = "This code doesn't have a dual code";    
+    if (noDual)    dualNote = "This code doesn't have a dual code";
 
     UI.stdBox.disabled = noStdForm;
     if (UI.stdBox.disabled) UI.stdBox.checked = false;
@@ -162,7 +181,7 @@ function updateFormBoxes() {
     UI.dualLabel.setAttribute("line1", dualNote);
 }
 
-/* Show the parameter sections and the check boxes of the selected code */
+/** @brief Show parameter sections for selected code. */
 function updateCodeSections() {
     const codeKey = UI.code.value;
 
@@ -187,9 +206,9 @@ function updateCodeSections() {
     updateFormBoxes();
 }
 UI.code.addEventListener("change", updateCodeSections);
-/* -------------------------- End of Showing Option for Codes -------------------------- */
+/* ------------------------ End of Showing Option for Codes ------------------------- */
 
-/* ---------------------------- Matrix Input for Linear Code --------------------------- */
+/* -------------------------- Matrix Input for Linear Code -------------------------- */
 /* Example for matrix input format */
 UI.matrix.placeholder =
 `1 0 1 0
@@ -203,9 +222,10 @@ UI.GMatBox.addEventListener("change", () => {
 UI.HMatBox.addEventListener("change", () => {
     if (UI.HMatBox.checked) UI.GMatBox.checked = false;
 });
-/* ------------------------- End of Matrix Input for Linear Code ----------------------- */
+/* ---------------------- End of Matrix Input for Linear Code ----------------------- */
 
-/* -------------------- Showing Option for Stretch/Shrink Code ------------------------- */
+/* --------------------- Showing Option for Stretch/Shrink Code --------------------- */
+/** @brief Show modification sections for selected modification. */
 function updateModOptions() {
     /* Hide all code sections */
     Object.values(UI.modSections).forEach(sec => sec.style.display = "none");
@@ -218,11 +238,11 @@ function updateModOptions() {
 
     keys.forEach(key => UI.modSections[key].style.display = "block");
 }
-UI.mod.addEventListener("change", updateModOptions);  
+UI.mod.addEventListener("change", updateModOptions);
 UI.extendModBox.addEventListener("change", updateModOptions);
-/* ---------------- End of Showing Option for Stretch/Shrink Code ---------------------- */
+/* ----------------- End of Showing Option for Stretch/Shrink Code ------------------ */
 
-/* ----------------------- Showing Option for Compound Code ---------------------------- */
+/* ------------------------ Showing Option for Compound Code ------------------------ */
 UI.compoundBox.addEventListener("change", () => {
     const on = UI.compoundBox.checked;
     UI.compoundSection.style.display = on ? "block" : "none";
@@ -241,11 +261,12 @@ UI.compoundBox.addEventListener("change", () => {
 
 /* Drag & drop of cached components into the compound-code drop zone */
 let drag = null;
+/** @brief Test whether a point is inside compound drop zone. */
 const overZone = (x, y) => {
     const r = UI.compDropZone.getBoundingClientRect();
     return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 };
-// --- 1. DOWN: start tracking (listeners on document only while dragging) ---
+/** @brief 1. DOWN: start dragging a cached component (document listeners only while dragging). */
 function onDown(e) {
     if (e.button !== 0) return;
     const opt = e.target.closest('option');
@@ -258,7 +279,7 @@ function onDown(e) {
     document.addEventListener('keydown', onKey);
     window.addEventListener('blur', onCancel);
 }
-// --- 2. MOVE: show ghost, highlight zone ---
+/** @brief 2. MOVE: move drag ghost and highlight drop zone. */
 function onMove(e) {
     if (!drag) return;
     if (e.buttons === 0) return endDrag();   // missed the pointerup, so clean up
@@ -274,17 +295,19 @@ function onMove(e) {
     drag.ghost.style.top  = e.clientY + 12 + 'px';
     UI.compDropZone.classList.toggle('over', overZone(e.clientX, e.clientY));
 }
-// --- 3. UP: drop inside the zone = add chip, anywhere else = discard ---
+/** @brief 3. UP: drop chip inside zone, discard anywhere else. */
 function onUp(e) {
     if (drag && drag.ghost && overZone(e.clientX, e.clientY)) {
         addChip(drag.opt.value);
     }
     endDrag();
 }
-// --- 4. CANCEL / Escape / window blur ---
+/** @brief 4. CANCEL: cancel component drag (also Escape / window blur below). */
 function onCancel() { endDrag(); }
+/** @brief Cancel component drag on Escape. */
 function onKey(e)   { if (e.key === 'Escape') endDrag(); }
 
+/** @brief Remove drag ghost and drag listeners. */
 function endDrag() {
     if (drag && drag.ghost) drag.ghost.remove();
     UI.compDropZone.classList.remove('over');
@@ -301,7 +324,7 @@ function endDrag() {
 UI.compsData.addEventListener('pointerdown', onDown);
 UI.compsData.addEventListener('dragstart', e => e.preventDefault());  // block browser's native drag
 
-// --- drop: create "Code A", "Code B", ... ---
+/** @brief Add a component chip ("Code A", "Code B", ...) to drop zone. */
 function addChip(key) {
     if (!UI.compDropZone.querySelector('.chip')) UI.compDropZone.textContent = '';
     UI.compDropZone.classList.add('has-items');
@@ -328,15 +351,20 @@ UI.compDropZone.addEventListener('click', e => {
     e.target.closest('.chip').remove();
     updateDropZonePlaceholder();
 });
-/* -------------------- End of Showing Option for Compound Code ------------------------ */
+/* -------------------- End of Showing Option for Compound Code --------------------- */
 
-/* --------------------------- Showing Option for Decoding ----------------------------- */
-/* Erasure support of a decoder: in simulation only Patterson refuses it; in "calc" mode
- * only the Bhattacharyya bound (ML) accepts it, not the closed-form P_word (BD) */
+/* -------------------------- Showing Option for Decoding --------------------------- */
+/**
+ * @brief Test whether decoder supports erasures in this mode.
+ * @note In simulation only Patterson refuses erasures; in "calc" mode
+ *       only the Bhattacharyya bound (ML) accepts it, not the
+ *       closed-form P_word (BD).
+ */
 function supportsErasure(spec, isCalc, channel) {
      if (channel === "soft") return false;         /* BI-AWGN has no erasures */
     return isCalc ? spec.calcEra === true : spec.noErasure !== true;
 }
+/** @brief Enable/disable erasure controls. */
 function setErasureAllowed(allowed) {
     UI.erasureBox.disabled = !allowed;
     if (!allowed) {
@@ -346,6 +374,7 @@ function setErasureAllowed(allowed) {
         UI.erasureStep.disabled = true;
     }
 }
+/** @brief Test decoder availability for code/channel/mode. */
 function isDecoderAvailable(spec, isCalc, channel, codeKey) {
     if (channel === "") return false;                       /* channel type not chosen yet */
     if (!spec.input.includes(channel)) return false;        /* input type, in both modes */
@@ -359,6 +388,7 @@ function isDecoderAvailable(spec, isCalc, channel, codeKey) {
     if (spec.field && !spec.field(q, UI.extFieldBox.checked)) return false;
     return true;
 }
+/** @brief Refresh decoder, erasure and parameter panels. */
 function updateDecodingOptions() {
     const isCalc   = (UI.typeRunning.value === "calc");
     const compound = UI.compoundCode.value;                 /* "" | "Prod" | "Concat" */
@@ -399,17 +429,18 @@ UI.channelType.addEventListener("change", updateDecodingOptions);
 UI.decode.addEventListener("change", updateDecodingOptions);
 UI.typeRunning.addEventListener("change", updateDecodingOptions);
 UI.erasureBox.addEventListener("change", updateDecodingOptions);
-UI.field.addEventListener("change", updateDecodingOptions);     
+UI.field.addEventListener("change", updateDecodingOptions);
 UI.extFieldBox.addEventListener("change", updateDecodingOptions);
-/* ----------------------- End of Showing Option for Decoding -------------------------- */
+/* ----------------------- End of Showing Option for Decoding ----------------------- */
 
-/* ------------------------ Calculate t_max for GSA Decoding --------------------------- */
-function getCodeInfos(text) {    
+/* ------------------------ Calculate t_max for GSA Decoding ------------------------ */
+/** @brief Read n, k, multiplicity and list size for GSA. */
+function getCodeInfos(text) {
     UI.GSA.tmax.value = "";
     UI.tmaxOut.textContent = "";
-    UI.GSA.tmax.style.backgroundColor = "#e0e0e0"; 
+    UI.GSA.tmax.style.backgroundColor = "#e0e0e0";
 
-    /* This action occurs before the parseToConfig function 
+    /* This action occurs before the parseToConfig function
      * -> Manually acqure q, n and k values from webpage */
     let q = parseInt(UI.field.value);
     if (UI.extFieldBox.checked) {
@@ -418,20 +449,23 @@ function getCodeInfos(text) {
     const n = q - 1;
     const k = parseInt(UI.param[UI.code.value].value);
     const m = parseInt(UI.GSA.mul.value);
-    const l = parseInt(UI.GSA.size.value);     
+    const l = parseInt(UI.GSA.size.value);
     console.log("GSA -", text, " n =", n, " k =", k, " m =", m, " l =", l);
     return {n, k, m, l};
 }
+/** @brief Count lattice points for GSA radius derivation. */
 function N_delta(delta, w) {
     const l = Math.floor(delta / w);
-    return ((l + 1) * (2 * (delta + 1) - w * l)) / 2; 
+    return ((l + 1) * (2 * (delta + 1) - w * l)) / 2;
 }
+/** @brief Upper bound for GSA delta search. */
 function findDeltaMax(n, k, m) {
     const E = n * m * (m + 1) / 2;
     const cand2 = Math.ceil(Math.sqrt(2 * (k - 1) * E + 1));
     if (k > 1 && cand2 * cand2 >= k) return cand2;
     return Math.ceil(Math.sqrt(2 * k * E));
 }
+/** @brief Derive GSA radius/list size (Huffman method). */
 function HuffmannDerivation(text) {
     const {n, k, m, l} = getCodeInfos(text);
     const w = k - 1;                         // N_delta uses weight k-1
@@ -440,25 +474,27 @@ function HuffmannDerivation(text) {
     let delta = 0;
     while (delta <= deltaMax && N_delta(delta, w) <= E) delta++;
     const t = Math.floor(delta / m) + 1;
-    
+
     /* Calculate bounds for list-size */
     const l_sat = Math.floor(delta/w);
     UI.GSA.size.value = l_sat;
-    
+
     /* Display new decoding radius */
-    UI.GSA.tmax.value = n - t; 
-    UI.GSA.tmax.style.backgroundColor = "#e6ffe6";    
+    UI.GSA.tmax.value = n - t;
+    UI.GSA.tmax.style.backgroundColor = "#e6ffe6";
     return;
 }
 UI.GSA.mul.addEventListener("input", () => HuffmannDerivation("Huffmann"));
 
+/** @brief Compute GSA decoding radius for given parameters. */
 function newDecRadius(n, k, r, l) {
     /* Calculation nummerator & denominator avoids JS number format issue! */
     const numerator = 2*r*n*(l + 1) - r*n*(r + 1) - l*(l + 1)*(k - 1);
     const denominator = 2* r*n*(l + 1);
-    const theta = numerator / denominator;  
+    const theta = numerator / denominator;
     return Math.ceil(n*theta) - 1;
 }
+/** @brief Derive best GSA radius/multiplicity (Ron-Roth). */
 function RonRothDerivation(text) {
     const {n, k, m, l} = getCodeInfos(text);
     let t_max = -1000000;
@@ -476,20 +512,21 @@ function RonRothDerivation(text) {
     if (!m_list.includes(m)) UI.GSA.mul.value = m_list[0];
 
     /* Display new decoding radius */
-    UI.GSA.tmax.value = t_max; 
+    UI.GSA.tmax.value = t_max;
     UI.GSA.tmax.style.backgroundColor = "#e6ffe6";
 }
 UI.GSA.size.addEventListener("input", () => RonRothDerivation("Ron Roth"));
 
 /* In case field (n) and dimension (k) are changed, use RonRoth method */
 UI.GSA.reload.addEventListener("click", () => RonRothDerivation("Reload"));
-/* -------------------- End of Calculate t_max for GSA Decoding ------------------------ */
+/* -------------------- End of Calculate t_max for GSA Decoding --------------------- */
 
-/* ----------------------- Further Description for Running Type  ----------------------- */
+/* ---------------------- Further Description for Running Type ---------------------- */
+/** @brief Update simulation/calculation description labels. */
 function updateRunTypeDescription () {
     if (UI.typeRunning.value === "sim") {
         UI.typeRunLabel.setAttribute("line1", "Simulation: Acquire data points from simulation");
-        UI.typeRunLabel.setAttribute("line2", "Calculation: Acquire data points from closed-form formular");  
+        UI.typeRunLabel.setAttribute("line2", "Calculation: Acquire data points from closed-form formular");
     }
     else {
         UI.typeRunLabel.setAttribute("line1", "ML-dec returns Bhattacharyya bounds");
@@ -497,43 +534,44 @@ function updateRunTypeDescription () {
     }
 }
 UI.typeRunning.addEventListener("change", updateRunTypeDescription);
-/* -------------------End of Further Description for Running Type  --------------------- */
+/* ------------------ End of Further Description for Running Type ------------------- */
 
-/* ----------------------------- Erasure Support Selection ----------------------------- */
+/* --------------------------- Erasure Support Selection ---------------------------- */
 UI.erasureBox.addEventListener("change", (e) => {
     UI.erasureStop.disabled = !e.target.checked;
     UI.erasureStep.disabled = !e.target.checked;
 });
-/* ------------------------ End of Erasure Support Selection --------------------------- */
+/* ------------------------ End of Erasure Support Selection ------------------------ */
 
-/* -------------------------- Plotting Show-Data Customization  ------------------------ */
+/* ------------------------ Plotting Show-Data Customization ------------------------ */
 UI.showButton.addEventListener("click", () => {
-    if (UI.showSections.style.display === "none") 
+    if (UI.showSections.style.display === "none")
         UI.showSections.style.display = "block";
-    else    
+    else
         UI.showSections.style.display = "none";
 });
 Object.values(UI.plotCheckBoxes).forEach(box =>
     box.addEventListener("change", () => updateCurrPlot(getPlottingCheckBoxStates()))
 );
 
+/** @brief Plot cached data at selected erasure index. */
 function updateErasureIndex (pxIdx) {
     console.log("Plot px idx = ", pxIdx);
     UI.erasureOut.value = dataCache[currTraceKey.value].perrArr[pxIdx].px.toFixed(3);
-    plotSingleData(dataCache[currTraceKey.value], pxIdx);   
+    plotSingleData(dataCache[currTraceKey.value], pxIdx);
 }
 UI.erasureSlider.addEventListener("input", () => {
     updateErasureIndex(parseInt(UI.erasureSlider.value));
-});   
-/* ------------------------ End of Plotting Show-Data Customization  ------------------- */
+});
+/* -------------------- End of Plotting Show-Data Customization --------------------- */
 
-/* ================================================================================== *
- *  PART II - ACTION HANDLERS                                                         *
+/* ---------------------------------------------------------------------------------- *
+ *  5. Action handlers                                                                *
  *  "load" - takes place later when everything is loaded (image, Plotly,...)          *
- * ================================================================================== */
+ * ---------------------------------------------------------------------------------- */
 window.addEventListener("load", () => {
 
-    /* ------------------------ Field / polynomial calculations ----------------------- */
+    /* ---------------------- Field / polynomial calculations ----------------------- */
     UI.polyButton.addEventListener("click", async () => {
         UI.polyOut.textContent = "";
         UI.errOut.textContent = "";
@@ -559,24 +597,24 @@ window.addEventListener("load", () => {
             type: "LUT_TABLE_EXP_EVENT",
             Config: Config
         });
-    });    
+    });
 
-    /* ------------------------------ Code information -------------------------------- */
-    UI.genButton.addEventListener("click", async () => {  
+    /* ------------------------------ Code information ------------------------------ */
+    UI.genButton.addEventListener("click", async () => {
         UI.genOut.textContent = "";
         UI.errOut.textContent = "";
 
         if(parseToConfig("GEN_INFO_EVENT") === 0) return;
 
         /* Avoid multiple Runs */
-        UI.genButton.disabled = true;        
+        UI.genButton.disabled = true;
 
         const infoCache = isInfoAvailable("default");
         if (infoCache) {
             UI.matHash.value = infoCache.hash;
             UI.codeOut.textContent = infoCache.data;
             UI.genButton.disabled = false;
-            UI.genOut.textContent = "Done ✔";    
+            UI.genOut.textContent = "Done ✔";
             return;
         }
         UI.genOut.textContent = "Generating...";
@@ -585,7 +623,7 @@ window.addEventListener("load", () => {
             type: "GEN_INFO_EVENT",
             Config: Config
         });
-    });       
+    });
     UI.matrixFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -604,7 +642,7 @@ window.addEventListener("load", () => {
         }
         UI.matrix.value = Config.code.matrix.value;
     });
-    UI.constructButton.addEventListener("click", async () => { 
+    UI.constructButton.addEventListener("click", async () => {
         UI.errOut.textContent = "";
 
         if(parseToConfig("RUN_EVENT") === 0) return;
@@ -613,29 +651,29 @@ window.addEventListener("load", () => {
         let cppFile;
         try { cppFile = exportCppCode(Config, UI); }
         catch (e) { UI.errOut.textContent = e.message; return; }
-        const blob = new Blob([cppFile], { type: "text/plain" }); 
-        downloadBlob(blob, fileName);        
+        const blob = new Blob([cppFile], { type: "text/plain" });
+        downloadBlob(blob, fileName);
     });
 
-    /* ------------------------------- Compound code ---------------------------------- */
+    /* ------------------------------- Compound code -------------------------------- */
     UI.addCompButton.addEventListener("click", async () => {
         UI.errOut.textContent = "";
         if(parseToConfig("GEN_INFO_EVENT") === 0) return;
         addComponentData(null, Config); /* Key is get inside */
-    });  
+    });
     UI.rmvCompButton.addEventListener("click", async () => {
         UI.errOut.textContent = "";
         removeComponentData();
-    });  
+    });
     UI.combineButton.addEventListener("click", async () => {
         UI.errOut.textContent = "";
         if (combineComponentData() === 0) return;
         else UI.compoundOut.textContent = "Combined successfully -> Please hit 'Plot' button to generate data";
         return;
-    }); 
+    });
 
-    /* ------------------------ Simulation run / abort -------------------------------- */
-    UI.runButton.addEventListener("click", async () => {        
+    /* --------------------------- Simulation run / abort --------------------------- */
+    UI.runButton.addEventListener("click", async () => {
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
         UI.compoundOut.textContent = "";
@@ -647,22 +685,22 @@ window.addEventListener("load", () => {
         if(parseToConfig("RUN_EVENT") === 0) return;
 
         /* Avoid multiple Runs */
-        UI.runButton.disabled = true;        
+        UI.runButton.disabled = true;
 
-        const simKey = isDataAvailable();  
+        const simKey = isDataAvailable();
         if (simKey) {
             /* Print out Code Info if available */
             updateCodeInfo(simKey);
             /* Enable (if not) Erasure selection (slider) */
             const lenPerr = dataCache[simKey].lenPerr;
-            setupErasureSlider(lenPerr);                     
-            currTraceKey.value = simKey;    
+            setupErasureSlider(lenPerr);
+            currTraceKey.value = simKey;
             plotSingleData(dataCache[simKey], 0);
-            updateCacheData();   
+            updateCacheData();
             UI.runButton.disabled = false;
             UI.runOut.textContent = "Done ✔";
             return;
-        } 
+        }
         UI.runOut.textContent = "Plotting ...";
         idRun = getIdDataNew();
         startTimer();
@@ -670,7 +708,7 @@ window.addEventListener("load", () => {
         simRunWorker.postMessage({
             type: "RUN_EVENT",
             Config: Config
-        });            
+        });
     });
     UI.abortButton.addEventListener("click", async () => {
 
@@ -678,7 +716,7 @@ window.addEventListener("load", () => {
         genInfoWorker.terminate();
         genInfoWorker = createWorker();
         simRunWorker.terminate();
-        simRunWorker = createWorker();        
+        simRunWorker = createWorker();
 
         UI.runOut.textContent = "Aborted current simulation";
         UI.genOut.textContent = "Aborted current info generation";
@@ -686,7 +724,7 @@ window.addEventListener("load", () => {
         UI.runButton.disabled = false;
     });
 
-    /* --------------------------- Data cache & plotting ------------------------------ */
+    /* --------------------------- Data cache & plotting ---------------------------- */
     UI.cacheData.addEventListener("click", e => {
         UI.errOut.textContent = "";
         handleCacheClick(e);                       // update selection first
@@ -695,7 +733,7 @@ window.addEventListener("load", () => {
         const simKeys = getSelectedCacheKeys();    // click order
         /* Display the last picked row */
         if (simKeys.length > 0) updateCodeInfo(simKeys.at(-1));
-    }); 
+    });
     UI.plotButton.addEventListener("click", async () => {
         UI.errOut.textContent = "";
         // const keys = Array.from(UI.cacheData.selectedOptions).map(opt => opt.value);
@@ -706,27 +744,27 @@ window.addEventListener("load", () => {
             if(keys.length === 1) {
                 const lenPerr = dataCache[keys[0]].lenPerr;
                 setupErasureSlider(lenPerr);
-                currTraceKey.value = keys[0];  
+                currTraceKey.value = keys[0];
                 plotSingleData(dataCache[keys[0]], 0);
-            } 
+            }
             else {  /* Multiple data NOT support erasure */
                 /* Enable (if not) Erasure selection (slider) */
                 UI.erasureSlider.disabled = true;
                 plotMultipleData(keys);
             }
-        } 
-    }); 
+        }
+    });
     UI.delCacheButton.addEventListener("click", () => {
         UI.errOut.textContent = "";
         /* Avoid accessing undefined (deleted) data */
-        UI.erasureSlider.disabled = true;   
+        UI.erasureSlider.disabled = true;
         const keys = getSelectedCacheKeys()
         if(keys.length === 0) return;
         keys.forEach(key => delete dataCache[key]);
-        updateCacheData();   // rebuild the list from dataCache        
+        updateCacheData();   // rebuild the list from dataCache
     });
 
-    /* ------------------------------ Data import / export ---------------------------- */
+    /* ---------------------------- Data import / export ---------------------------- */
     UI.expDataButton.addEventListener("click", async () => {
         UI.fileOut.textContent = "";
         UI.errOut.textContent = "";
@@ -747,8 +785,8 @@ window.addEventListener("load", () => {
             downloadBlob(zipBlob, fileName.replace(".tex", ".zip"));
         } else {
             downloadBlob(new Blob([graph], { type: "text/plain" }), fileName);
-        }        
-    });      
+        }
+    });
     UI.impDataFile.addEventListener("change", async (e) => {
         UI.errOut.textContent = "";
         const file = e.target.files[0];
@@ -780,8 +818,8 @@ window.addEventListener("load", () => {
         updateCacheData();
     });
 
-    /* ----------------------- Settings import / export / share ----------------------- */
-    UI.expCfgButton.addEventListener("click", async () => { 
+    /* ---------------------- Settings import / export / share ---------------------- */
+    UI.expCfgButton.addEventListener("click", async () => {
         UI.msgOut.textContent = "";
         UI.runOut.textContent = "";
         UI.errOut.textContent = "";
@@ -792,8 +830,8 @@ window.addEventListener("load", () => {
         const shareURL = await buildShareURL();
         ExpConfig.shareURL = shareURL;
         const jsonText = JSON.stringify(ExpConfig, null, 4);
-        const blob = new Blob([jsonText], { type: "text/plain" }); 
-        downloadBlob(blob, "Settings.json");  
+        const blob = new Blob([jsonText], { type: "text/plain" });
+        downloadBlob(blob, "Settings.json");
     });
     UI.impCfgFile.addEventListener("change", async (e) => {
         const file = e.target.files[0];
@@ -802,7 +840,7 @@ window.addEventListener("load", () => {
         /* Convert to JSON string from JSON file */
         const text = await file.text();
         e.target.value = "";    /* allow selecting the same file again */
-        parseJSONSettingFile(text);  
+        parseJSONSettingFile(text);
     });
     UI.qrButton.addEventListener("click", async () => {
         UI.msgOut.textContent = "";
@@ -836,12 +874,13 @@ window.addEventListener("load", () => {
     UI.qrToggle.addEventListener("click", () => {
         if (!qrExists) return;          // nothing to show yet, do nothing
         setQrVisible(!qrVisible);
-    });   
+    });
 });
 
-/* ================================================================================== *
- *  PART III - WEB WORKERS                                                            *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  6. Web Workers                                                                    *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Create a module worker with message/error handlers. */
 function createWorker() {
     const w = new Worker("home-services.js", { type: "module" });
     /* Pass the worker itself so handlers know where the message comes from */
@@ -849,6 +888,7 @@ function createWorker() {
     w.onerror   = (e) => handleError(e, w);
     return w;
 }
+/** @brief Handle worker success/failure messages and update UI. */
 function handleMessage(e, worker) {
     const msg = e.data;
     if(!msg.success) {
@@ -866,7 +906,7 @@ function handleMessage(e, worker) {
         UI.polyButton.disabled = false;
         UI.genButton.disabled = false;
         UI.runButton.disabled = false;
-        UI.expLutButton.disabled = false;        
+        UI.expLutButton.disabled = false;
         return;
     } else {
         switch (msg.type) {
@@ -879,15 +919,15 @@ function handleMessage(e, worker) {
             case "POLY_DEG_CALC": {
                 UI.polyDeg.value = msg.polyDeg;
                 UI.polyOut.textContent = "Done ✔";
-                UI.polyButton.disabled = false;                
+                UI.polyButton.disabled = false;
                 break;
             }
             case "LUT_TABLE_EXP_EVENT": {
                 UI.expLutButton.disabled = false;
                 const q = Config.code.fieldVal;
                 const lutFile = generateLUTFile(q, msg.lutTable);
-                const blob = new Blob([lutFile], { type: "text/plain" }); 
-                downloadBlob(blob, `GF${q}_${Config.poly.vec}_LUT_Table.vh`);             
+                const blob = new Blob([lutFile], { type: "text/plain" });
+                downloadBlob(blob, `GF${q}_${Config.poly.vec}_LUT_Table.vh`);
                 break;
             }
             case "GEN_INFO_EVENT": {
@@ -895,15 +935,15 @@ function handleMessage(e, worker) {
                 UI.genButton.disabled = false;
                 const codeInfo = getInfoNew(msg.wasmRaw, idInfo);
                 UI.matHash.value = codeInfo.hash;
-                UI.codeOut.textContent = codeInfo.data;                
+                UI.codeOut.textContent = codeInfo.data;
                 break;
             }
             case "RUN_EVENT": {
                 /* Only the simulation run owns the timeout timer */
                 stopTimer();
-                const dataNew = getDataNew (msg.wasmData, idRun);               
+                const dataNew = getDataNew (msg.wasmData, idRun);
                 plotSingleData(dataNew, 0);
-                updateCacheData();   
+                updateCacheData();
                 UI.runOut.textContent = "Done ✔";
                 UI.runButton.disabled = false;
                 break;
@@ -913,21 +953,23 @@ function handleMessage(e, worker) {
                 break;
             }
         }
-    } 
+    }
 };
+/** @brief Handle worker errors and re-enable controls. */
 function handleError(e, worker) {
     console.error("Worker error:", e.message, `${e.filename}:${e.lineno}:${e.colno}`);
     if (worker === simRunWorker) stopTimer();
     UI.runOut.textContent = "Simulation failed";
     UI.polyButton.disabled = false;
     UI.genButton.disabled = false;
-    UI.runButton.disabled = false;    
+    UI.runButton.disabled = false;
     UI.expLutButton.disabled = false;
-}; 
+};
 
-/* ================================================================================== *
- *  PART IV - SIMULATION TIMEOUT POP-UP                                               *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  7. Simulation timeout pop-up                                                      *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Start simulation timeout timer (5 minutes). */
 function startTimer() {
     if (timerID != null) return;    /* Avoid multiple run */
     /* timeouts in ms */
@@ -936,12 +978,14 @@ function startTimer() {
         openTimeout();
     }, 5 * 60 * 1000);
 }
+/** @brief Stop timeout timer and hide popup. */
 function stopTimer() {
     clearTimeout(timerID);
     timerID = null;
     simRunning = false;
     UI.timeWindow.classList.add("hidden");
 }
+/** @brief Show timeout popup with continue/cancel actions. */
 function openTimeout() {
     UI.timeWindow.classList.remove("hidden");
 
@@ -959,20 +1003,22 @@ function openTimeout() {
         UI.runOut.textContent = "Aborted";
         UI.polyButton.disabled = false;
         UI.runButton.disabled = false;
-                
-        UI.timeWindow.classList.add("hidden");  
+
+        UI.timeWindow.classList.add("hidden");
     };
 }
 
-/* ================================================================================== *
- *  PART V - MISCELLANEOUS                                                            *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  8. Miscellaneous                                                                  *
+ * ---------------------------------------------------------------------------------- */
+/** @brief Show/hide QR box and update toggle label. */
 function setQrVisible(visible) {
     qrVisible = visible;
     UI.qrBox.style.display = visible ? "" : "none";
     UI.qrToggle.textContent = visible ? "\u25B2" : "\u25BC";
     UI.qrToggle.title = visible ? "Hide QR code" : "Show QR code";
 }
+/** @brief Load server address from static-configs.json. */
 async function loadStaticConfig() {
     try {
         const res = await fetch("./static-configs.json");
@@ -985,40 +1031,49 @@ async function loadStaticConfig() {
     }
 }
 
-/* UTF-8 safe Base64 (btoa/atob alone only accept Latin-1 characters) */
+/** @brief Encode text as UTF-8-safe Base64 (btoa alone is Latin-1 only; legacy cfg). */
 function encodeCfg(text) {
     const bytes = new TextEncoder().encode(text);
     let bin = "";
     bytes.forEach(b => bin += String.fromCharCode(b));
     return btoa(bin);
 }
+/** @brief Decode legacy Base64 cfg text. */
 function decodeCfg(b64) {
     /* Old links may carry '+' that was turned into ' ' by the URL parser */
     const bin = atob(b64.replace(/ /g, "+"));
     return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
+/** @brief Encode bytes as unpadded Base64url. */
 function bytesToBase64url(bytes) {
     let bin = "";
     bytes.forEach(b => bin += String.fromCharCode(b));
     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+/** @brief Decode Base64url text to bytes. */
 function base64urlToBytes(text) {
     const b64 = text.replace(/-/g, "+").replace(/_/g, "/");
     const bin = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
     return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
+/** @brief Gzip text and encode as Base64url (cfg2). */
 async function encodeCfg2(text) {
     const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
     return bytesToBase64url(new Uint8Array(await new Response(stream).arrayBuffer()));
 }
+/** @brief Decode and gunzip cfg2 text. */
 async function decodeCfg2(text) {
     const stream = new Blob([base64urlToBytes(text)]).stream()
         .pipeThrough(new DecompressionStream("gzip"));
     return await new Response(stream).text();
 }
-/* Share link: gzip ('cfg2') keeps large imported matrices QR-scannable;
-   fall back to plain Base64 ('cfg', still accepted on import) if unsupported.
-   The previous shareURL is excluded so repeated exports do not nest/grow. */
+/**
+ * @brief Build share URL for current exported configuration.
+ * @note Gzip ('cfg2') keeps large imported matrices QR-scannable;
+ *       fall back to plain Base64 ('cfg', still accepted on import)
+ *       if unsupported. The previous shareURL is excluded so
+ *       repeated exports do not nest/grow.
+ */
 async function buildShareURL() {
     const { shareURL, ...cfg } = ExpConfig;
     const json = JSON.stringify(cfg);

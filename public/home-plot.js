@@ -1,21 +1,35 @@
-/* ================================================================================== *
- *  home-plot.js - Plotting layer of the web front-end (Plotly)                       *
- *                                                                                    *
+/** --------------------------------------------------------------------------------- *
+ *  @file home-plot.js                                                                *
+ *  @author Thien Bui Vinh                                                            *
+ *  Assisted-by: Mityl (Muse Spark 1.3)                                               *
+ *  Assisted-by: Claude (Sonnet 5.5)                                                  *
+ *  @brief Plotting layer of the web front-end (Plotly).                              *
+ *  @note Draws the error-rate curves held in dataCache / currTrace                   *
+ *        (home-config.js). Plotly itself is loaded by home.html.                     *
+ * ---------------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------------- *
  *  Structure:                                                                        *
  *    1. Imports                                                                      *
- *    PART I   - Plotting check boxes (visibility of the curve groups)                *
- *    PART II  - Plot actions (update, single plot, multiple plot, clear)             *
- *    PART III - Trace builders and layout                                            *
- *    PART IV  - Reference curves (uncoded BER, Shannon limit)                        *
- *    PART V   - Miscellaneous helpers                                                *
- * ================================================================================== */
+ *    2. Plotting check boxes (visibility of the curve groups)                        *
+ *    3. Plot actions (update, single plot, multiple plot, clear)                     *
+ *    4. Trace builders and layout                                                    *
+ *    5. Reference curves (uncoded BER, Shannon limit)                                *
+ *    6. Miscellaneous helpers                                                        *
+ * ---------------------------------------------------------------------------------- */
 
-/* ---------------------------------- 1. Imports ---------------------------------- */
+/* ---------------------------------------------------------------------------------- *
+ *  1. Imports                                                                        *
+ * ---------------------------------------------------------------------------------- */
 import { UI, Type, dataCache, currTrace, currTraceKey } from './home-config.js'
 
-/* ================================================================================== *
- *  PART I - PLOTTING CHECK BOXES                                                     *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  2. Plotting check boxes                                                           *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Read the current state of every plotting check box.
+ * @return { key: checked } for UI.plotCheckBoxes.
+ */
 export function getPlottingCheckBoxStates () {
     const state = {};
     for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
@@ -23,6 +37,10 @@ export function getPlottingCheckBoxStates () {
     }
     return state;
 }
+/**
+ * @brief Tick every plotting check box and return the all-true state.
+ * @note Called after a fresh plot, where all traces start visible.
+ */
 function enableAllPlottingCheckBoxStates () {
     const state = {};
     for (const [key, box] of Object.entries(UI.plotCheckBoxes)) {
@@ -32,10 +50,17 @@ function enableAllPlottingCheckBoxStates () {
     return state;
 }
 
-/* ================================================================================== *
- *  PART II - PLOT ACTIONS                                                            *
- * ================================================================================== */
-/* Re-draw the current plot after a change of the check-box states ("status") */
+/* ---------------------------------------------------------------------------------- *
+ *  3. Plot actions                                                                   *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Re-draw the current plot after a check-box change.
+ * @note Nothing plotted yet (or the plotted data was deleted) means
+ *       nothing to update. Trace visibility follows the decoder and
+ *       error-type check boxes; the Shannon-limit shapes are not
+ *       part of the trace list (they live in the layout).
+ * @param status check-box states from getPlottingCheckBoxStates().
+ */
 export function updateCurrPlot(status) {
     /* Nothing plotted yet (or the plotted data was deleted) -> nothing to update */
     if (currTraceKey.type !== "multiple" && !dataCache[currTraceKey.value]) return;
@@ -57,7 +82,7 @@ export function updateCurrPlot(status) {
     });    
 
     /* The '...' indicate a flat array [trace, trace, trace, trace]
-     * Otherwise, we receive with [ [trace, trace], [trace, trace] ] 
+     * Otherwise, we receive with [ [trace, trace], [trace, trace] ]
      *
      * "currTrace.ShannonLimit.traces" is no longer added to "traces"
      */
@@ -71,7 +96,12 @@ export function updateCurrPlot(status) {
     Plotly.react("graph", traces, getPlotLayout());
 }
 
-/* Binary code? Plain GF(2), or subfield code (BCH/Alt/Gop) over GF(2) */
+/**
+ * @brief Test whether a data set is a binary code.
+ * @note Plain GF(2), or a subfield code (BCH/Alt/Gop) over GF(2):
+ *       the base field is recovered as fieldVal ** (1 / polyDeg).
+ *       Only binary codes get the uncoded reference curve.
+ */
 function isBinaryCode(dataBase) {
     if (dataBase.fieldVal === 2 && dataBase.polyDeg === 1) return true;
     const subfield = ["BCH", "Alt", "Gop"].includes(dataBase.codeType);
@@ -79,7 +109,14 @@ function isBinaryCode(dataBase) {
     return subfield && baseFieldVal === 2;
 }
 
-/* Plot ONE simulation data set (erasure rate with index "pxIdx") */
+/**
+ * @brief Plot one simulation data set at one erasure rate.
+ * @note The uncoded curve is added for binary codes only; the Shannon
+ *       limit is added as a layout shape by getShannonLimit(). All
+ *       traces start visible and all check boxes are re-ticked.
+ * @param dataBase cached data set (dataCache entry).
+ * @param pxIdx    index of the erasure rate to show.
+ */
 export function plotSingleData(dataBase, pxIdx) {
     const traces = [];
     clearCurrTraces();
@@ -106,7 +143,12 @@ export function plotSingleData(dataBase, pxIdx) {
     Plotly.newPlot(UI.graph, traces, getPlotLayout());  
 }
 
-/* Plot SEVERAL cached data sets together (erasure index 0 only) */
+/**
+ * @brief Plot several cached data sets together (erasure index 0 only).
+ * @note No uncoded curve in the multiple plot; one Shannon-limit
+ *       shape per data set. All traces start visible.
+ * @param keys cache keys of the data sets to overlay.
+ */
 export function plotMultipleData(keys) {
     const traces = [];
     clearCurrTraces();
@@ -130,9 +172,12 @@ export function plotMultipleData(keys) {
     Plotly.newPlot("graph", traces, getPlotLayout()); 
 }
 
-/* Empty every "traces" list of currTrace:
- *   - decoder nodes hold one list per error type:  currTrace[dec][err].traces
- *   - reference nodes (uncoded, Shannon) hold one list: currTrace[node].traces */
+/**
+ * @brief Empty every traces list of currTrace.
+ * @note Decoder nodes hold one list per error type
+ *       (currTrace[dec][err].traces); the reference nodes (uncoded,
+ *       Shannon) hold a single list (currTrace[node].traces).
+ */
 function clearCurrTraces() {
     for (const key in currTrace) {
         const node = currTrace[key];
@@ -147,12 +192,18 @@ function clearCurrTraces() {
     }
 }
 
-/* ================================================================================== *
- *  PART III - TRACE BUILDERS AND LAYOUT                                              *
- * ================================================================================== */
-/* Valid points of one error curve: everything before the first zero.
- * A zero (no error counted) cannot be shown on the log axis, and error rates decrease
- * with Eb/N0, so cutting the curve at the first zero loses no information. */
+/* ---------------------------------------------------------------------------------- *
+ *  4. Trace builders and layout                                                      *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Valid points of one error curve, cut at the first zero.
+ * @note A zero (no error counted) cannot be shown on the log axis,
+ *       and error rates decrease with Eb/N0, so cutting the curve
+ *       at the first zero loses no information.
+ * @param EbN0_const x values (dB), aligned with PerrArr.
+ * @param PerrArr    error rates for one decoder / error type.
+ * @return { x, y } with the same (truncated) length.
+ */
 export function getPlotData(EbN0_const, PerrArr) {
     const y = []; 
     /* Extract valid y values */
@@ -169,6 +220,12 @@ export function getPlotData(EbN0_const, PerrArr) {
     return { x, y };
 }
 
+/**
+ * @brief Build one Plotly line trace.
+ * @note An empty name hides the trace from the legend.
+ * @param lineType Plotly dash style: "solid", "dash", "dashdot",
+ *                 "longdash", ...
+ */
 export function addPlotData(x, y, name, color, lineType) {
     const trace = {
         x: x,
@@ -186,7 +243,10 @@ export function addPlotData(x, y, name, color, lineType) {
     return trace;
 }
 
-/* Settings shared by the single and the multiple plot layout */
+/**
+ * @brief Axis settings shared by the single and multiple layouts.
+ * @note Log-scale error-probability axis; Eb/N0 on the x axis.
+ */
 function getBaseAxes() {
     return {
         xaxis: {
@@ -202,8 +262,15 @@ function getBaseAxes() {
     };
 }
 
-/* Called by the plot actions AND by updateCurrPlot(), hence the plot mode and the plotted
- * key are read from the global "currTraceKey" (type: "single" | "multiple", value: key) */
+/**
+ * @brief Plotly layout for the current plot.
+ * @note Called by the plot actions and by updateCurrPlot(), so the
+ *       plot mode and plotted key are read from the global
+ *       currTraceKey (type: "single" | "multiple", value: key).
+ *       Single plots get rounded tick labels and, for binary codes
+ *       with the uncoded curve shown, a p_e annotation per point.
+ *       The Shannon-limit shapes are attached here.
+ */
 function getPlotLayout() {
     const { xaxis, yaxis } = getBaseAxes();
     const layout = { xaxis, yaxis, shapes: currTrace.ShannonLimit.traces,
@@ -236,10 +303,15 @@ function getPlotLayout() {
     return layout;
 }
 
-/* ================================================================================== *
- *  PART IV - REFERENCE CURVES                                                        *
- * ================================================================================== */
-/* ------------------------------- Uncoded BPSK bit error ------------------------------ */
+/* ---------------------------------------------------------------------------------- *
+ *  5. Reference curves                                                               *
+ * ---------------------------------------------------------------------------------- */
+/* ----------------------------- Uncoded BPSK bit error ----------------------------- */
+/**
+ * @brief Add the uncoded bit-error curve to currTrace and return it.
+ * @note Binary codes only (see isBinaryCode).
+ * @return one-element array with the new trace.
+ */
 function addUncodedToTraces(EbN0_const, peVals) {
     const {x, y} = getUncodedData(EbN0_const, peVals);
     const trace = addPlotData(x, y, "Bit Error <Uncoded>", getCodeColor(0), 'longdash');
@@ -247,13 +319,22 @@ function addUncodedToTraces(EbN0_const, peVals) {
     return [trace];
 }
 
-/* Uncoded curve from CECCO library: p_e values for EbN0_const (dB) */
+/**
+ * @brief Uncoded curve points from the CECCO library values.
+ * @note p_e values already correspond to EbN0_const (dB).
+ */
 function getUncodedData(EbN0_const, peVals) {
     return { x: EbN0_const, y: peVals };
 }
-/* --------------------------------- Shannon limit ------------------------------------ */
-/* Shannon curves consider as "shape" NOT "trace",
- * to avoid affecting the y-axis scaling
+
+/* --------------------------------- Shannon limit ---------------------------------- */
+/**
+ * @brief Add the Shannon limit of a data set as a vertical line shape.
+ * @note A shape, not a trace, so it does not affect the y-axis
+ *       scaling. The line spans the full plot height in "paper"
+ *       units, independent of the y-axis range; its colour follows
+ *       the word-error curve.
+ * @param pxIdx index of the erasure rate (selects the limit).
  */
 function getShannonLimit(dataBase, pxIdx) {
     const EbN0Db = dataBase.Shannons[pxIdx];
@@ -277,9 +358,13 @@ function getShannonLimit(dataBase, pxIdx) {
     });    
 }
 
-/* ================================================================================== *
- *  PART V - MISCELLANEOUS                                                            *
- * ================================================================================== */
+/* ---------------------------------------------------------------------------------- *
+ *  6. Miscellaneous helpers                                                          *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Colour for the index-th code, spread by the golden angle.
+ * @note 137.508 degrees per step avoids clustering of hues.
+ */
 export function getCodeColor(index) {
     const hueStep = 137.508;    /* golden angle (avoids clustering) */
     const hue = (index * hueStep) % 360;
