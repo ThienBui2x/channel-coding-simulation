@@ -702,7 +702,7 @@ function buildVector(name, field, input) {
 /* Matrix<T> likewise: sized, then set_component(i, j, T(v)) for every entry
  * (codes/construct.hpp buildLinearCode). */
 function buildMatrix(name, field, rows) {
-    const body = rows.map(r => `{${r.join(",")}}`).join(",");
+    const body = rows.map(r => `{${r.join(",")}}`).join(",\n        ");
     return [`Matrix<${field}> ${name}({${body}});`];
 }
 
