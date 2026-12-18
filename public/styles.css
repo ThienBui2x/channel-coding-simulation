@@ -1,44 +1,60 @@
+/*
+ * @file styles.css
+ * @author Thien Bui Vinh
+ * Assisted-by: Mityl (Muse Spark 1.3)
+ * Assisted-by: Claude (Sonnet 5.5)
+ * @brief Web CECCO page styles: layout, form controls, tooltips,
+ *        listbox, modal dialog and drag-and-drop components.
+ * @note Rule order matters for overrides (e.g. .form-box.listbox
+ *       must stay after .form-box).
+ */
+
+/* ===== Base ===== */
 body {
     background: #f5f6f0;
+    font-family: Helvetica, Arial, sans-serif;
+}/* Form controls do not inherit the page font by default */
+input, button, select {
+    font: inherit;
+}textarea {
+    font-family: Consolas, "DejaVu Sans Mono", monospace;
 }
 
+/* ===== Layout ===== */
 .container {
     display: flex;
     align-items: stretch;
     flex-direction: column;
-    font-family: "Inter", system-ui, sans-serif;
     gap: 25px;
 }
 
-/* -------------------------------------------------------------------- */
 .main-section {
-    display: flex;  
+    display: flex;
     width: 100%;
 }
 
 .log-section {
-    display: flex; 
+    display: flex;
     width: 100%;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fafafa;        
-}
-
-/* -------------------------------------------------------------------- */
-.input-section,
-.plot-section {   
-    flex: 1;     /* equally splitted */
-    padding: 20px; 
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     background: #fafafa;
 }
 
-/* -------------------------------------------------------------------- */
+.input-section,
+.plot-section {
+    flex: 1;     /* equally splitted */
+    padding: 20px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+/* ===== Form controls ===== */
 .form-group {
     display: flex;
     align-items: center;
-    gap: 15px;    
+    gap: 15px;
     margin-bottom: 10px;
 }
 
@@ -84,8 +100,7 @@ body {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s ease-in-out;
-}
-/* show on hover */
+}/* show on hover */
 .form-label-s1:hover::after,
 .form-label:hover::after {
     opacity: 1;
@@ -108,7 +123,7 @@ body {
     font-size: 16px;
     border: 2px solid #1b3baf;
     border-radius: 6px;
-    background: #f9fef9;    
+    background: #f9fef9;
 }
 /* listbox-specific overrides; must come AFTER .form-box */
 .form-box.listbox {
@@ -125,8 +140,7 @@ body {
     user-select: none;
     white-space: normal;
     overflow-wrap: anywhere;            /* break long keys with no spaces */
-}
-.form-box.listbox .item:last-child {
+}.form-box.listbox .item:last-child {
     border-bottom: none;
 }
 .form-box.listbox .item.selected {
@@ -146,13 +160,12 @@ body {
     transition: background 0.2s, transform 0.05s;
 }
 /* hover only when NOT disabled */
-.form-button:not(:disabled):hover { 
-    background: #d5dadf; 
+.form-button:not(:disabled):hover {
+    background: #d5dadf;
     color: #28cd8b;
-}
-/* active only when NOT disabled */
-.form-button:not(:disabled):active {   
-    transform: scale(0.98); 
+}/* active only when NOT disabled */
+.form-button:not(:disabled):active {
+    transform: scale(0.98);
 }
 
 .custom-line {
@@ -171,13 +184,11 @@ input[readonly] {
     background-color: #e6ffe6;
     color: #777;
     cursor: not-allowed;
-}
-
-textarea[readonly] {
+}textarea[readonly] {
     cursor: not-allowed;
 }
 
-/* -------------------------------------------------------------------- */
+/* ===== Modal dialog ===== */
 .modal {
     position: fixed;
     top: 0;
@@ -189,8 +200,7 @@ textarea[readonly] {
     display: flex;
     justify-content: center;
     align-items: center;
-}
-.hidden {
+}.hidden {
     display: none;
 }
 
@@ -205,29 +215,34 @@ textarea[readonly] {
     margin-top: 15px;
     display: flex;
     gap: 10px;
-}
-
-/* -------------------------------------------------------------------- */
-#polyVec-select {
+}#polyVec-select {
     width: 100px;
+}/* browser doesn't start text selection while dragging */
+#comps-select, .drag-ghost {
+    user-select: none;
+    -webkit-user-select: none;
 }
-
-/* browser doesn't start text selection while dragging */
-#comps-select, .drag-ghost { user-select: none; -webkit-user-select: none; }
 #comp-dropzone {
     min-height: 75px; width: 50%; padding: 8px;
     border: 2px dashed #aaa; border-radius: 6px;
     display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
     color: #888;
+}#comp-dropzone.over {
+    border-color: #2d7ff9;
+    background: #eef5ff;
+}#comp-dropzone.has-items {
+    color: inherit;
 }
-#comp-dropzone.over { border-color: #2d7ff9; background: #eef5ff; }
-#comp-dropzone.has-items { color: inherit; }
 .chip {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 4px 8px; background: #e8eefc; border-radius: 14px;
+}.chip .x {
+    cursor: pointer;
+    font-weight: bold;
+    color: #666;
+}.chip .x:hover {
+    color: #d00;
 }
-.chip .x { cursor: pointer; font-weight: bold; color: #666; }
-.chip .x:hover { color: #d00; }
 .drag-ghost {
     position: fixed; pointer-events: none; z-index: 9999;
     padding: 4px 8px; background: #fff; border: 1px solid #2d7ff9;
@@ -247,11 +262,15 @@ textarea[readonly] {
     color: inherit;
     cursor: pointer;
     vertical-align: middle;
+}.icon-btn:hover {
+    background: rgba(128, 128, 128, 0.2);
+}.icon-btn:active svg {
+    transform: rotate(180deg);
+    transition: transform 0.2s;
+}#qrBox {
+    min-width: 100px;
+    min-height: 100px;
 }
-.icon-btn:hover { background: rgba(128, 128, 128, 0.2); }
-.icon-btn:active svg { transform: rotate(180deg); transition: transform 0.2s; }
-
-#qrBox { min-width: 100px; min-height: 100px; }
 
 #graph {
     display: flex;
