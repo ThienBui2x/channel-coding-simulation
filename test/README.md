@@ -1,3 +1,5 @@
 # test/
-- mc_simulation/ : existing codes/test F_* framework (move here)
-- code_generation/ : manifest + generate + compile script, report.html
+- `mc_simulation/` : Monte-Carlo simulation tests + night test
+  (see its README). Moved from `codes/test/`.
+- `code_generation/` : code-construction download compile tests
+  (see its README).

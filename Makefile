@@ -7,7 +7,7 @@ SRC_JS ?= $(CECCO_WEB_ROOT)/app_bind.cpp
 SRC_BIN ?= $(CECCO_WEB_ROOT)/codes/build.cpp
 OUT_DIR ?= $(CECCO_WEB_ROOT)/output
 
-OUT_TEST_DIR ?= $(CECCO_WEB_ROOT)/codes/test
+OUT_TEST_DIR ?= $(CECCO_WEB_ROOT)/test/mc_simulation
 TEST_LOG_DIR := $(OUT_TEST_DIR)/log
 TEST_BIN_DIR := $(OUT_TEST_DIR)/out
 TEST_REPORT_DIR ?= $(OUT_TEST_DIR)/report
@@ -26,7 +26,7 @@ INCLUDES =                        \
   -I$(CECCO_LIB)/cecco            \
   -I$(CECCO_WEB_ROOT)             \
   -I$(CECCO_WEB_ROOT)/codes       \
-  -I$(CECCO_WEB_ROOT)/codes/test  \
+  -I$(CECCO_WEB_ROOT)/test/mc_simulation/include  \
 
 EXTEND_FIELD ?= 0
 FIELD_ID ?= 2
@@ -83,7 +83,7 @@ endif
 ###################################################################
 
 ################ AUTOMATIC TEST .CPP BUILD RULE ###################
-$(TEST_BIN_DIR)/%.out: $(OUT_TEST_DIR)/%.cpp | $(TEST_BIN_DIR) $(TEST_LOG_DIR)
+$(TEST_BIN_DIR)/%.out: $(OUT_TEST_DIR)/cases/%.cpp | $(TEST_BIN_DIR) $(TEST_LOG_DIR)
 	@echo "[local] compiling $<"
 	$(Q)time $(CXX) $(CXXFLAGS) $(INCLUDES) $(DEFINES) $< -o $@ 2> $(TEST_LOG_DIR)/$*.log || { cat $(TEST_LOG_DIR)/$*.log; exit 1; }
 

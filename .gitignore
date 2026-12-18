@@ -28,7 +28,9 @@ test/code_generation/*.cpp
 test/code_generation/out/
 
 # All report files
-codes/test/report/
+test/mc_simulation/report/
+test/mc_simulation/out/
+test/mc_simulation/log/
 
 # All test image (.png, .jpg, .ppm) files
 *.ppm
