@@ -1,3 +1,26 @@
+/** --------------------------------------------------------------------------------- *
+ *  @file test_runner.hpp                                                             *
+ *  @author Thien Bui Vinh                                                            *
+ *  Assisted-by: Mityl (Muse Spark 1.3)                                               *
+ *  Assisted-by: Claude (Sonnet 5.5)                                                  *
+ *  @brief Run TestSuites through getSERData() and write one HTML report per test     *
+ *         .cpp.                                                                      *
+ *  @note Report: report/test-reports-for-<cpp stem>.html, overwritten on every run;  *
+ *        only the latest report is kept.                                             *
+ *  @note SUCCESS means the simulation ran without crashing/throwing. A decoder       *
+ *        failure exception (e.g. empty list) is CECCO behaviour and shows as FAIL:   *
+ *        judge the curves, not only the colour.                                      *
+ * ---------------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------------- *
+ *  Structure:                                                                        *
+ *    1. Constants And Result Types                                                   *
+ *    2. Helpers                                                                      *
+ *    3. Running Suites                                                               *
+ *    4. HTML Report                                                                  *
+ *    5. Entry Point                                                                  *
+ * ---------------------------------------------------------------------------------- */
+
 #ifndef TEST_RUNNER_H
 #define TEST_RUNNER_H
 #pragma once
@@ -5,9 +28,6 @@
 #include "test_config.hpp"
 #include "sims.hpp"
 
-// test/mc_simulation/include/test_runner.hpp
-// Runs TestSuites through getSERData() and writes one HTML report per test .cpp:
-//   report/test-reports-for-<cpp stem>.html   (overwritten on every run)
 
 #include <chrono>
 #include <cstdlib>
@@ -22,10 +42,17 @@
 #include <vector>
 
 namespace testrun {
+/* ---------------------------------------------------------------------------------- *
+ *  1. Constants And Result Types                                                     *
+ * ---------------------------------------------------------------------------------- */
 
 constexpr const char* CODE_VERSION = "v1.0.0";   // fixed for now
 constexpr const char* REPORT_DIR   = "report";   // relative to cwd (= test/mc_simulation)
 
+/**
+ * @brief One simulation run: name plus sim/code/decoder configs and optional
+ *        component codes (comps).
+ */
 struct TestCase {
     string      name;
     SimConfig   sim;
@@ -34,10 +61,15 @@ struct TestCase {
     vector<CodeConfig> comps = {};
 };
 
+/** @brief Named group of test cases run and reported together. */
 struct TestSuite {
     string name;
     vector<TestCase> cases;
 };
+/**
+ * @brief Outcome of one case; error is filled only on failure, detailHtml holds
+ *        pre-rendered result tables.
+ */
 struct CaseResult {
     string name;
     bool        ok = false;
@@ -46,9 +78,14 @@ struct CaseResult {
     long long   n = 0, k = 0;
     string detailHtml;   // pre-rendered result tables
 };
+/** @brief Outcome of one suite: its case results in run order. */
 struct SuiteResult {
     string             name;
     vector<CaseResult> cases;
+/**
+ * @brief Count failed cases in this suite.
+ * @return Number of cases with ok == false.
+ */
     size_t failed() const {
         size_t f = 0;
         for (const auto& c : cases) if (!c.ok) ++f;
@@ -56,8 +93,15 @@ struct SuiteResult {
     }
 };
 
-// ---------------------------------------------------------------- helpers
 
+/* ---------------------------------------------------------------------------------- *
+ *  2. Helpers                                                                        *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Escape text for HTML (&, <, >, ").
+ * @param s Raw text, e.g. a suite/case name or error.
+ * @return Escaped copy safe to embed in the report.
+ */
 inline string esc(const string& s) {
     string o;
     o.reserve(s.size());
@@ -74,6 +118,12 @@ inline string esc(const string& s) {
 }
 
 template <class V>
+/**
+ * @brief Format element j of a vector-like result, or "-" past the end.
+ * @param v Indexed values.
+ * @param j Index to format.
+ * @return Streamed value, or "-" when j is out of range (ragged rows).
+ */
 inline string cellAt(const V& v, size_t j) {
     if (j >= v.size()) return "-";
     ostringstream o;
@@ -81,6 +131,10 @@ inline string cellAt(const V& v, size_t j) {
     return o.str();
 }
 
+/**
+ * @brief Current local time for the report header.
+ * @return "YYYY-MM-DD HH:MM:SS" (localtime_s on Windows, localtime_r elsewhere).
+ */
 inline string nowString() {
     time_t t = time(nullptr);
     tm tm{};
@@ -94,9 +148,12 @@ inline string nowString() {
     return o.str();
 }
 
-// "F_2_3_P_1_0_1_1" -> "FIELD = 2^3, POLY_VEC = {1,0,1,1}"
-// "F_2_1_P_0"       -> "FIELD = 2^1"       (poly 0: POLY_VEC part skipped)
-// A name that does not follow the convention is returned unchanged.
+/**
+ * @brief Describe a case-file stem for the report title.
+ * @param stem E.g. "F_2_3_P_1_0_1_1" or "F_2_1_P_0".
+ * @return E.g. "FIELD = 2^3, POLY_VEC = {1,0,1,1}"; poly 0 gives just "FIELD =
+ *         2^1". A stem not following the convention is returned unchanged.
+ */
 inline string describeStem(const string& stem) {
     vector<string> t;
     istringstream in(stem);
@@ -112,8 +169,13 @@ inline string describeStem(const string& stem) {
     return d;
 }
 
-// Same data as your cout block, as HTML tables (one table per Px, one row per EbN0).
 template <class R>
+/**
+ * @brief Render one simulation result as HTML tables (one per Px, one row per
+ *        Eb/N0).
+ * @param res Result from getSERData().
+ * @return HTML fragment stored in CaseResult::detailHtml.
+ */
 inline string renderResult(const R& res) {
     ostringstream o;
     o << "<p>Code length n = " << res.n << ", dimension k = " << res.k
@@ -135,9 +197,17 @@ inline string renderResult(const R& res) {
     return o.str();
 }
 
-// ---------------------------------------------------------------- runSim
 
-// Runs every case of a suite. A failing case is recorded and the suite continues.
+/* ---------------------------------------------------------------------------------- *
+ *  3. Running Suites                                                                 *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Run every case of a suite through getSERData().
+ * @param suite Suite to run.
+ * @return Per-case results; a failing case is recorded and the suite continues.
+ * @note An empty suite is one synthetic FAIL case, never a silent 0/0 pass.
+ *       isInfoOnly is forced false so test files cannot forget it.
+ */
 inline SuiteResult runSim(const TestSuite& suite) {
     SuiteResult out;
     out.name = suite.name;
@@ -185,8 +255,19 @@ inline SuiteResult runSim(const TestSuite& suite) {
     return out;
 }
 
-// ---------------------------------------------------------------- HTML report
 
+/* ---------------------------------------------------------------------------------- *
+ *  4. HTML Report                                                                    *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Write the HTML report for one test .cpp (overwritten every run).
+ * @param suites Suite results to report.
+ * @param author Report author (TEST_AUTHOR).
+ * @param srcStem Case-file stem, e.g. "F_2_1_P_0".
+ * @param path Output file, report/test-reports-for-<stem>.html.
+ * @note Throws std::runtime_error if the file cannot be opened; failed cases are
+ *       shown expanded (<details open>).
+ */
 inline void writeReport(const vector<SuiteResult>& suites,
                         const string& author,
                         const string& srcStem,
@@ -252,11 +333,19 @@ inline void writeReport(const vector<SuiteResult>& suites,
     f << "</body>\n</html>\n";
 }
 
-// ---------------------------------------------------------------- entry point
 
-// Call from main():   return testrun::runAll(suites, argc, argv, __FILE__);
-//   variable TEST_AUTHOR (set by run_tests.sh). If unset, "unknown" is used.
-// Returns 0 if every case passed, 1 otherwise.
+/* ---------------------------------------------------------------------------------- *
+ *  5. Entry Point                                                                    *
+ * ---------------------------------------------------------------------------------- */
+/**
+ * @brief Entry point called from each case file main(): run, report, summarise.
+ * @param suites Suites to run.
+ * @param srcFile Pass __FILE__; its stem names the report.
+ * @return 0 if every case passed, 1 otherwise (run.sh keys SUCCESS/FAIL off this).
+ * @note Author comes from the TEST_AUTHOR environment variable (set by run.sh);
+ *       "unknown" if unset. Report goes to report/ relative to the working
+ *       directory, so run from test/mc_simulation (run.sh does).
+ */
 inline int runAll(const vector<TestSuite>& suites, const char* srcFile) {
     const char* envAuthor = getenv("TEST_AUTHOR");
     const string author  = envAuthor ? envAuthor : "unknown";

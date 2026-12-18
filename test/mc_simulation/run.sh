@@ -1,22 +1,36 @@
 #!/usr/bin/env bash
-# test/mc_simulation/run.sh
-#
-# Usage (from anywhere):
-#   ./run.sh "Your Name"                          # all cases/F_*_*_P_*.cpp
-#   ./run.sh "Your Name" F_2_1_P_0 F_2_3_P_1_0_1_1  # only these tests (no .cpp)
-#
-# File name convention:  F_<FIELD_ID>_<EXTEND_VAL>_P_<c0>_<c1>_..._<cn>.cpp
-#   FIELD_ID    -> -DFIELD_ID=<FIELD_ID>
-#   EXTEND_VAL  -> information only, not used (must still be a number)
-#   P_<coeffs>  -> POLY_VEC = std::array{c0,c1,...,cn}
-#   poly is exactly "0" -> EXTEND_FIELD=0, otherwise EXTEND_FIELD=1
-#
-# Examples:
-#   F_2_1_P_0        FIELD_ID=2  POLY_VEC="std::array{0}"        EXTEND_FIELD=0
-#   F_2_3_P_1_0_1_1  FIELD_ID=2  POLY_VEC="std::array{1,0,1,1}"  EXTEND_FIELD=1
-#
-# Reports:               test/mc_simulation/report/test-reports-for-<name>.html
+# ----------------------------------------------------------------------------------- #
+#  @file run.sh                                                                       #
+#  @author Thien Bui Vinh                                                             #
+#  Assisted-by: Mityl (Muse Spark 1.3)                                                #
+#  Assisted-by: Claude (Sonnet 5.5)                                                   #
+#  @brief Build and run the Monte Carlo test cases, one HTML report per case file.    #
+#  @note Usage (from anywhere): ./run.sh "Your Name" runs all cases/F_*_*_P_*.cpp;    #
+#        ./run.sh "Your Name" F_2_1_P_0 F_2_3_P_1_0_1_1 runs only these tests         #
+#        (stems, no .cpp). The name is written into the reports as author.            #
+#  @note Filename convention: F_<FIELD_ID>_<EXTEND_VAL>_P_<c0>_<c1>_..._<cn>.cpp.     #
+#        FIELD_ID becomes -DFIELD_ID=<FIELD_ID>; EXTEND_VAL is information only, not  #
+#        used (must still be a number); P_<coeffs> becomes POLY_VEC =                 #
+#        std::array{c0,c1,...,cn}; poly exactly "0" gives EXTEND_FIELD=0, otherwise   #
+#        EXTEND_FIELD=1.                                                              #
+#  @note Examples: F_2_1_P_0 -> FIELD_ID=2, POLY_VEC="std::array{0}",                 #
+#        EXTEND_FIELD=0. F_2_3_P_1_0_1_1 -> FIELD_ID=2,                               #
+#        POLY_VEC="std::array{1,0,1,1}", EXTEND_FIELD=1.                              #
+#  @note Reports: test/mc_simulation/report/test-reports-for-<name>.html. Exit 0      #
+#        only if every selected case built and passed; 2 for usage/no-tests errors.   #
+# ------------------------------------------------------------------------------------ #
 
+# ----------------------------------------------------------------------------------- #
+#  Structure:                                                                         #
+#    1. Arguments And Paths                                                           #
+#    2. Test Selection                                                                #
+#    3. Build And Run Each Case                                                       #
+#    4. Summary                                                                       #
+# ------------------------------------------------------------------------------------ #
+
+# ----------------------------------------------------------------------------------- #
+#  1. Arguments And Paths                                                             #
+# ------------------------------------------------------------------------------------ #
 set -u
 
 AUTHOR="${1:-}"
@@ -34,7 +48,9 @@ GRN=$'\033[32m'
 ORG=$'\033[38;5;208m'
 RST=$'\033[0m'
 
-# ---- which tests to run
+# ----------------------------------------------------------------------------------- #
+#  2. Test Selection                                                                  #
+# ------------------------------------------------------------------------------------ #
 STEMS=()
 if [[ $# -gt 0 ]]; then
     STEMS=("$@")
@@ -48,6 +64,9 @@ if [[ ${#STEMS[@]} -eq 0 ]]; then
     exit 2
 fi
 
+# ----------------------------------------------------------------------------------- #
+#  3. Build And Run Each Case                                                         #
+# ------------------------------------------------------------------------------------ #
 failed=()
 
 for stem in "${STEMS[@]}"; do
@@ -107,6 +126,9 @@ for stem in "${STEMS[@]}"; do
     fi
 done
 
+# ----------------------------------------------------------------------------------- #
+#  4. Summary                                                                         #
+# ------------------------------------------------------------------------------------ #
 echo
 echo "-------"; echo "summary"
 echo "reports: $TEST_DIR/report/"
