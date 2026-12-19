@@ -1,4 +1,4 @@
-% ---------- 1: one simulation cycle ----------
+% ---------- one simulation cycle ----------
 \begin{plainblock}[One simulation cycle:][orange!10]
 	\centering
 	\tikz[>=Triangle, node distance=0.9cm,
@@ -15,8 +15,7 @@
 
 \smallskip
 
-% ---------- 2: probabilities ----------
-\uncover<2->{%
+% ---------- probabilities ----------
 \begin{plainblock}[Estimated probabilities:][mittelblau!10]
 	\centering
 	\vspace{-0.4em}
@@ -25,15 +24,11 @@
 	P_{w,\mathrm{err}}=\frac{\texttt{errorWords}}{\texttt{totalWords}},\qquad
 	P_{w,\mathrm{fail}}=\frac{\texttt{failWords}}{\texttt{totalWords}}$
 	\vspace{-0.4em}
-\end{plainblock}}
+\end{plainblock}
 
 \smallskip
 
-% ---------- 3: remark ----------
-\uncover<3->{%
-	\begin{plainblock}[Remark:][apfelgruen!10]
-		\begin{itemize}
-			\item $P_{w,\mathrm{err}}$ and $P_{w,\mathrm{fail}}$ are mutually exclusive; in a failure, no \texttt{errorSyms} are counted.
-			\item $P_{w,\mathrm{tot}}=P_{w,\mathrm{err}}+P_{w,\mathrm{fail}}$ is computed in the user browser.
-		\end{itemize}
-\end{plainblock}}
+% ---------- remark ----------
+\begin{plainblock}[Remark:][apfelgruen!10]
+	$P_{w,\mathrm{err}}$ and $P_{w,\mathrm{fail}}$ are mutually exclusive; in a failure, no \texttt{errorSyms} are counted.
+\end{plainblock}
