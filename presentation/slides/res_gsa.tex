@@ -1,9 +1,9 @@
 % ---------- overlay 1: introduction ----------
 \only<1>{%
-	\begin{plainblock}[GSA decoding:][mittelblau!10]
+	\begin{plainblock}[Guruswami-Sudan algebraic list decoding of GRS codes:][mittelblau!10]
 		\begin{itemize}
-			\item It could correct errors with $t_{\mathrm{new}} \geq t_{\max}$.
-			\item The parameters \emph{multiplicity} ($m$) and \emph{list size} ($\ell$) follow Huffman and Pless~\cite{HuffmanPlessECC} and Roth~\cite{RonRothECC} and determine the new $t_{\mathrm{new}}$.
+			\item It could correct errors with $t \geq t_{\max}$.
+			\item The parameters \emph{multiplicity} ($m$) and \emph{list size} ($\ell$) follow Huffman and Pless~\cite{HuffmanPlessECC} and Roth~\cite{RonRothECC} and determine $t$.
 		\end{itemize}
 \end{plainblock}}
 
@@ -31,13 +31,13 @@
 			\includegraphics[height=2cm]{figures/res_gsa_qr.PNG}\\[0.3em]
 			{\small GSA decoding with (m=1, $\ell$=2)}}
 		\only<3>{\begin{plainblock}[Remark:][mittelblau!10]
-				$t_{\mathrm{new}} > t_{\max}$.
+				$t > t_{\max}$.
 		\end{plainblock}}
 		\only<4>{\begin{plainblock}[Remark:][mittelblau!10]
 				Identical to $(2,3)$, but the computation time increases.
 		\end{plainblock}}
 		\only<5>{\begin{plainblock}[Remark:][mittelblau!10]
-				$t_{\mathrm{new}} = 7$, but traded off against a huge simulation time.
+				$t = 7$, but traded off against a huge simulation time.
 		\end{plainblock}}
 		
 		% ---------- RHS: plot, curves accumulate ----------

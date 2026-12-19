@@ -11,8 +11,19 @@
 	\foreach \x in {0,1,2,4,5,6} \foreach \y in {4,5,8,9}
 	\draw[fill=pcblue,draw=pcblued,rounded corners=1.5pt]
 	(\x+0.08,\y+0.08) rectangle (\x+0.92,\y+0.92);
-	\foreach \y in {0,...,9} \node at (3.5,\y+0.5) {\scriptsize $\cdots$};
-	\foreach \x in {0,1,2,4,5,6,7,8,9,10} \node at (\x+0.5,7) {$\vdots$};
+	% Dots drawn as small circles (not \cdots/\vdots, whose glyphs are
+	% wider/taller than the 1-unit gap and crash into the boxes).
+	% Horizontal: centred in gap column x in [3,4], clear of boxes at
+	% x <= 2.92 and x >= 4.08.
+	\foreach \y in {0,1,2,3,4,5,8,9} \foreach \dx in {-0.2,0,0.2}
+	\fill (3.5+\dx,\y+0.5) circle[radius=0.025cm];
+	% Diagonal at the gap crossing, centred at (3.5,7).
+	\foreach \d in {-0.2,0,0.2}
+	\fill (3.5+\d,7-\d) circle[radius=0.025cm];
+	% Vertical: centred in gap rows y in [6,8] (centre y=7), clear of
+	% boxes at y <= 5.92 and y >= 8.08.
+	\foreach \x in {0,1,2,4,5,6,7,8,9,10} \foreach \dy in {-0.3,0,0.3}
+	\fill (\x+0.5,7+\dy) circle[radius=0.025cm];
 	\foreach \x in {7,8,9,10} \foreach \y in {4,5,8,9}
 	\draw[fill=pcgreen,draw=pcgreend,rounded corners=1.5pt]
 	(\x+0.08,\y+0.08) rectangle (\x+0.92,\y+0.92);
