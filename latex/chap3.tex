@@ -123,7 +123,6 @@ Similar to the code information, the GSA list decoding is shown as an example (\
 \begin{itemize}
 	\item \code{GSA\_LDEC}: requires the multiplicity $m$ and the list size $\ell$ to obtain a new $t$ (\Cref{sub:bg-gsa-dec}). The calculation is described in \Cref{sub:fe-gsa-tmax}.
 	\item \code{KVA\_LDEC}: requires the strength $s$ and the list size $\ell$, without a new $t$ calculation (\Cref{sub:bg-kva-dec}).
-	\item \code{VI\_LDEC}: requires only the list size $\ell$ (\Cref{sub:bg-cc-dec}).
 	\item \code{BP\_DEC}: requires the maximum number of iterations, which CECCO limits to 50 (\Cref{sub:bg-bp-dec}).
 	\item \code{LC\_OS\_DEC}: requires $\delta$ and $\ell_{max}$ (\Cref{sub:bg-lcos-dec}).
 	\item All other decoders require no further information.
@@ -555,20 +554,6 @@ When erasure is enabled, the slider changes \code{pxIdx}, the position index in 
 	});
 \end{lstlisting}
 
-\subsection{Uncoded curve}
-\label{sub:fe-visual-type-uncoded}
-The uncoded curve serves as the reference of the single plot for binary codes, including subfield codes over $\mathbb{F}_2$. It shows the $p_e$ of uncoded BPSK over the AWGN channel (\Cref{eq:pe-sdmec}), and the same $p_e$ values are annotated at the top of the plot. In contrast to the coded curves, it is evaluated directly at the constituent $E_b/N_0$ of the $x$-axis. Since JS has no built-in \code{erfc} function, a Chebyshev approximation is used \cite[Sect.~6.2]{NumericalRecipes} (\Cref{lst:fe-visual-uncoded}).
-\begin{lstlisting}[style=jsstyle, caption={\code{erfc} function}, label={lst:fe-visual-uncoded}]
-	function erfc(x) {
-		const z = Math.abs(x);
-		const t = 1 / (1 + 0.5 * z);
-		const ans = t * Math.exp(-z * z - 1.26551223 + 1.00002368 * t
-		+ 0.37409196 * t ** 2 + 0.09678418 * t ** 3 - 0.18628806 * t ** 4
-		+ 0.27886807 * t ** 5 - 1.13520398 * t ** 6 + 1.48851587 * t ** 7
-		- 0.82215223 * t ** 8 + 0.17087277 * t ** 9);
-		return x >= 0 ? ans : 2 - ans;d
-	}
-\end{lstlisting}
 
 \subsection{Shannon limit}
 \label{sub:fe-visual-type-shannon}
