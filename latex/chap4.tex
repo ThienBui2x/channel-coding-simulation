@@ -383,7 +383,7 @@ $m$ & $\ell$ & $n$ & $k$ & Time (s) \\
 
 \section{GMD decoding for Concatenated codes comparison}
 \label{sec:res-concatc}
-\Cref{fig:concatC-comparison} compares two outer decoding strategies for the ConcatC built from the inner $\mathrm{CC}[\mathbb{F}_2;(5_8,7_8)$ and the outer  $\mathrm{RS}[\mathbb{F}_8;7,3]$ code. In both cases the inner code is decoded by soft-decision ML decoding (\Cref{sub:be-sim-concatc}). The green curve uses ML decoding for the outer code, whereas the blue curve uses GMD decoding (\Cref{sub:bg-gmd-dec}). Beyond $2.5\,\mathrm{dB}$, GMD decoding achieves a lower WER than ML decoding of the outer code, but the gain stays small. The reason is that ML decoding of the inner code in CECCO returns symbols instead of real values, so it is not a true soft-in-soft-out (SISO) decoder. The reliabilities fed to the outer decoder therefore rely on the hard-sliced Hamming distance $d_H(\mathbf{y},\mathbf{\hat{c}})$, which is coarser than a soft correlation measure because it discards how confident each channel value was. A larger gain would require a true SISO inner decoder that provides soft reliabilities to the outer stage.
+\Cref{fig:concatC-comparison} compares outer decoding strategies for ConcatC with inner $\mathrm{CC}[\mathbb{F}_2;(5_8,7_8)]$ and outer $\mathrm{RS}[\mathbb{F}_8;7,3]$. In all cases the inner code is decoded by soft-decision ML decoding (\Cref{sub:be-sim-concatc}). The green curve uses ML decoding for the outer code, the blue curve uses GMD decoding (\Cref{sub:bg-gmd-dec}) with the hard-sliced Hamming-distance reliability, and the red curve uses GMD decoding with the soft reliability $w_b=\tanh(\max(\lambda,0)/2)$ from \Cref{eq:reliability-concatc}. Beyond $2.5\,\mathrm{dB}$, both GMD variants achieve a lower WER than ML decoding of the outer code, and the red curve performs best, since its reliability keeps the soft confidence information that the Hamming distance discards. A true soft-in-soft-out (SISO) inner decoder in the library would make this GMD implementation cleaner.
 
 \begin{figure}[H]
 	\centering
@@ -391,6 +391,7 @@ $m$ & $\ell$ & $n$ & $k$ & Time (s) \\
 		\input{plots/pgf_layout_Prod.tex}
 		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_org.tex}
 		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_ML_outer.tex}
+		\input{plots/Concat_F8___RS_F8___PolyVec_1_0_1_1___alpha__2_b__1_k__3__X_CC_F2___PolyVec_0___G_cc___31_33__L__3____px0_wordFail_new_ML_inner}
 	\end{axis}
 \end{tikzpicture}
 \caption{GMD decoding for ConcatC from a $\mathrm{CC}[\mathbb{F}_2;(5_8,7_8)]$ and an $\mathrm{RS}[\mathbb{F}_8;7,3]$}
