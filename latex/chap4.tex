@@ -99,10 +99,10 @@ The BER data of RM $(r,m)$ codes $(3,5)$, $(2,6)$ and $(3,6)$ using recursive de
 \hline
 $E_b/N_0$ (dB) & RM$(3,5)$ & RM$(2,6)$ & RM$(3,6)$ \\
 \hline
-1 & 31.3 & 11.2 &  7.5 \\
-2 & 22.5 &  7.6 &  2.3 \\
-3 & 28.7 & 33.8 & 26.2 \\
-4 & 32.8 & 16.6 &  5.7 \\
+1 & 2  & 5 & 0.77  & $-1.33$ & 5.57  & 8.65  & $-0.87$ \\
+2 & 3  & 6 & 15.41 & 21.90   & 51.98 & 71.54 & 88.42 \\
+3 & 4  & 6 & 15.41 & 21.90   & 51.98 & 71.32 & 88.42 \\
+4 & 5  & 6 & 15.41 & 21.90   & 51.98 & 71.32 & 88.42 \\
 5 & 26.3 & 31.1 &  9.5 \\
 6 &  7.4 & 32.9 &  9.6 \\
 7 & 28.3 & 47.0 & 33.2 \\
@@ -282,7 +282,7 @@ The LC-OS decoding (\Cref{sub:bg-lcos-dec}) of LDPC-BG2 $[N64,K48]$ with various
 
 \section{GSA decoding for RS codes comparison}
 \label{sec:res-gsa-dec}
-As implemented in \Cref{sub:fe-gsa-tmax}, a suitable pair $(m,\ell)$ achieves $\tau > t_{max}$ and thereby lowers the WER. \Cref{fig:gsa-comparison} shows the performance of GSA decoding of $\mathrm{RS}[\mathbb{F}_{16};15,5]$ with $t_{max}=5$, and \Cref{tab:tau-comparison} lists the corresponding $\tau$ values. The pair $(m=1,\ell=2)$ yields $\tau = t_{max}$, so its curve coincides with standard BD decoding. The pair $(m=2,\ell=3)$ with $\tau=6$ outperforms BD decoding as $E_{b,\mathrm{sup}}/N_0$ increases (\Cref{fig:gsa-vs-BD}). \Cref{fig:gsa-vs-gsa} compares the different $(m,\ell)$ pairs for the same setup: the last pair with $\tau=7$ performs best, while the others are relatively close to each other. However, this simulation took a couple of days to complete. The gain also shrinks at high channel quality, so the additional computational effort pays off less there.
+As implemented in \Cref{sub:fe-gsa-tmax}, a suitable pair $(m,\ell)$ achieves $t > t_{max}$ and thereby lowers the WER. \Cref{fig:gsa-comparison} shows the performance of GSA decoding of $\mathrm{RS}[\mathbb{F}_{16};15,5]$ with $t_{max}=5$, and \Cref{tab:tau-comparison} lists the corresponding $t$ values together with the relative difference to BD decoding, $\frac{P_{w,\mathrm{BD}}-P_{w,\mathrm{GSA}}}{P_{w,\mathrm{BD}}}\times100\,\%$, at each $E_{b,\mathrm{sup}}/N_0$ point. The pair $(m=1,\ell=2)$ yields $t = t_{max}$, so its curve essentially coincides with standard BD decoding, with small deviations from Monte Carlo noise. The pair $(m=2,\ell=3)$ with $t=6$ outperforms BD decoding as $E_{b,\mathrm{sup}}/N_0$ increases (\Cref{fig:gsa-vs-BD}). \Cref{fig:gsa-vs-gsa} compares the different $(m,\ell)$ pairs for the same setup: the pairs with $t=6$ perform almost identically, while the last pair with $t=7$ performs best. However, this simulation took a couple of days to complete.
 
 \begin{table}[H]
 \centering
@@ -293,16 +293,16 @@ As implemented in \Cref{sub:fe-gsa-tmax}, a suitable pair $(m,\ell)$ achieves $\
 \hline
 & & & \multicolumn{5}{c}{Rel. diff. (\%) at $E_{b,\mathrm{sup}}/N_0$ (dB)} \\
 \cline{4-8}
-$m$ & $\ell$ & $\tau$ & 0 & 2 & 4 & 6 & 8 \\
+$m$ & $\ell$ & $t$ & 0 & 2 & 4 & 6 & 8 \\
 \hline
-1 & 2  & 5 & 0.74  & $-1.09$ & 2.20  & 0.43 & $-0.00$ \\
-2 & 3  & 6 & 14.93 & 17.86   & 20.54 & 3.60 & 0.05 \\
-3 & 4  & 6 & 14.93 & 17.86   & 20.54 & 3.59 & 0.05 \\
-4 & 5  & 6 & 14.93 & 17.86   & 20.54 & 3.59 & 0.05 \\
-8 & 15 & 7 & 20.56 & 27.50   & 26.69 & 4.35 & 0.06 \\
+1 & 2  & 5 & 0.77  & $-1.33$ & 5.57  & 8.65  & $-0.87$ \\
+2 & 3  & 6 & 15.41 & 21.90   & 51.98 & 71.54 & 88.42 \\
+3 & 4  & 6 & 15.41 & 21.90   & 51.98 & 71.32 & 88.42 \\
+4 & 5  & 6 & 15.41 & 21.90   & 51.98 & 71.32 & 88.42 \\
+8 & 15 & 7 & 21.22 & 33.72   & 67.56 & 86.47 & 95.27 \\
 \hline
 \end{tabular}
-\caption{\centering New $\tau$ and difference to BD decoding (in \%) for different pairs $(m,\ell)$ of GSA decoding}
+\caption{\centering Decoding radius $t$ and relative difference to BD decoding for different pairs $(m,\ell)$ of GSA decoding of $\mathrm{RS}[\mathbb{F}_{16};15,5]$}
 \end{table}
 
 \begin{figure}[H]

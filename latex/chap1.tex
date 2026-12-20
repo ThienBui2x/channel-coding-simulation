@@ -661,19 +661,19 @@ Before discussing the Guruswami--Sudan based algorithm (GSA), we first recall th
 
 \subsubsection{List decoding}
 \label{ssub:bg-gsa-list-dec}
-Following \cite[Sect.~9.1]{RonRothECC}, a \textit{list-$\ell$ decoder} for a code $\mathcal{C}$ over $\mathbb{F}_q$ is a mapping $\mathrm{dec}_{\ell}$ that assigns to every $\mathbf{y}\in\mathbb{F}_q^n$ a list $\mathrm{dec}_{\ell}(\mathbf{y})\subseteq\mathcal{C}$ of at most $\ell$ codewords. Decoding succeeds whenever the list contains the transmitted codeword. A positive integer $\tau$ is a decoding radius of $\mathrm{dec}_{\ell}$ if, for every $\mathbf{y}\in \mathbb{F}_q^n$ and every $\mathbf{c}\in\mathcal{C}$,
+Following \cite[Sect.~9.1]{RonRothECC}, a \textit{list-$\ell$ decoder} for a code $\mathcal{C}$ over $\mathbb{F}_q$ is a mapping $\mathrm{dec}_{\ell}$ that assigns to every $\mathbf{y}\in\mathbb{F}_q^n$ a list $\mathrm{dec}_{\ell}(\mathbf{y})\subseteq\mathcal{C}$ of at most $\ell$ codewords. Decoding succeeds whenever the list contains the transmitted codeword. A positive integer $t$ is a decoding radius of $\mathrm{dec}_{\ell}$ if, for every $\mathbf{y}\in \mathbb{F}_q^n$ and every $\mathbf{c}\in\mathcal{C}$,
 \begin{equation}
-	d_H(\mathbf{y},\mathbf{c}) \leq \tau \;\Longrightarrow\; \mathbf{c}\in\mathrm{dec}_{\ell}(\mathbf{y}).
+	d_H(\mathbf{y},\mathbf{c}) \leq t \;\Longrightarrow\; \mathbf{c}\in\mathrm{dec}_{\ell}(\mathbf{y}).
 	\label{eq:new-tmax}
 \end{equation}
-For $\ell=1$ (unique decoding), $\tau\le t_{\max}$. A decoding radius $\tau>t_{\max}$ is therefore only possible with $\ell>1$.
+For $\ell=1$ (unique decoding), $t\le t_{\max}$. A decoding radius $t>t_{\max}$ is therefore only possible with $\ell>1$.
 
 \subsubsection{GSA with prescribed list size}
 \label{ssub:bg-gsa-ronroth}
-Following \cite[Sect.~9.5]{RonRothECC}, let $\mathbf{y}=(y_1,\dots,y_n)$ be the received word of an $[n,k,d=n-k+1]$ GRSC with evaluation points $\alpha_1,\dots,\alpha_n$, and let $\deg_{1,k-1}$ denote the $(1,k-1)$-weighted degree, i.e., $\deg_{1,k-1}x^iz^j=i+(k-1)j$. The GSA looks for a bivariate polynomial $Q(x,z)=\sum_{i=0}^{\ell}Q_i(x)z^i$ that vanishes at each point $(\alpha_j,y_j)$ with \textit{multiplicity} $m$. Let $\ell$ be the prescribed list size, and let $m\leq\ell$ and $\tau<n\Theta_{\ell,m}(R')$ be positive integers, where $R'=(k-1)/n$. Then, for every $\mathbf{y}\in \mathbb{F}^n$, there exists a nonzero $Q(x,z)\in \mathbb{F}[x,z]$ such that
+Following \cite[Sect.~9.5]{RonRothECC}, let $\mathbf{y}=(y_1,\dots,y_n)$ be the received word of an $[n,k,d=n-k+1]$ GRSC with evaluation points $\alpha_1,\dots,\alpha_n$, and let $\deg_{1,k-1}$ denote the $(1,k-1)$-weighted degree, i.e., $\deg_{1,k-1}x^iz^j=i+(k-1)j$. The GSA looks for a bivariate polynomial $Q(x,z)=\sum_{i=0}^{\ell}Q_i(x)z^i$ that vanishes at each point $(\alpha_j,y_j)$ with \textit{multiplicity} $m$. Let $\ell$ be the prescribed list size, and let $m\leq\ell$ and $t<n\Theta_{\ell,m}(R')$ be positive integers, where $R'=(k-1)/n$. Then, for every $\mathbf{y}\in \mathbb{F}^n$, there exists a nonzero $Q(x,z)\in \mathbb{F}[x,z]$ such that
 \begin{align}
 	\deg_{0,1}Q(x,z) &\leq \ell, \label{eq:gsa-ronroth-ineq1}\\
-	\deg_{1,k-1}Q(x,z) &< m(n-\tau). \label{eq:gsa-ronroth-ineq2}
+	\deg_{1,k-1}Q(x,z) &< m(n-t). \label{eq:gsa-ronroth-ineq2}
 \end{align}
 Here
 \begin{equation}
@@ -684,7 +684,7 @@ Here
 
 Maximizing over the multiplicity gives the closed-form decoding radius
 \begin{equation}
-	\tau=\lceil n\Theta_\ell(R')\rceil-1, \qquad \Theta_\ell(R')=\max_{1\leq m\leq \ell}\Theta_{\ell,m}(R').
+	t=\lceil n\Theta_\ell(R')\rceil-1, \qquad \Theta_\ell(R')=\max_{1\leq m\leq \ell}\Theta_{\ell,m}(R').
 	\label{eq:gsa-ronrroth-tmax}
 \end{equation}
 
@@ -702,25 +702,25 @@ where $N_{k-1}(\delta)$ is defined as
 	\label{eq:gsa-huffmann-N_delta}
 \end{equation} 
 
-Every codeword polynomial agreeing with $\mathbf{y}$ in at least $t=\lfloor\delta/m\rfloor+1$ positions is then a root $z=u(x)$ of $Q$, which gives the new decoding radius
+Every codeword polynomial agreeing with $\mathbf{y}$ in at least $\lfloor\delta/m\rfloor+1$ positions is then a root $z=u(x)$ of $Q$, which gives the decoding radius
 \begin{equation}
-	\tau = n-t = n-\left\lfloor\frac{\delta}{m}\right\rfloor-1.
+	t = n-\left\lfloor\frac{\delta}{m}\right\rfloor-1.
 	\label{eq:gsa-huffmann-tmax}
 \end{equation} 
 
 \subsection{Koetter--Vardy based algorithm for soft-input list-decoding}
 \label{sub:bg-kva-dec}
-Following \cite[Sect.~9.6]{RonRothECC}, the Koetter--Vardy based algorithm (KVA) is a soft-input list decoder: instead of a single hard decision $y_j$ per position, it uses the reliabilities of all symbols $\mathbb{F}_q$ to decide where the interpolation multiplicities are placed. The KVA introduces a second integer $\bar m<m$ and additionally requires the multiplicity $\bar m$ at all other points $(\alpha_j,\beta)$ with $\beta\in\mathbb{F}_q\setminus\{y_j\}$. Let $\ell$ be the prescribed list size, let $R'=(k-1)/n$, and let $0\le\bar m<m\le\ell$ and $0<\tau<n\Theta_{\ell,m,\bar m}(R',q)$ be integers. Then, for every $\mathbf{y}\in\mathbb{F}_q^n$, there exists a non-zero $Q(x,z)\in\mathbb{F}[x,z]$ such that
+Following \cite[Sect.~9.6]{RonRothECC}, the Koetter--Vardy based algorithm (KVA) is a soft-input list decoder: instead of a single hard decision $y_j$ per position, it uses the reliabilities of all symbols $\mathbb{F}_q$ to decide where the interpolation multiplicities are placed. The KVA introduces a second integer $\bar m<m$ and additionally requires the multiplicity $\bar m$ at all other points $(\alpha_j,\beta)$ with $\beta\in\mathbb{F}_q\setminus\{y_j\}$. Let $\ell$ be the prescribed list size, let $R'=(k-1)/n$, and let $0\le\bar m<m\le\ell$ and $0<t<n\Theta_{\ell,m,\bar m}(R',q)$ be integers. Then, for every $\mathbf{y}\in\mathbb{F}_q^n$, there exists a non-zero $Q(x,z)\in\mathbb{F}[x,z]$ such that
 \begin{align}
 	\deg_{0,1}Q(x,z) &\le \ell, \label{eq:kv-deg1}\\
-	\deg_{1,k-1}Q(x,z) &< m(n-\tau)+\bar m\tau, \label{eq:kv-deg2}
+	\deg_{1,k-1}Q(x,z) &< m(n-t)+\bar mt, \label{eq:kv-deg2}
 \end{align}
 Here
 \begin{equation}
 	\Theta_{\ell,m,\bar m}(R',q)=\frac{1}{(\ell+1)(m-\bar m)}\left(\binom{\ell+1}{2}(1-R')-\binom{\ell+1-m}{2}-\binom{\bar m+1}{2}(q-1)\right).
 	\label{eq:kv-theta}
 \end{equation}
-As for the GSA, every codeword within distance $\tau$ of $\mathbf{y}$ corresponds to a factor $z-u(x)$ of $Q(x,z)$, and by \eqref{eq:kv-deg1} there are at most $\ell$ such factors. Maximizing $\Theta_{\ell,m,\bar m}(R',q)$ over $0\le\bar m<m\le\ell$ gives the best decoding radius. For $\bar m=0$ the conditions reduce to those of the GSA, so the KVA never has a smaller radius.
+As for the GSA, every codeword within distance $t$ of $\mathbf{y}$ corresponds to a factor $z-u(x)$ of $Q(x,z)$, and by \eqref{eq:kv-deg1} there are at most $\ell$ such factors. Maximizing $\Theta_{\ell,m,\bar m}(R',q)$ over $0\le\bar m<m\le\ell$ gives the best decoding radius. For $\bar m=0$ the conditions reduce to those of the GSA, so the KVA never has a smaller radius.
 
 The multiplicities $m$ and $\bar m$ above are not set directly in the implementation. Instead, the user selects the list size $\ell$ and a \textit{strength} parameter, which controls how many interpolation conditions each point $(\alpha_j,\beta)$ receives. The more reliable a symbol, the larger its multiplicity. Thus, a larger strength gives finer multiplicities at the cost of more interpolation conditions and higher complexity. The candidate codewords are ranked by their soft cost, and the best candidate is the output.
 

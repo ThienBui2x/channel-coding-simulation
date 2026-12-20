@@ -121,8 +121,8 @@ For compound codes, the user checks \textit{Enable Compound Codes Construction},
 \label{sub:fe-ui-dec}
 Similar to the code information, the GSA list decoding is shown as an example (\Cref{fig:fe-ui-gsa}). The following decoders require additional parameters:
 \begin{itemize}
-	\item \code{GSA\_LDEC}: requires the multiplicity $m$ and the list size $\ell$ to obtain a new $\tau$ (\Cref{sub:bg-gsa-dec}). The calculation is described in \Cref{sub:fe-gsa-tmax}.
-	\item \code{KVA\_LDEC}: requires the strength $s$ and the list size $\ell$, without a new $\tau$ calculation (\Cref{sub:bg-kva-dec}).
+	\item \code{GSA\_LDEC}: requires the multiplicity $m$ and the list size $\ell$ to obtain a new $t$ (\Cref{sub:bg-gsa-dec}). The calculation is described in \Cref{sub:fe-gsa-tmax}.
+	\item \code{KVA\_LDEC}: requires the strength $s$ and the list size $\ell$, without a new $t$ calculation (\Cref{sub:bg-kva-dec}).
 	\item \code{VI\_LDEC}: requires only the list size $\ell$ (\Cref{sub:bg-cc-dec}).
 	\item \code{BP\_DEC}: requires the maximum number of iterations, which CECCO limits to 50 (\Cref{sub:bg-bp-dec}).
 	\item \code{LC\_OS\_DEC}: requires $\delta$ and $\ell_{max}$ (\Cref{sub:bg-lcos-dec}).
@@ -136,7 +136,7 @@ Similar to the code information, the GSA list decoding is shown as an example (\
 	\label{fig:fe-ui-gsa}
 \end{figure}
 
-The available decoders per code are summarized in \Cref{tab:decoders}, excepting for GSA and KVA for BCHC, AltC and GopC. These decoding parameters require $k$ to calculate new $\tau$, which is non-trivial in the interface. Hence, they will be unavailable from the selection. Additionally, the product code \code{ProdC} requires the number of iterations as a decoding parameter, which appears when this code is selected.
+The available decoders per code are summarized in \Cref{tab:decoders}, excepting for GSA and KVA for BCHC, AltC and GopC. These decoding parameters require $k$ to calculate new $t$, which is non-trivial in the interface. Hence, they will be unavailable from the selection. Additionally, the product code \code{ProdC} requires the number of iterations as a decoding parameter, which appears when this code is selected.
 
 \subsection{Plots displaying}
 \label{sub:fe-ui-plot}
@@ -263,9 +263,9 @@ Successful results are handled by the callback \code{onmessage} through \code{ha
 
 \subsection{GSA new radius calculation}
 \label{sub:fe-gsa-tmax}
-As shown in \Cref{fig:fe-ui-gsa}, the website lets the user enter the multiplicity $m$ and the list size $\ell$ to calculate the new decoding radius $\tau$ (shown as $t_{max}$ in the interface), using the two derivations described in \Cref{sub:bg-gsa-dec}. Initially, the function \code{getCodeInfos} reads $n$, $k$ and the \code{GSA\_LDEC} parameters from the interface. If $m$ is entered, the Huffmann derivation is called, otherwise the RonRoth derivation is used. The RonRoth derivation is also the default and is applied again when the reload icon is clicked.
+As shown in \Cref{fig:fe-ui-gsa}, the website lets the user enter the multiplicity $m$ and the list size $\ell$ to calculate the new decoding radius $t$ (shown as $t_{max}$ in the interface), using the two derivations described in \Cref{sub:bg-gsa-dec}. Initially, the function \code{getCodeInfos} reads $n$, $k$ and the \code{GSA\_LDEC} parameters from the interface. If $m$ is entered, the Huffmann derivation is called, otherwise the RonRoth derivation is used. The RonRoth derivation is also the default and is applied again when the reload icon is clicked.
 
-The function \code{RonRothDerivation} follows RonRoth's work (\Cref{ssub:bg-gsa-ronroth}). For $m = 1, \dots, \ell$, the function \code{newDecRadius} calculates the radius $\tau_{temp}$ using \Cref{eq:gsa-ronrroth-theta} and \Cref{eq:gsa-ronrroth-tmax}. Since different $m$ can yield the same maximum radius $\tau$, all of them are collected first. The current $m$ is kept if it is among them. Otherwise it is replaced by the smallest $m$ that reaches the maximum $\tau$.
+The function \code{RonRothDerivation} follows RonRoth's work (\Cref{ssub:bg-gsa-ronroth}). For $m = 1, \dots, \ell$, the function \code{newDecRadius} calculates the radius $t_{\mathrm{temp}}$ using \Cref{eq:gsa-ronrroth-theta} and \Cref{eq:gsa-ronrroth-tmax}. Since different $m$ can yield the same maximum radius $t$, all of them are collected first. The current $m$ is kept if it is among them. Otherwise it is replaced by the smallest $m$ that reaches the maximum $t$.
 \begin{lstlisting}[style=jsstyle, caption={Simplified \code{RonRothDerivation} function}, label={lst:fe-gsa-ronroth-tmax}]
 	function RonRothDerivation(text) {
 		const {n, k, m, l} = getCodeInfos(text);
@@ -284,7 +284,7 @@ The function \code{RonRothDerivation} follows RonRoth's work (\Cref{ssub:bg-gsa-
 	}	
 \end{lstlisting}
 
-The function \code{HuffmannDerivation} follows Huffmann's work (\Cref{ssub:bg-gsa-huffmann}), where the inequality \Cref{eq:gsa-huffmann-ineq} has to be satisfied. For this, $N_{k-1}(\delta)$ is computed by \code{N\_delta} using \Cref{eq:gsa-huffmann-N_delta}, and $\delta$ is increased step by step until the smallest $\delta_{min}$ that satisfies the inequality is found. The function \code{findDeltaMax} only provides an upper bound for $\delta$, so that the loop always terminates. The new $\tau$ is then updated. Instead of searching for a minimal $\ell$, the current $\ell$ is overwritten by $\ell_{sat}$.
+The function \code{HuffmannDerivation} follows Huffmann's work (\Cref{ssub:bg-gsa-huffmann}), where the inequality \Cref{eq:gsa-huffmann-ineq} has to be satisfied. For this, $N_{k-1}(\delta)$ is computed by \code{N\_delta} using \Cref{eq:gsa-huffmann-N_delta}, and $\delta$ is increased step by step until the smallest $\delta_{min}$ that satisfies the inequality is found. The function \code{findDeltaMax} only provides an upper bound for $\delta$, so that the loop always terminates. The new $t$ is then updated. Instead of searching for a minimal $\ell$, the current $\ell$ is overwritten by $\ell_{sat}$.
 \begin{lstlisting}[style=jsstyle, caption={Simplified \code{HuffmannDerivation} function}, label={lst:fe-gsa-huffmann-tmax}]
 	function HuffmannDerivation() {
 		const {n, k, m, l} = getCodeInfos();
@@ -309,9 +309,9 @@ Since $i\geq0$, the bound on $j$ is largest for $i=0$. As \Cref{eq:gsa-ronroth-i
 	\ell_{sat} = \left\lfloor \frac{\delta}{k-1} \right\rfloor.
 	\label{eq:gsa-huffmann-lsat}
 \end{equation}
-A list size $\ell>\ell_{sat}$ is possible, but it does not give a better $\tau$ for a fixed $m$. Therefore, the term \textit{saturation} is used instead of \textit{maximum} or \textit{minimum}.
+A list size $\ell>\ell_{sat}$ is possible, but it does not give a better $t$ for a fixed $m$. Therefore, the term \textit{saturation} is used instead of \textit{maximum} or \textit{minimum}.
 
-For example, for RSC$[\mathbb{F}_{2^4};15,5]$, inserting $m=2$ generates $\ell=4$ and $\tau=6$, but inputting $\ell=3$ also yields $m=2$ and $\tau=6$, or $\ell=6$ results larger $m=3$ but still same $\tau=6$. Therefore, both derivations could return the new $\tau$, but the pair $(m,\ell)$ is not optimal. Both should stay as small as possible because its magnitude is proportional to the computation complexity. The determination is left for users. 
+For example, for RSC$[\mathbb{F}_{2^4};15,5]$, inserting $m=2$ generates $\ell=4$ and $t=6$, but inputting $\ell=3$ also yields $m=2$ and $t=6$, or $\ell=6$ results larger $m=3$ but still same $t=6$. Therefore, both derivations could return the new $t$, but the pair $(m,\ell)$ is not optimal. Both should stay as small as possible because its magnitude is proportional to the computation complexity. The determination is left for users. 
 
 \subsection{KVA strength paramter}
 \label{sub:fe-kva-str}
@@ -324,7 +324,7 @@ From \Cref{sub:bg-kva-dec}, evaluating \Cref{eq:kv-theta} for a fixed pair $(m,\
 \end{equation}
 where $q$ is the alphabet size of the code. For $\bar m=0$ this is exactly the GSA case. For GRS codes over a large alphabet, $B$ is large, which flattens $\Theta$ and requires comparatively large $(m,\ell)$ before $\bar m>0$ helps; this makes simulation expensive. For a subfield subcode, $q$ is the size of the small alphabet, so $B$ is much smaller and a gain appears already for small $(m,\ell)$. \Cref{fig:fe-kva-compare} compares a GRSC over $\mathbb F_8$ with its subcode AltC ($R'=2/7$, $\ell=5$, $m=4$).
 
-\pgfmathsetmacro{\q}{8}      % |Phi|: size of the big field
+\pgfmathsetmacro{\Q}{8}      % |Phi|: size of the big field
 \pgfmathsetmacro{\Rp}{2/7}    % R' of the parent GRS code
 \pgfmathsetmacro{\L}{5}
 \pgfmathsetmacro{\m}{4}
