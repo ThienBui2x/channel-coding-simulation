@@ -41,27 +41,27 @@ The returned data \code{wasmRaw} is in C++ form, which JS cannot parse directly.
 	\centering
 	\begin{subfigure}[t]{0.45\textwidth}
 		\centering
-		\includegraphics[width=\textwidth]{fig/fe-wasm-input.png}
+		\includegraphics[width=\textwidth]{fig/fe-wasm-input.PNG}
 		\caption{Input arguments}
 		\label{fig:fe-wasm-input}
 	\end{subfigure}
 	\hfill
 	\begin{subfigure}[t]{0.45\textwidth}
 		\centering
-		\includegraphics[width=\textwidth]{fig/fe-wasm-return.png}
+		\includegraphics[width=\textwidth]{fig/fe-wasm-return.PNG}
 		\caption{Returning data}
 		\label{fig:fe-wasm-return}
 	\end{subfigure}
-	\caption{Usage Embind module following the defined Em++ rule}
+	\caption{Using the Embind module following the defined Em++ rules}
 \end{figure}
 
 \section{Home interface and features}
 \label{sec:fe-ui-features}
-The interface divides into two primary panels. The left panel collects, manipulates the input parameters and controls the simulation, whereas the right panel shows the results by plotting error curves and showing code information (\Cref{fig:fe-ui-overview}).
+The interface is divided into two primary panels. The left panel collects and manipulates the input parameters and controls the simulation, whereas the right panel shows the results by plotting error curves and showing code information (\Cref{fig:fe-ui-overview}).
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\textwidth]{fig/fe-ui-overview.png}
-	\caption{Interface of the CECCO web simulation}
+	\includegraphics[width=\textwidth]{fig/fe-ui-overview.PNG}
+	\caption{Interface of the WebCECCO simulation}
 	\label{fig:fe-ui-overview}
 \end{figure}
 
@@ -70,7 +70,7 @@ The interface divides into two primary panels. The left panel collects, manipula
 \Cref{fig:fe-ui-field} shows the input of the base \textit{Finite Field}, which accepts only prime numbers. An extension field is built by checking \textit{Enable Extend Field} and selecting either the \textit{Polynomial Degree} or the \textit{Polynomial Vector} as input, and \textit{Calc Polynomial Vec/Deg} computes the other one. \textit{Export LUT Table} exports the finite field arithmetic, which for an extension field requires the polynomial, and a sample is given in \Cref{lst:lut-F2} in the appendix.
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-field.png}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-field.PNG}
 	\caption{Field information for running simulation}
 	\label{fig:fe-ui-field}
 \end{figure}
@@ -80,7 +80,7 @@ The interface divides into two primary panels. The left panel collects, manipula
 \textit{Goal} and \textit{Max} indicate the targeted number of word-error events and the maximum number of simulation cycles. The \textit{RNG Seed} ensures reproducibility between different simulations. The range of the constituent \textit{EbN0} (in dB) is entered once, and the backend penalizes it into the super-channel \textit{EbN0} for each symbol-error probability. Erasure probability is also supported and always starts at \code{0.0}, which makes the design work both with and without erasure.
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-sim.png}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-sim.PNG}
 	\caption{Simulation information for running simulation}
 	\label{fig:fe-ui-sim}
 \end{figure}
@@ -102,8 +102,8 @@ The interface divides into two primary panels. The left panel collects, manipula
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-code.png}
-	\caption{GRS Code information for simulation}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-code.PNG}
+	\caption{GRS code information for simulation}
 	\label{fig:fe-ui-code}
 \end{figure}
 
@@ -112,7 +112,7 @@ The transformations \code{getMod}, \code{getDual} and \code{getStd} are selected
 For compound codes, the user checks \textit{Enable Compound Codes Construction}, and the corresponding section opens underneath (\Cref{fig:fe-ui-compound}). The selected code above can be added with the \textit{Add} button to the components area. At this stage, the component characteristics are temporarily stored in browser cache for later usage. Later, the components then could be dragged and dropped into the box next to it for the combination. 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-compound.png}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-compound.PNG}
 	\caption{Compound code information for simulation}
 	\label{fig:fe-ui-compound}
 \end{figure}
@@ -130,19 +130,19 @@ Similar to the code information, the GSA list decoding is shown as an example (\
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-gsa.png}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-gsa.PNG}
 	\caption{GSA list decoding information for simulation}
 	\label{fig:fe-ui-gsa}
 \end{figure}
 
-The available decoders per code are summarized in \Cref{tab:decoders}, excepting for GSA and KVA for BCHC, AltC and GopC. These decoding parameters require $k$ to calculate new $t$, which is non-trivial in the interface. Hence, they will be unavailable from the selection. Additionally, the product code \code{ProdC} requires the number of iterations as a decoding parameter, which appears when this code is selected.
+The available decoders per code are summarized in \Cref{tab:decoders}, except for GSA and KVA for BCHC, AltC and GopC. These decoding parameters require $k$ to calculate new $t$, which is non-trivial in the interface. Hence, they are unavailable in the selection. Additionally, the product code \code{ProdC} requires the number of iterations as a decoding parameter, which appears when this code is selected.
 
 \subsection{Plot display}
 \label{sub:fe-ui-plot}
 \Cref{fig:fe-ui-plot} controls the visibility of the simulated results. Toggling \textit{Expand} lists the decoders, whose plots can then be shown or hidden individually. The same applies to the $P_{s,\mathrm{err}}$, $P_{w,\mathrm{tot}}$ (with its components $P_{w,\mathrm{err}}$  and $P_{w,\mathrm{fail}}$), the uncoded bit error and the Shannon limit. The slider \textit{Erasure index} is enabled only if \textit{Enable Erasure Support} was checked in the simulation information (\Cref{sub:fe-ui-sim}). Moving it changes the \textit{Erasure value} and the displayed plots accordingly (\Cref{sub:fe-visual-eras-slider}).
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-plot.png}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-plot.PNG}
 	\caption{Visibility option of data plots}
 	\label{fig:fe-ui-plot}
 \end{figure}
@@ -167,7 +167,7 @@ The available decoders per code are summarized in \Cref{tab:decoders}, excepting
 \Cref{fig:fe-ui-code-info} shows the area where the information of the chosen code is generated by clicking the \textit{Generate Code Info} button. For a linear code, the \textit{Matrix Hash} is stored as an identifier instead of the full matrix, which would be too long. Identical matrices thus map to the same entry, so they are not cached twice. The information is generated in the browser, using only the current parameters of the \textit{Field} and \textit{Code} information (\Cref{sub:fe-ui-field} and \Cref{sub:fe-ui-code}).
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-codeInfo.png}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-codeInfo.PNG}
 	\caption{Code information generation}
 	\label{fig:fe-ui-code-info}
 \end{figure}
@@ -184,24 +184,24 @@ The remaining interactive operations and built-in features are shown in \Cref{fi
 \end{itemize}
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-others.png}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-others.PNG}
 	\caption{WebCECCO other features}
 	\label{fig:fe-ui-others}
 \end{figure}
 
 \subsection{Output messages}
 \label{sub:fe-ui-out-msg}
-The website prints the information, warning or exceptions when executing Wasm modules, as well as the error compilation in terminal directly to user in the small area at the bottom \Cref{fig:fe-ui-out-msg}.
+The website prints the information, warning or exceptions when executing Wasm modules, as well as the compilation errors in the terminal directly to the user in the small area at the bottom \Cref{fig:fe-ui-out-msg}.
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\textwidth]{fig/fe-ui-out-msg.png}
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-out-msg.PNG}
 	\caption{WebCECCO output messages}
 	\label{fig:fe-ui-out-msg}
 \end{figure}
 
 \section{Home logic and workflow}
 \label{sec:fe-ui-workflow}
-This section presents how Web Worker (WWorkers) are used and how new decoding radius for GSA decoding are implemented.
+This section presents how Web Workers (WWorkers) are used and how the new decoding radius for GSA decoding is implemented.
 
 \subsection{Web Worker}
 \label{sub:fe-web-worker}
@@ -247,7 +247,7 @@ The structure of \code{onmessage} in \code{home-services.js} is shown in simplif
 				const wasmRaw = runSimulation(Module, serCfgs);
 				break;
 				case "RUN_EVENT":           /*- loadWasm, getSERData(sim) -*/
-				/* Similiar to GEN_INFO_EVENT */
+				/* Similar to GEN_INFO_EVENT */
 				const wasmData = toPlainSimData(wasmRaw);
 				break;
 			}
@@ -310,7 +310,7 @@ Since $i\geq0$, the bound on $j$ is largest for $i=0$. As \Cref{eq:gsa-ronroth-i
 \end{equation}
 A list size $\ell>\ell_{sat}$ is possible, but it does not give a better $t$ for a fixed $m$. Therefore, the term \textit{saturation} is used instead of \textit{maximum} or \textit{minimum}.
 
-For example, for RSC$[\mathbb{F}_{2^4};15,5]$, inserting $m=2$ generates $\ell=4$ and $t=6$, but inputting $\ell=3$ also yields $m=2$ and $t=6$, or $\ell=6$ results larger $m=3$ but still same $t=6$. Therefore, both derivations could return the new $t$, but the pair $(m,\ell)$ is not optimal. Both should stay as small as possible because its magnitude is proportional to the computation complexity. The determination is left for users. 
+For example, for RSC$[\mathbb{F}_{2^4};15,5]$, inserting $m=2$ generates $\ell=4$ and $t=6$, but inputting $\ell=3$ also yields $m=2$ and $t=6$, or $\ell=6$ results in a larger $m=3$ but still the same $t=6$. Therefore, both derivations could return the new $t$, but the pair $(m,\ell)$ is not optimal. Both should stay as small as possible because their magnitude is proportional to the computation complexity. The determination is left to the user. 
 
 \subsection{KVA strength parameter}
 \label{sub:fe-kva-str}
@@ -384,7 +384,7 @@ Before a WWorker event is started (\Cref{sub:fe-web-worker}), the function \code
 
 \subsection{Polynomial calculation event}
 \label{sub:fe-data-parse-poly}
-Only the calculation of the polynomial vector, with the degree as input, calls the Wasm module that binding corresponding backend function (\Cref{ssub:be-irrPoly-calc}). In the opposite direction, the degree can be extracted directly by the internal logic of the website. The setting \code{poly.vec = "0"} tells the server (\Cref{sub:server-request}) to compile in non-extend mode (\Cref{lst:fe-data-parse-poly}). This Wasm module is bound only in this mode, so redundant compilations of extension cases are avoided.
+Only the calculation of the polynomial vector, with the degree as input, calls the Wasm module that binds the corresponding backend function (\Cref{ssub:be-irrPoly-calc}). In the opposite direction, the degree can be extracted directly by the internal logic of the website. The setting \code{poly.vec = "0"} tells the server (\Cref{sub:server-request}) to compile in non-extend mode (\Cref{lst:fe-data-parse-poly}). This Wasm module is bound only in this mode, so redundant compilations of extension cases are avoided.
 \begin{lstlisting}[style=jsstyle, caption={Break condition for POLY\_CALC\_EVENT}, label={lst:fe-data-parse-poly}]
 	if (UI.polyDegBox.checked) {
 		Config.code.fieldVal = parseInt(UI.field.value);
@@ -427,8 +427,8 @@ Before the break condition of \code{GEN\_INFO\_EVENT} is reached, the code infor
 		setCodeParam("isDual", UI.dualBox.checked);
 		setCodeParam("isSys", UI.stdBox.checked);
 		/* Assertion for subfield-subcode */
-		/* Assertion for maxtrix type */
-		/* Parsing code paramters to Config and ExpConfig */
+		/* Assertion for matrix type */
+		/* Parsing code parameters to Config and ExpConfig */
 		/* Parsing mod types to Config and ExpConfig */	
 	}
 \end{lstlisting}
@@ -500,7 +500,7 @@ Finally, the simulation \code{key} identifies the data when it is stored in the 
 
 \subsection{Storing data to cache}
 \label{sub:fe-data-cache}
-\Cref{lst:fe-global-caches} lists all caches used in the CECCO web application. As mentioned in \Cref{sub:fe-data-parse-run}, \code{dataComps} stores the characteristics of the components of compound codes. The simulation results and the generated code information are stored in \code{dataCache} and \code{infoCache}, respectively. The \code{type} of \code{currTraceKey} determines the plot layout for a single or for multiple datasets. Its \code{value} is described in \Cref{sub:fe-visual-eras-slider}.
+\Cref{lst:fe-global-caches} lists all caches used in the WebCECCO application. As mentioned in \Cref{sub:fe-data-parse-run}, \code{dataComps} stores the characteristics of the components of compound codes. The simulation results and the generated code information are stored in \code{dataCache} and \code{infoCache}, respectively. The \code{type} of \code{currTraceKey} determines the plot layout for a single or for multiple datasets. Its \code{value} is described in \Cref{sub:fe-visual-eras-slider}.
 \begin{lstlisting}[style=jsstyle, caption={Data caches in website}, label={lst:fe-global-caches}]
 	export const dataComps = {};
 	export const dataCache = {};
@@ -521,7 +521,7 @@ The structure of \code{currTrace} is nested: it contains one \code{decoderTrace}
 
 \section{Data visualization}
 \label{sec:fe-visual}
-The simulation results are plotted using Plotly library \cite{plotly}.
+The simulation results are plotted using the Plotly library \cite{plotly}.
 
 \subsection{Plotting types}
 \label{sub:fe-visual-plot-types}

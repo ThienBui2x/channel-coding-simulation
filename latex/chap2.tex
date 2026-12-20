@@ -1,9 +1,9 @@
 \chapter{Backend implementation}
-This chapter describes the C++ functions and a JavaScript (JS) server hosting the WebCECCO. \Cref{fig:be-pipeline} summarizes the approach. On the host machine, the CECCO library and the C++ simulation code are compiled with the \textit{Emscripten C++} (Em++) toolchain (\cite{emscripten}) into \textit{WebAssembly} (Wasm) modules (\cite{w3c-wasm}), which are stored as output files. These modules are then delivered to the user on request through the server. The full or simplified functions are used between the contexts depending on they are short or not. For longer implementation, they are placed in appendix instead.
+This chapter describes the C++ functions and a JavaScript (JS) server hosting the WebCECCO. \Cref{fig:be-pipeline} summarizes the approach. On the host machine, the CECCO library and the C++ simulation code are compiled with the \textit{Emscripten C++} (Em++) toolchain (\cite{emscripten}) into \textit{WebAssembly} (Wasm) modules (\cite{w3c-wasm}), which are stored as output files. These modules are then delivered to the user on request through the server. The full or simplified functions are used between the contexts depending on whether they are short or not. Longer implementations are placed in the appendix instead.
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\textwidth]{fig/be-pipeline.png}
-	\caption{Working pipeline of the CECCO web simulation.}
+	\includegraphics[width=\textwidth]{fig/be-pipeline.PNG}
+	\caption{Working pipeline of the WebCECCO simulation.}
 	\label{fig:be-pipeline}
 \end{figure}
 
@@ -13,12 +13,12 @@ This chapter describes the C++ functions and a JavaScript (JS) server hosting th
 
 \section{WebAssembly and Emscripten toolchain}
 \label{sec:be-wasm-em++}
-Wasm is a low-level binary code format for a portable virtual machine. Its design allows the browser run the downloaded module safely without installation, and the compact binary keeps the transfer from server to browser short \cite{w3c-wasm}.
+Wasm is a low-level binary code format for a portable virtual machine. Its design allows the browser to run the downloaded module safely without installation, and the compact binary keeps the transfer from server to browser short \cite{w3c-wasm}.
 
 To obtain the Wasm binary files from the C++ functions, the Em++ toolchain is used. \textit{Em++'s binding mechanism} (Embind) exposes the C++ functions and data structures to the frontend, so that users can call them and read the bound structures (see \Cref{fig:be-embind-overview}). 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\textwidth]{fig/be-embind-overview.png}
+	\includegraphics[width=\textwidth]{fig/be-embind-overview.PNG}
 	\caption{Embind for a C++ \code{getSERData} to JS interface}
 	\label{fig:be-embind-overview}
 \end{figure}
@@ -35,7 +35,7 @@ Embind must know the structure of every argument and return value. Since it only
 	}
 \end{lstlisting}
 
-\Cref{lst:be-embind-struct-lite} displays nested structure \code{SERConfigs}. One of its child component \code{sim}, having costumed type of \code{SimConfig}, requires additional declaration, by using \code{.field} keywords.
+\Cref{lst:be-embind-struct-lite} displays nested structure \code{SERConfigs}. One of its child component \code{sim}, having custom type of \code{SimConfig}, requires additional declaration, by using \code{.field} keywords.
 \begin{lstlisting}[title={app\_bind.cpp}, caption={Embind for C++  \code{std::vector} data types}, label=lst:be-embind-struct-lite]
 	{
 		emscripten::value_object<SimConfig>("SimConfig")
@@ -47,7 +47,7 @@ Embind must know the structure of every argument and return value. Since it only
 	}
 \end{lstlisting}
 
-The Embind of all necessary structures and functions are described in \code{app\_bind.cpp} (\Cref{lst:be-embind})
+The Embind bindings of all necessary structures and functions are described in \code{app\_bind.cpp} (\Cref{lst:be-embind})
 
 \section{C++ code compilation}
 \label{sec:be-compilation}
@@ -64,7 +64,7 @@ The Wasm binaries are distinguished by defining the finite field and the irreduc
 
 \subsection{Emscripten flags}
 \label{sub:be-em++-flags}
-The following flags to \code{Em++} are passed every compilation:
+The following flags are passed to \code{Em++} at every compilation:
 \begin{itemize}
 	\item \code{-fwasm-exceptions}: uses native Wasm exceptions, so that the \code{throw} of the library, e.g.\ for decoding failures, works in the browser.
 	\item \code{-s WASM=1}: generates the binary \code{.wasm} file and its JS glue loader \code{.js}.
@@ -79,7 +79,7 @@ The following flags to \code{Em++} are passed every compilation:
 
 \subsection{Emscripten compilation}
 \label{sub:be-em++-compilation}
-Accompanying with native C++ compiling flags, CECCO included headers and the necessary finite-field information, the \code{Em++} compilation is invoked as shown in \Cref{lst:be-em++-make}, where \code{SRC\_JS} is the path to the source \code{app\_bind.cpp} and \code{OUT\_JS} is the path to the corresponding output Wasm modules.
+Together with the native C++ compilation flags, the included CECCO headers and the necessary finite-field information, the \code{Em++} compilation is invoked as shown in \Cref{lst:be-em++-make}, where \code{SRC\_JS} is the path to the source \code{app\_bind.cpp} and \code{OUT\_JS} is the path to the corresponding output Wasm modules.
 \begin{lstlisting}[caption={Emscripten make command}, label=lst:be-em++-make]
 	$(OUT_JS): $(SRC_JS)
 	@mkdir -p $(OUT_DIR)
@@ -88,7 +88,7 @@ Accompanying with native C++ compiling flags, CECCO included headers and the nec
 
 \section{C++ code construction}
 \label{subsec:c++-code-construct}
-The global directices are defined in \code{commons.hpp}, while the code construction functions are defined in \code{codes/construct.hpp}. The detailed hierarchy is in \Cref{lst:hierarchy}.
+The global directives are defined in \code{commons.hpp}, while the code construction functions are defined in \code{codes/construct.hpp}. The detailed hierarchy is in \Cref{lst:hierarchy}.
 
 \subsection{Global definitions and directives}
 \label{ssubsec:c++-global-def}
@@ -114,7 +114,7 @@ The global directices are defined in \code{commons.hpp}, while the code construc
 
 \subsection{Code selection via std::variant}
 \label{sub:be-c++-variant}
-The library implements each code family as its own C++ class template. The code family is only chosen at runtime by user, so the simulation needs one common type that can hold any of these codes. \code{std::variant} solves this: the global type \code{SupportedCodes} holds exactly one of all supported codes, and a single call (\code{std::visit} - see \Cref{sub:be-c++-visit}) applies the same operation to whichever code is stored (\Cref{lst:be-variant-lite}). The full list of \code{SupportedCodes} are listed in \Cref{lst:be-variant-full}.
+The library implements each code family as its own C++ class template. The code family is only chosen at runtime by the user, so the simulation needs one common type that can hold any of these codes. \code{std::variant} solves this: the global type \code{SupportedCodes} holds exactly one of all supported codes, and a single call (\code{std::visit} - see \Cref{sub:be-c++-visit}) applies the same operation to whichever code is stored (\Cref{lst:be-variant-lite}). The full list of \code{SupportedCodes} is given in \Cref{lst:be-variant-full}.
 \begin{lstlisting}[title={commons.hpp}, caption={Using \code{std::variant} for supported codes}, label={lst:be-variant-lite}]
 	#if EXTEND_FIELD
 	static_assert(std::is_destructible_v<LinearCode<SUB>>);
@@ -142,7 +142,7 @@ Next, \code{getTypeImpl<T>} (\Cref{lst:be-getTypeImpl-lite}) selects the code fa
 	}
 \end{lstlisting}
 
-Since codes over \code{F} and over \code{SUB} are different types in extension mode, \code{ImplType} (\code{FIELD\_P}: \code{F}, \code{FIELD\_Q}: \code{SUB}) selects the instantiation of the template \code{getTypeImpl} at compile time, which \Cref{lst:getType} shows the approach. This also explains why some code type (e.g.\ \code{LinearCode<>}) are declared twice in the \code{variant} list (\Cref{lst:be-variant-lite}).
+Since codes over \code{F} and over \code{SUB} are different types in extension mode, \code{ImplType} (\code{FIELD\_P}: \code{F}, \code{FIELD\_Q}: \code{SUB}) selects the instantiation of the template \code{getTypeImpl} at compile time, which \Cref{lst:getType} shows the approach. This also explains why some code types (e.g.\ \code{LinearCode<>}) are declared twice in the \code{variant} list (\Cref{lst:be-variant-lite}).
 \begin{lstlisting}[title={construct.hpp}, caption={\code{getType} function}, label={lst:getType}]
 	inline SupportedCodes getType(const CodeConfig& cCfg, ImplType impl = ImplType::FIELD_P) {
 		#if EXTEND_FIELD
@@ -263,7 +263,7 @@ The entry point for simulation function \code{getSERData} has three branches (\C
 
 \subsubsection{Erasure points acquisition}
 \label{ssub:be-get-px}
-Each simulation cycle, calculating error probability for given $E_{b,\mathrm{sup}}/N_0$ range, is repeated for each erasure points $p_x$. It starts at \code{0}, independent of whether the channel supports erasures, and advance by \code{stepPx} up to \code{stopPx}. The channel requires $p_e+p_x\le 1$ at every $E_{b,\mathrm{sup}}/N_0$ point, so the admissible erasure probability is $1-p_e$ and is smallest where $p_e$ is largest. The first $E_{b,\mathrm{sup}}/N_0$ point is the lowest value (giving $p_{e,\max}$). The sweep is therefore capped by $1-p_{e,\max}$, which is valid for all points. \code{getNumOfPxPoints} function shows the described approach (\Cref{lst:be-get-px}).
+Each simulation cycle, calculating error probability for given $E_{b,\mathrm{sup}}/N_0$ range, is repeated for each erasure points $p_x$. It starts at \code{0}, independent of whether the channel supports erasures, and advances by \code{stepPx} up to \code{stopPx}. The channel requires $p_e+p_x\le 1$ at every $E_{b,\mathrm{sup}}/N_0$ point, so the admissible erasure probability is $1-p_e$ and is smallest where $p_e$ is largest. The first $E_{b,\mathrm{sup}}/N_0$ point is the lowest value (giving $p_{e,\max}$). The sweep is therefore capped by $1-p_{e,\max}$, which is valid for all points. \code{getNumOfPxPoints} function shows the described approach (\Cref{lst:be-get-px}).
 \begin{lstlisting}[caption={\code{getNumOfPxPoints} function}, label={lst:be-get-px}]
 	inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
 		double EbN0dB_sup_min = (double)cfg.sim.startEbN0 - 10 * std::log10(res.n) + 10 * std::log10(res.k);
@@ -279,7 +279,7 @@ Each simulation cycle, calculating error probability for given $E_{b,\mathrm{sup
 
 \subsubsection{Error points acquisition}
 \label{ssub:be-get-pe-ps}
-The user then specifies \code{EbN0dB\_start}, \code{EbN0dB\_stop} and \code{EbN0dB\_step}. Each value is converted to the super-channel value \code{EbN0dB\_sup} by compensating the code rate (see \Cref{sub:bg-channel-models}). The prime-symbol error probability \code{pe} follows \Cref{eq:pe-sdmec} and is obtained with the library method \code{get\_pe} of the \textit{AWGN} channel, constructed from \code{EbN0dB\_sup} with fixed parameters $a=0$ and $b=2$ (\Cref{lst:be-get-pe}). It is then converted to the symbol error probability \code{ps} (for extension fields) followed by \Cref{eq:ps-sdmec}, which is realized in \code{symbolErrorProb} function (\Cref{lst:be-get-ps}).
+The user then specifies \code{EbN0dB\_start}, \code{EbN0dB\_stop} and \code{EbN0dB\_step}. Each value is converted to the super-channel value \code{EbN0dB\_sup} by compensating the code rate (see \Cref{sub:bg-channel-models}). The prime-symbol error probability \code{pe} follows \Cref{eq:pe-sdmec} and is obtained with the library method \code{get\_pe} of the \textit{AWGN} channel, constructed from \code{EbN0dB\_sup} with fixed parameters $a=0$ and $b=2$ (\Cref{lst:be-get-pe}). It is then converted to the symbol error probability \code{ps} (for extension fields) following \Cref{eq:ps-sdmec}, which is realized in \code{symbolErrorProb} function (\Cref{lst:be-get-ps}).
 
 \begin{lstlisting}[caption={Structure of the \code{pe} and \code{ps} acquisition}, label={lst:be-get-pe}]
 	AWGN awgn(EbN0dB_sup, 0.0, 2.0);
@@ -315,7 +315,7 @@ In the soft case the channel is used once per bit, so $C_{\text{BI-AWGN}}\le 1$ 
 	};
 \end{lstlisting}
 
-Both cases then compare with $R$ by using an binary-search algorithm with a fixed $E_{b,\mathrm{sup}}/N_0$ range of [\code{lo}; \code{hi}] (in dB) with an approximation iteration of $50$. The returning $E_{b,\mathrm{const}}/N_0$ is compensated with code penalty for the consistency when plotting. (\Cref{lst:be-get-cap-snr}).
+Both cases then compare with $R$ by using a binary-search algorithm with a fixed $E_{b,\mathrm{sup}}/N_0$ range of [\code{lo}; \code{hi}] (in dB) with $50$ iterations. The returning $E_{b,\mathrm{const}}/N_0$ is compensated with code penalty for the consistency when plotting. (\Cref{lst:be-get-cap-snr}).
 \begin{lstlisting}[caption={Structure of getting Shannon limit}, label={lst:be-get-cap-snr}]
 	double lo = -2.0 + 10 * std::log10(R), hi = 30.0;
 	for (int i = 0; i < 50; ++i) {
@@ -331,8 +331,8 @@ Both cases then compare with $R$ by using an binary-search algorithm with a fixe
 The hard-input channel (\Cref{lst:be-chHard}) acts on the full code symbols of type \code{T}, also if they lie in an extension field, and is parametrised with $p_s$ (\Cref{ssub:be-get-pe-ps}).
 \begin{lstlisting}[caption={\code{channelHard} function}, label={lst:be-chHard}]
 	template <class T>
-	inline Vector<T> channelHard(Vector<T>& c, Perr<double>& perr, double ps) {
-		SDMEC<T> channel(ps, perr.px);
+	inline Vector<T> channelHard(Vector<T>& c, double px, double ps) {
+		SDMEC<T> channel(ps, px);
 		return channel(c);
 	}
 \end{lstlisting}
@@ -357,7 +357,7 @@ The soft-input channel (\Cref{lst:be-chSoft}) transmits the code bits over the B
 
 \subsubsection{Decoding schemes}
 \label{ssub:be-dec-schemes}
-\Cref{tab:decoders} shows the available decoding options for supported codes that user could select in the interface. The main points are:
+\Cref{tab:decoders} shows the available decoding options for supported codes that the user can select in the interface. The main points are:
 \begin{itemize}
 	\item \code{ML\_Dec}: runs the Viterbi algorithm internally instead of an exhaustive search (\Cref{sub:bg-vi-hard-dec,sub:bg-vi-soft-dec}). It supports hard and soft input, but compound codes only hard input.
 	\item \code{BD\_Dec}: hard-input bounded-distance decoding for all codes. For cyclic codes it uses the Meggitt decoder (\Cref{sub:bg-meggitt-dec}).
@@ -445,7 +445,7 @@ For each simulation cycle (\Cref{lst:be-prod-sim}), a random message array $\mat
 		auto U = Matrix<T>(k_b, k_a).randomize();
 		auto C = transpose(transpose(U*G_a)*G_b);
 		
-		auto R = channelHard(C, perr, pe);
+		auto R = channelHard(C, perr.px, ps);
 		
 		/* ----- Decoding ----- */
 		for (each iteration point) {
@@ -528,7 +528,7 @@ If the inner decoder throws a decoding failure, the word is not aborted. The blo
 \label{sub:be-sim-err-eval}
 The error evaluation accumulates \code{errorSyms} using $d_H$ to count the differences between $\hat{\mathbf{u}}$ and $\mathbf{u}$. Message symbols over an extension field are first flattened into $m$ symbols of the prime field \code{SUB} (\code{as\_matrix}). Errors are then counted per prime-field symbol, which gives a common basis for all extensions of the same prime field. The total count is therefore \code{codeDim}$\,\times m$, where \code{codeDim} is $k$ for single codes, $k_ak_b$ for ProdC, and $k_o$ for ConcatC.
 
-Next, \code{errorWords} are evaluated by directly comparing the two messages, which its total count increased by $1$ per simulation cycle. The \code{failWords} is evalualted mutually-exclusive to \code{errorWords} cases, accumulating to \code{totalWords}. However, it requires special handling: CECCO signals them via exceptions (\code{throw}), which are caught in a \code{try-catch} block. Consquently, it aborts the remainder of the current iteration, so the counters \code{totalWords} and \code{totalSyms} are updated at the beginning of the loop. Additionally, no \code{errorSyms} events are counted in failure cases. Finally, the simulation stops when the targeted \code{errorWordsGoal} is achieved or \code{totalWords} reaches \code{maxTotalWords}. 
+Next, \code{errorWords} are evaluated by directly comparing the two messages, whose total count increases by $1$ per simulation cycle. \code{failWords} is evaluated mutually exclusively with \code{errorWords}, accumulating to \code{totalWords}. However, it requires special handling: CECCO signals them via exceptions (\code{throw}), which are caught in a \code{try-catch} block. Consequently, it aborts the remainder of the current iteration, so the counters \code{totalWords} and \code{totalSyms} are updated at the beginning of the loop. Additionally, no \code{errorSyms} events are counted in failure cases. Finally, the simulation stops when the targeted \code{errorWordsGoal} is achieved or \code{totalWords} reaches \code{maxTotalWords}. 
 
 \begin{lstlisting}[caption={Simplified error evaluation in \code{simDataPoints} function}, label={lst:be-sim-err-eval}]
 	{
@@ -603,7 +603,7 @@ Hardware implementations of finite-field arithmetic typically store the results 
 
 \section{Node.js server}
 \label{sec:server}
-The server is implemented in \code{server.js} with Node.js and Express (\cite{nodejs-express}). It serves as the connection between the frontend and the Wasm database.
+The server is implemented in \code{server.js} with Node.js and Express (\cite{nodejs-express}). It serves as the connection between the frontend and the compiled Wasm modules.
 
 \subsection{Start and static routes}
 \label{sub:server-start}
@@ -614,7 +614,7 @@ The server is started with command \code{"node\ server.js"} in the terminal and 
 	\item \code{/output} serves the compiled modules. The frontend derives the module location from the field configuration, which matches the directory structure of \Cref{lst:hierarchy}.
 \end{itemize}
 
-\begin{lstlisting}[style=jsstyle, caption={Start and static routes of NodeJS server}, label={lst:server-start}]
+\begin{lstlisting}[style=jsstyle, caption={Start and static routes of the Node.js server}, label={lst:server-start}]
 	const PORT = 3000;
 	app.use(express.static(path.join(ROOT, "public")));
 	app.get("/", (req, res) => res.sendFile(path.join(ROOT, "public/home.html")));
@@ -636,7 +636,7 @@ The requested compilations (jobs) are managed by BullMQ \cite{nodejs-bullmq}, wh
 
 \subsection{Request handling}
 \label{sub:server-request}
-The frontend sends the base field \code{fieldVal}, the polynomial vector \code{polyVec} and the extend field \code{extFieldVal} to \code{POST /wasm}, where the \code{getWasmRequestData} function parses them (\Cref{lst:server-compile}). Next, the \code{makeJobId} function hashes \code{fieldVal} and \code{polyVec} with \code{NodeJS-crypto} into the \code{jobId}, which is used as the key of the job, avoiding duplicate compilations. If a job with this key is already in progress or its \code{module.js} is available, it is reused. A failed job or a missing file is removed and the job is rebuilt. Otherwise the job is added to the queue. In all cases, the server answers with the \code{jobId}.
+The frontend sends the base field \code{fieldVal}, the polynomial vector \code{polyVec} and the extend field \code{extFieldVal} to \code{POST /wasm}, where the \code{getWasmRequestData} function parses them (\Cref{lst:server-compile}). Next, the \code{makeJobId} function hashes \code{fieldVal} and \code{polyVec} with \code{node:crypto} into the \code{jobId}, which is used as the key of the job, avoiding duplicate compilations. If a job with this key is already in progress or its \code{module.js} is available, it is reused. A failed job or a missing file is removed and the job is rebuilt. Otherwise the job is added to the queue. In all cases, the server answers with the \code{jobId}.
 
 \begin{lstlisting}[style=jsstyle, caption={Simplified handling of compilation requests}, label={lst:server-compile}]
 	app.post("/wasm", async (req, res) => {
@@ -657,7 +657,7 @@ The frontend sends the base field \code{fieldVal}, the polynomial vector \code{p
 	});
 \end{lstlisting}
 
-A new job then starts to compile, setting the job state to \code{waiting} and returning users the \code{jobID}. Finished jobs are removed from the queue after 24 hours, failed jobs after 5 minutes. The removal does not delete its files. A repeated request then creates a new job, which finds the existing binary on disk and returns immediately. 
+A new job then starts to compile, setting the job state to \code{waiting} and returning the \code{jobId} to the user. Finished jobs are removed from the queue after 24 hours, failed jobs after 5 minutes. The removal does not delete its files. A repeated request then creates a new job, which finds the existing binary on disk and returns immediately. 
 
 \subsection{Compilation execution}
 \label{sub:server-compile}
@@ -694,7 +694,7 @@ Next, the \code{runCommand} function starts the make process with \code{spawn} a
 
 \subsection{Response and module delivery}
 \label{sub:server-response}
-Receiving the \code{jobID} after request (\Cref{sub:server-request}), user polls the results once per second until the job is finished. The server answers with the job state while the job is \code{waiting} or \code{active}, with the failure reason if it is \code{failed}, and with \code{404} for an unknown job (\Cref{lst:server-response}). For a \code{completed} job, the response is the \code{module.js} loader itself, which the frontend recognizes by its content type. The \code{cout} and \code{cerr} of the C++ simulation are also redirected to the frontend log.
+After receiving the \code{jobId} (\Cref{sub:server-request}), the user polls the results once per second until the job is finished. The server answers with the job state while the job is \code{waiting} or \code{active}, with the failure reason if it is \code{failed}, and with \code{404} for an unknown job (\Cref{lst:server-response}). For a \code{completed} job, the response is the \code{module.js} loader itself, which the frontend recognizes by its content type. The \code{cout} and \code{cerr} of the C++ simulation are also redirected to the frontend log.
 
 \begin{lstlisting}[style=jsstyle, caption={Response to compilation request from users}, label={lst:server-response}]
 	app.get("/wasm/:id", async (req, res) => {

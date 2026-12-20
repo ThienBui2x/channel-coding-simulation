@@ -45,7 +45,7 @@ Moreover, the same rules apply to the prime field $\mathbb{F}_p$. Elements are t
 
 \subsection{Cyclotomic cosets}
 \label{sub:bg-cyclo-cosets}
-Let $\alpha$ belong to a finite field $\mathbb{F}_p$, and $\beta$ be a primitive element of it. Thus, every non-zero $\alpha$ is $\beta^s$ for some $s$. The \textit{$p$-cyclotomic coset of $s$ modulo $n$} is
+Let $\alpha$ belong to a finite field $\mathbb{F}_q$, and $\beta$ be a primitive element of it. Thus, every non-zero $\alpha$ is $\beta^s$ for some $s$. The \textit{$p$-cyclotomic coset of $s$ modulo $n$} is
 \begin{equation}
 	C_s=\{\,s,\;sp,\;sp^2,\;\dots,\;sp^{d-1}\,\}\bmod n,
 	\label{eq:cyclo-cosets}
@@ -54,10 +54,10 @@ where $d$ is the smallest positive integer with $sp^d\equiv s \pmod n$. Distinct
 
 \section{Channel coding}
 \label{sec:bg-channel-coding}
-This section describes the channels models and their capacity used in the project. Unless cited otherwise, the material in this section follows the standard treatment of Senger \cite[Ch.~2]{SengerBookChapter}.
+This section describes the channel models and their capacity used in the project. Unless cited otherwise, the material in this section follows the standard treatment of Senger \cite[Ch.~2]{SengerBookChapter}.
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\textwidth]{fig/bg-comm-channel.png}
+	\includegraphics[width=\textwidth]{fig/bg-comm-channel.PNG}
 	\caption{Communication channel (redrawn from Fig.~1.1 in \cite{HuffmanPlessECC})}
 	\label{fig:bg-comm-channel}
 \end{figure}
@@ -92,14 +92,14 @@ If input and output share the same set of $q$ symbols, the channel is modelled a
 	\centering
 	\begin{subfigure}[t]{0.45\textwidth}
 		\centering
-		\includegraphics[width=0.85\textwidth]{fig/bg-sdmc.png}
+		\includegraphics[width=0.85\textwidth]{fig/bg-sdmc.PNG}
 		\caption{SDMC}
 		\label{fig:bg-sdmc}
 	\end{subfigure}
 	\hfill
 	\begin{subfigure}[t]{0.45\textwidth}
 		\centering
-		\includegraphics[width=0.85\textwidth]{fig/bg-sdmec.png}
+		\includegraphics[width=0.85\textwidth]{fig/bg-sdmec.PNG}
 		\caption{SDMEC}
 		\label{fig:bg-sdmec}
 	\end{subfigure}
@@ -160,7 +160,7 @@ A \textit{generator matrix} $\mathbf{G}$ of $\mathcal{C}[\mathbb{F}_q;n,k]$ is a
 
 \subsection{Encoding}
 \label{sub:bg-intro-enc}
-This is a a one-to-one mapping from information messages $\mathbf{u} \in \mathbb{F}_q^{k}$ to codewords in $\mathcal{C}$, defined by
+This is a one-to-one mapping from information messages $\mathbf{u} \in \mathbb{F}_q^{k}$ to codewords in $\mathcal{C}$, defined by
 \begin{equation}
 	\mathbb{F}_q^{k} \to \mathcal{C}, \qquad
 	\mathbf{u} \mapsto \mathbf{uG}.
@@ -238,7 +238,7 @@ The \textit{MacWilliams identity} relates the $A^{(\mathcal{C})}(x)$ to that of 
 \label{sec:bg-lin-code-families}
 This section introduces the code families used in our simulation framework. For each family, we give the construction, the parameters $\mathcal{C}[\mathbb{F}_q;n,k]$ with $d_{\min}$, and its dual code (if it exists). Different decoders are introduced separately in \Cref{sec:bg-linear-code-dec}. Each subsection follows a different source, which is cited at its beginning, and proofs are omitted.
 
-\subsection{Repetition and Single parity-check codes}
+\subsection{Repetition and single parity-check codes}
 \label{sub:bg-rep-spc}
 Following \cite[Sect.~3.4 and Sect.~4.3]{SengerBookChapter}, we introduce the \textit{repetition} code (RepC) and its dual, \textit{single parity-check} code (SPCC).
 
@@ -259,9 +259,9 @@ so the codewords are the constant vectors $(a,a,\dots,a)$, $a\in\mathbb{F}_q$. A
 	\in \mathbb{F}_q^{(n-1)\times n}.
 	\label{eq:rep-Hmat}
 \end{equation}
-where $-1$ are replaced by $1$ in binary case, since only two codewords $\mathbf 0$ and $\mathbf 1$ are available.
+where $-1$ is replaced by $1$ in the binary case, since only two codewords $\mathbf 0$ and $\mathbf 1$ are available.
 
-The dual of the RepC is the SPPC 
+The dual of the RepC is the SPCC 
 \begin{equation}
 	\mathcal{C}^\perp=\Big\{\mathbf c\in\mathbb{F}_q^n : \textstyle\sum_{i=0}^{n-1} c_i=0\Big\},
 	\label{eq:spcc-def}
@@ -278,7 +278,7 @@ HamC are \textit{single-error-correcting} codes with a very simple structure: it
 	\label{eq:hamc}
 \end{equation}
 
-The \textit{Hamming balls} of radius $(t_{max}=1)$ around the codewords cover the whole space $\mathbb{F}_q^n$, thus they are therefore \textit{perfect} codes. For $p=2$, the columns are all non-zero binary $s$-tuples and $n=2^s-1$. For $s=3$ we obtain the $\mathcal{C}[\mathbb{F}_2;7,4]$ code
+The \textit{Hamming balls} of radius $(t_{max}=1)$ around the codewords cover the whole space $\mathbb{F}_q^n$, thus they are \textit{perfect} codes. For $p=2$, the columns are all non-zero binary $s$-tuples and $n=2^s-1$. For $s=3$ we obtain the $\mathcal{C}[\mathbb{F}_2;7,4]$ code
 \begin{equation}
 	\mathbf{H}_3=
 	\begin{bmatrix}
@@ -330,7 +330,7 @@ which places the message in the last $k$ coordinates. The \textit{parity-check p
 
 \subsection{Bose--Chaudhuri--Hocquenghem codes}
 \label{sub:bg-bch}
-Following \cite[Sect.~5.1]{HuffmanPlessECC}, \textit{Bose--Chaudhuri--Hocquenghem codes} codes (BCHC) are cyclic codes (\Cref{sub:bg-cyclic-codes}) designed to exploit the BCH bound. Let $\gcd(n,p)=1$ and let $\alpha$ be a primitive $n$-th root of unity in $\mathbb{F}_{p^m}$ . For a start index $b$ and a designed distance $2\le\delta\le n$, the \textit{defining set} is
+Following \cite[Sect.~5.1]{HuffmanPlessECC}, \textit{Bose--Chaudhuri--Hocquenghem codes} (BCHC) are cyclic codes (\Cref{sub:bg-cyclic-codes}) designed to exploit the BCH bound. Let $\gcd(n,p)=1$ and let $\alpha$ be a primitive $n$-th root of unity in $\mathbb{F}_{p^m}$ . For a start index $b$ and a designed distance $2\le\delta\le n$, the \textit{defining set} is
 \begin{equation}
 	T = C_b \cup C_{b+1} \cup \dots \cup C_{b+\delta-2},
 	\label{eq:bch-def-T}
@@ -346,7 +346,7 @@ The code is called \textit{narrow-sense} if $b=1$, and \textit{primitive} if $n=
 
 \subsection{Reed--Solomon codes}
 \label{sub:bg-rs}
-Following \cite[Sect.~5.2]{HuffmanPlessECC}, let $n\mid(q-1)$. The \textit{Reed--Solomon} codes (RSC) over $\mathbb{F}_q$ is the BCH-type code whose defining set is not enlarged by cyclotomic cosets. Since $\mathrm{ord}_n(p)=1$, all $p$-cyclotomic cosets modulo $n$ have size $1$, so the defining set is simply the run $T=\{b,b+1,\dots,b+\delta-2\}$ modulo $n$. Hence $|T|=\delta-1$ and $k=n-\delta+1$. The BCH bound gives $d_{\min}\ge\delta=n-k+1$ and the Singleton bound gives $d_{\min}\le n-k+1$, so $d_{\min}=n-k+1$, i.e., RS codes are \textit{maximum distance separable} (MDS). If $\alpha\in\mathbb{F}_q$ has order $n$ and $b=1$, the code is narrow-sense and can be written in evaluation form,
+Following \cite[Sect.~5.2]{HuffmanPlessECC}, let $n\mid(q-1)$. The \textit{Reed--Solomon} code (RSC) over $\mathbb{F}_q$ is the BCH-type code whose defining set is not enlarged by cyclotomic cosets. Since $\mathrm{ord}_n(p)=1$, all $p$-cyclotomic cosets modulo $n$ have size $1$, so the defining set is simply the run $T=\{b,b+1,\dots,b+\delta-2\}$ modulo $n$. Hence $|T|=\delta-1$ and $k=n-\delta+1$. The BCH bound gives $d_{\min}\ge\delta=n-k+1$ and the Singleton bound gives $d_{\min}\le n-k+1$, so $d_{\min}=n-k+1$, i.e., RS codes are \textit{maximum distance separable} (MDS). If $\alpha\in\mathbb{F}_q$ has order $n$ and $b=1$, the code is narrow-sense and can be written in evaluation form,
 \begin{equation}
 	\mathcal{C}=\big\{(u(1),u(\alpha),\dots,u(\alpha^{n-1})) \;:\; u\in\mathbb{F}_q[x],\ \deg u<k\big\}.
 	\label{eq:rs-def}
@@ -390,7 +390,7 @@ Since every row of $\mathbf{H}$ expands into $m$ rows over $\mathbb{F}_p$, and a
 
 \subsection{Goppa codes}
 \label{sub:bg-gop}
-Following \cite[Sect.~12.3]{MacWilliamsECC}, Goppa codes (GopC) is specified by a \textit{Goppa polynomial}, which directly yields a lower bound on the minimum distance.
+Following \cite[Sect.~12.3]{MacWilliamsECC}, Goppa codes (GopC) are specified by a \textit{Goppa polynomial}, which directly yields a lower bound on the minimum distance.
 
 Let $q=p^m$, let $L=(a_0,\dots,a_{n-1})$ be distinct elements of $\mathbb{F}_q$, and let $g(x)\in\mathbb{F}_q[x]$ be a polynomial of degree $s$ with $g(a_i)\neq0$ for all $i$. The \textit{Goppa code} over $\mathbb{F}_p$ is
 \begin{equation}
@@ -415,7 +415,7 @@ Following \cite[Sect.~1.9]{HuffmanPlessECC}, the Golay codes (GolC) are the only
 
 \subsection{Product codes}
 \label{sub:bg-prod}
-Following \cite[Sect.~4.7]{LinCostelloECC}, product codes (ProdC) construct long codes from two short component codes. Let $\mathcal{C}_a[\mathbb{F}_q;n_a,k_a]$ with $d_a$ and $\mathcal{C}_b[\mathbb{F}_q;n_b,k_b]$ with $d_b$ be two linear codes over the same field. The \textit{product code} $\mathcal{C}_a\times\mathcal{C}_b$ is the linear code $\mathcal{C}[\mathbb{F}_q;n_an_b,k_ak_b]$ whose codewords are arrays of $n_b$ rows and $n_a$ columns, in which every row is a codeword of $\mathcal{C}_a$ and every column is a codeword of $\mathcal{C}_b$ (\Cref{fig:bg-prodc}). Its information symbols is $k_ak_b$ and minimum distance is $d_ad_b$.
+Following \cite[Sect.~4.7]{LinCostelloECC}, product codes (ProdC) construct long codes from two short component codes. Let $\mathcal{C}_a[\mathbb{F}_q;n_a,k_a]$ with $d_a$ and $\mathcal{C}_b[\mathbb{F}_q;n_b,k_b]$ with $d_b$ be two linear codes over the same field. The \textit{product code} $\mathcal{C}_a\times\mathcal{C}_b$ is the linear code $\mathcal{C}[\mathbb{F}_q;n_an_b,k_ak_b]$ whose codewords are arrays of $n_b$ rows and $n_a$ columns, in which every row is a codeword of $\mathcal{C}_a$ and every column is a codeword of $\mathcal{C}_b$ (\Cref{fig:bg-prodc}). Its number of information symbols is $k_ak_b$ and its minimum distance is $d_ad_b$.
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.45\textwidth]{fig/bg-prodc.PNG}
@@ -433,7 +433,7 @@ Following \cite[Sect.~15.1]{LinCostelloECC}, concatenated coding constructs long
 
 \begin{figure}[ht]
 	\centering
-	\includegraphics[width=1\textwidth]{fig/bg-conc.png}
+	\includegraphics[width=1\textwidth]{fig/bg-conc.PNG}
 	\caption{Communication system using a concatenated code (redrawn from Fig.~15.1 in \cite[Sect.~15.1]{LinCostelloECC}).}
 	\label{fig:bg-conc}
 \end{figure}
@@ -444,7 +444,7 @@ Decoding runs in the reverse order. Each received block is first decoded indepen
 
 \section{Linear code decoding}
 \label{sec:bg-linear-code-dec}
-This section introduced various algorithm decoding that used in this project for the mentioned linear code families (\Cref{sec:bg-lin-code-families}). Each subsection follows a different source, which is cited at its beginning, and proofs are omitted.
+This section introduces the decoding algorithms used in this project for the mentioned linear code families (\Cref{sec:bg-lin-code-families}). Each subsection follows a different source, which is cited at its beginning, and proofs are omitted.
 
 \subsection{Syndrome-based hard-input ML decoding}
 \label{sub:bg-ml-dec}
@@ -631,7 +631,7 @@ Here the vertex labels no longer store the cost of the cheapest partial path. Th
 \label{sub:bg-bp-dec}
 Following \cite[Sect.~17.6.4]{LinCostelloECC}, belief propagation (BP) decoding, in the form of the sum-product algorithm (SPA), is an iterative symbol-by-symbol soft-in soft-out decoder that works on the sparse parity-check matrix $\mathbf{H}$ of the code. It is the standard decoder of low-density parity-check codes (LDPCC), which are not treated further in this work. In every iteration, the reliability of each code bit, expressed as LLR (\Cref{sub:bg-vi-soft-dec}), is updated with the help of the parity-check equations, and the result serves as input of the next iteration. The decoder stops when $\mathbf{H}\hat{\mathbf{c}}^T=\mathbf{0}$ or when a maximum number of iterations is reached, and the hard decisions are taken from the final reliabilities.
 
-The parity-check equations of $\mathbf{H}$ can be represented as a factor graph. If this graph is cycle-free, the SPA computes the exact symbol-wise marginals with a two-pass schedule, and every message is final; the BCJR algorithm is the special case on a trellis. In general, the factor graph of $\mathbf{H}$ contains cycles, so the messages are not final, and iterating the same update rules (loopy BP) only yields approximate marginals \cite[Ch.~12]{CodingTheorySlides}.. This works well if there are only few short cycles, which is a main design criterion for LDPC codes. BP thus approximates symbol-wise MAP decoding. Since ML decoding minimizes the frame error probability, its curve is a lower bound for the BP curve of the same code.
+The parity-check equations of $\mathbf{H}$ can be represented as a factor graph. If this graph is cycle-free, the SPA computes the exact symbol-wise marginals with a two-pass schedule, and every message is final; the BCJR algorithm is the special case on a trellis. In general, the factor graph of $\mathbf{H}$ contains cycles, so the messages are not final, and iterating the same update rules (loopy BP) only yields approximate marginals \cite[Ch.~12]{CodingTheorySlides}. This works well if there are only few short cycles, which is a main design criterion for LDPC codes. BP thus approximates symbol-wise MAP decoding. Since ML decoding minimizes the frame error probability, its curve is a lower bound for the BP curve of the same code.
 
 \subsection{Reed-based algorithm for hard-input recursive decoding}
 \label{sub:bg-rec-dec}
@@ -743,7 +743,7 @@ The decoder computes $S(x)$ from $\mathbf r$, solves the key congruence for $\si
 
 \subsection{Generalized minimum distance decoding}
 \label{sub:bg-gmd-dec}
-Following \cite[Sect.~12.2]{RonRothECC}, the generalized minimum distance (GMD) decoder decodes a ConcatC (\Cref{sub:bg-concat}) using reliability information from the inner decoder. In contrast to a hard-decision outer decoder, which treats all inner decisions equally, GMD ranks them by reliability. It combines a nearest-codeword decoder for the inner code with a bounded-distance errors-and-erasures decoder for the outer code, which is run repeatedly with an increasing number of erased symbols. For every error pattern of $w_H$ less than $d_id_o/2$ is corrected by at least one of these runs.
+Following \cite[Sect.~12.2]{RonRothECC}, the generalized minimum distance (GMD) decoder decodes a ConcatC (\Cref{sub:bg-concat}) using reliability information from the inner decoder. In contrast to a hard-decision outer decoder, which treats all inner decisions equally, GMD ranks them by reliability. It combines a nearest-codeword decoder for the inner code with a bounded-distance errors-and-erasures decoder for the outer code, which is run repeatedly with an increasing number of erased symbols. Every error pattern of weight $w_H$ less than $d_id_o/2$ is corrected by at least one of these runs.
 
 Each inner decision carries a reliability value: a more reliable inner decision is trusted more by the outer decoder, and a failed inner decoding gives reliability zero. The outer symbols are sorted by increasing reliability, with ties broken randomly. The first run erases nothing, and each further run erases the two least reliable symbols not yet erased, as long as the number of erasures stays below $d_o$. Every successful run yields a candidate codeword, scored by the summed reliabilities of the symbols in which it differs from the received word. The candidate with the lowest score is returned, and a decoding failure is declared if every run fails.
 
