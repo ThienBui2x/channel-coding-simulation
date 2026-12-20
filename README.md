@@ -65,7 +65,8 @@ The documentation follows the section layout of the thesis report:
 - **Product codes** and **concatenated codes** built from component codes
 - Linear convolutional codes
 - Linear code decoders: ML/BD, s/s-MAP, Recursive, LC-OS, Belief-Propagation, Patterson decoding
-- Some other list decoders: GSA, KVA, Viterbi list decoding
+- List decoders: GSA, KVA
+- GMD decoding for concatenated codes
 
 ### Channel and error evaluation
 
