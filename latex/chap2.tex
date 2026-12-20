@@ -494,7 +494,7 @@ The code pair of a concatenated code (\Cref{sub:bg-concat}) is checked as for pr
 					auto y_hard = (llr_b[t] < 0) ? SUB(1) : SUB(0);
 					if (y_hard != c_hat_b[t]) ++dist;
 				}
-				w.set_component(b, double(n_i) - dist);
+				w.set_component(b, std::tanh(std::max(lambda, 0.0) / 2.0));
 				Matrix<SUB> col(inner.encinv(c_hat_b));
 				col.transpose();
 				D.set_submatrix(0, b, col);
@@ -515,12 +515,12 @@ The code pair of a concatenated code (\Cref{sub:bg-concat}) is checked as for pr
 
 In each simulation cycle (\Cref{lst:be-concat-sim}), the outer code encodes a random message over $\mathbb{F}_q$, and \code{as\_matrix} expands each of the $n_o$ outer symbols into an $m$-tuple over $\mathbb{F}_p$. These tuples form the rows of a matrix, so a single multiplication with the generator matrix of the inner code yields all inner codewords at once, giving the matrix codeword $\mathbf{C}$. The $b$-th row \code{c\_b}, which corresponds to the $b$-th outer symbol, is sent through the BI-AWGN channel (\Cref{lst:be-chSoft}). This yields a real-valued vector \code{llr\_b} for the soft inner decoding.
 
-The inner decoder returns symbols, not real values, so it provides no reliability information itself. The reliability $w_b$ for the outer decoder is therefore derived from the hard-sliced LLRs (the sign of each entry of \code{llr\_b}). Let $dist$ be the $d_H(\mathbf{y},\mathbf{\hat{c}})$. Then
+The inner decoder returns symbols, not real values, so it provides no reliability information itself. Before the simulation, all $2^m$ inner candidate codewords are therefore computed once and stored. After the first inner decoding stage, these candidates are scored against \code{llr\_b} to calculate the reliability $w_b$ for the outer decoder. Let $\lambda$ be the cost difference between the second-best inner candidate and the decoded inner candidate. Then
 \begin{equation}
-	w_b = n_i - dist,
+	w_b = \tanh(\max(\lambda,0)/2),
 	\label{eq:reliability-concatc}
 \end{equation}
-because in CECCO a larger $w_b$ means that the outer decoder trusts the block more.
+so $w_b\in[0,1)$ and a larger $w_b$ means that the outer decoder trusts the block more. This enumeration is guarded by $m\le10$; for larger $m$, the fallback $w_b=n_i-dist$ is used, where $dist=d_H(\mathbf{y},\mathbf{\hat{c}})$. A real receiver would obtain such reliabilities from a soft-output (SISO) inner decoder instead of storing all candidates.
 
 If the inner decoder throws a decoding failure, the word is not aborted. The block gets $w_b = 0$ and is not counted in \code{failWords}. Afterwards, the columns of $\mathbf{D}$ are read as symbols of $\mathbb{F}_q$ (\code{as\_vector}) and passed together with the reliabilities $\mathbf{w}$ to \code{dec\_GMD} (\Cref{sub:bg-gmd-dec}), which erases the least reliable blocks and corrects the remaining errors. If no valid outer codeword is found, \code{dec\_GMD} throws a decoding failure.
 

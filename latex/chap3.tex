@@ -148,7 +148,7 @@ The available decoders per code are summarized in \Cref{tab:decoders}, excepting
 	\label{fig:fe-ui-plot}
 \end{figure}
 
-\Cref{fig:fe-ui-plot-single} shows a use case with a single dataset. The simulated $p_s$ values (\Cref{ssub:be-get-pe-ps}) are annotated at the top of the plot. In contrast, \Cref{fig:fe-ui-plot-multi} shows no $p_s$ annotation, because plots with different $E_b/N_0$ ranges can be selected. The uncoded curve is also hidden. The x-axis shows only the values$E_{b,\mathrm{const}}/N_0$, while the Shannon limit and the $p_s$ values are calculated from the $E_{b,\mathrm{sup}}/N_0$ values. For consistency, the Shannon limit is compensated by the code rate penalty before it is plotted on the x-axis. The y-axis always shows the SER, even for binary codes, so that one plot layout fits all cases.
+\Cref{fig:fe-ui-plot-single} shows a use case with a single dataset. The uncoded error probabilities $p_e$, obtained directly from the unconstrained AWGN channel at $E_{b,\mathrm{const}}/N_0$ and stored in \code{peVals}, are annotated at the top of the plot. In contrast, \Cref{fig:fe-ui-plot-multi} shows no $p_e$ annotation, because plots with different $E_b/N_0$ ranges can be selected. The uncoded curve is also hidden. The x-axis shows only the values $E_{b,\mathrm{const}}/N_0$, while the Shannon limit is calculated from the $E_{b,\mathrm{sup}}/N_0$ values. For consistency, the Shannon limit is compensated by the code rate penalty before it is plotted on the x-axis. The y-axis always shows the SER, even for binary codes, so that one plot layout fits all cases.
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.85\textwidth]{fig/fe-plot-single.png}
@@ -322,15 +322,15 @@ From \Cref{sub:bg-kva-dec}, evaluating \Cref{eq:kv-theta} for a fixed pair $(m,\
 	B=\frac{q-1}{\ell+1},
 	\label{eq:kv-theta-AB}
 \end{equation}
-where $q$ is the alphabet size of the code. For $\bar m=0$ this is exactly the GSA case. For GRS codes over a large alphabet, $B$ is large, which flattens $\Theta$ and requires comparatively large $(m,\ell)$ before $\bar m>0$ helps; this makes simulation expensive. For a subfield subcode, $q$ is the size of the small alphabet, so $B$ is much smaller and a gain appears already for small $(m,\ell)$. \Cref{fig:fe-kva-compare} compares a GRSC over $\mathbb F_8$ with its subcode AltC ($R'=2/7$, $\ell=5$, $m=4$).
+where $q$ is the alphabet size of the code. For $\bar m=0$ this is exactly the GSA case. For GRS codes over a large alphabet, $B$ is large, which flattens $\Theta$ and requires comparatively large $(m,\ell)$ before $\bar m>0$ helps; this makes simulation expensive. For a subfield subcode, $p$ is the size of the small alphabet, so $B$ is much smaller and a gain appears already for small $(m,\ell)$. \Cref{fig:fe-kva-compare} compares a GRSC over $\mathbb F_8$ with its subcode AltC ($R'=2/7$, $\ell=5$, $m=4$).
 
 \pgfmathsetmacro{\q}{8}      % |Phi|: size of the big field
 \pgfmathsetmacro{\Rp}{2/7}    % R' of the parent GRS code
 \pgfmathsetmacro{\L}{5}
 \pgfmathsetmacro{\m}{4}
 \pgfmathsetmacro{\A}{2*\m - \L*\Rp - \m*(\m+1)/(\L+1)}
-\pgfmathsetmacro{\B}{(\q-1)/(\L+1)} % B with Q
-\pgfmathsetmacro{\Bs}{(2-1)/(\L+1)}	% B with q 
+\pgfmathsetmacro{\B}{(\q-1)/(\L+1)} % B with q
+\pgfmathsetmacro{\Bs}{(2-1)/(\L+1)}	% B with p
 
 \begin{figure}[H]
 	\centering
@@ -489,7 +489,7 @@ First, \code{newName} is built from the code type and its tag in the format $[\m
 	\item \code{codeLen} and \code{codeDim}: are reserved for future use.
 	\item \code{lenPerr}: counts the number of $p_x$ points from simulation. If it equals $1$, the erasure feature is disabled.
 	\item \code{EbN0\_const}: is used to reconstruct the $x$-axis, because the Wasm data contain only the error arrays for the $y$-axis.
-	\item \code{peVals}: is used to display the corresponding $p_e/p_s$ as an annotation of each error point (\Cref{fig:fe-ui-plot-single}).
+	\item \code{peVals}: stores the uncoded error probabilities $p_e$ from CECCO \code{get\_pe()}, displayed as an annotation of each error point (\Cref{fig:fe-ui-plot-single}).
 	\item \code{Shannons}: holds the $E_{b,\mathrm{const}}/N_0$ (in dB) of the Shannon limit for each $p_x$ point.
 	\item \code{decType}: is used to toggle the visibility of the different decoder types (\Cref{fig:fe-ui-plot}).
 	\item \code{infoKey}: is used to show the matching code information when the data is plotted. The key is unique for each code information, which avoids duplicates in the cache.
@@ -526,12 +526,12 @@ The simulation results are plotted using Plotly library \cite{plotly}.
 
 \subsection{Plotting types}
 \label{sub:fe-visual-plot-types}
-The function \code{plotSingleData} (\Cref{lst:fe-plotSingleData}) plots a single dataset. First, the currently displayed traces are removed. Next, the uncoded curve is added, for binary codes only. Then the error traces in \code{perrArr} at the index \code{pxIdx} (\Cref{sub:fe-data-handle-new}) are added one by one. Finally, the Shannon limit is added, and \code{currTraceKey} is marked with the type \code{"single"}. Multiple datasets are plotted in the same way, except that the uncoded curve is omitted.
+The function \code{plotSingleData} (\Cref{lst:fe-plotSingleData}) plots a single dataset. First, the currently displayed traces are removed. Next, the uncoded curve and its $p_e$ annotation are added, for binary codes only, including subfield codes over $\mathbb{F}_2$ such as binary BCH, Alternant and Goppa codes; both are hidden for non-binary codes and when the uncoded option is unticked. Then the error traces in \code{perrArr} at the index \code{pxIdx} (\Cref{sub:fe-data-handle-new}) are added one by one. Finally, the Shannon limit is added, and \code{currTraceKey} is marked with the type \code{"single"}. Multiple datasets are plotted in the same way, except that the uncoded curve is omitted.
 \begin{lstlisting}[style=jsstyle, caption={Simplified \code{plotSingleData} function}, label={lst:fe-plotSingleData}]
 	export function plotSingleData(dataBase, pxIdx) {
 		clearCurrTraces();
-		if (dataBase.fieldVal === 2 && dataBase.polyDeg === 1)
-		traces.push(...addUncodedToTraces(dataBase.EbN0_const));
+		if (isBinaryCode(dataBase))
+		traces.push(...addUncodedToTraces(dataBase.EbN0_const, dataBase.peVals));
 		for (const errKey of Type.errors) {	
 			const trace = dataBase.perrArr[pxIdx][errKey].trace;
 			currTrace[dataBase.decType][errKey].traces.push(trace); 
@@ -557,7 +557,7 @@ When erasure is enabled, the slider changes \code{pxIdx}, the position index in 
 
 \subsection{Uncoded curve}
 \label{sub:fe-visual-type-uncoded}
-The uncoded curve serves as the reference of the single plot for the binary field. It shows the $p_e$ of uncoded BPSK over the AWGN channel (\Cref{eq:pe-sdmec}). In contrast to the coded curves, it is evaluated directly at the constituent $E_b/N_0$ of the $x$-axis. Since JS has no built-in \code{erfc} function, a Chebyshev approximation is used \cite[Sect.~6.2]{NumericalRecipes} (\Cref{lst:fe-visual-uncoded}).
+The uncoded curve serves as the reference of the single plot for binary codes, including subfield codes over $\mathbb{F}_2$. It shows the $p_e$ of uncoded BPSK over the AWGN channel (\Cref{eq:pe-sdmec}), and the same $p_e$ values are annotated at the top of the plot. In contrast to the coded curves, it is evaluated directly at the constituent $E_b/N_0$ of the $x$-axis. Since JS has no built-in \code{erfc} function, a Chebyshev approximation is used \cite[Sect.~6.2]{NumericalRecipes} (\Cref{lst:fe-visual-uncoded}).
 \begin{lstlisting}[style=jsstyle, caption={\code{erfc} function}, label={lst:fe-visual-uncoded}]
 	function erfc(x) {
 		const z = Math.abs(x);
