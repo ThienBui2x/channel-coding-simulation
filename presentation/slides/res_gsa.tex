@@ -1,0 +1,59 @@
+% ---------- overlay 1: introduction ----------
+\only<1>{%
+	\begin{plainblock}[Guruswami-Sudan algebraic list decoding of GRS codes:][mittelblau!10]
+		\begin{itemize}
+			\item It could correct errors with $t \geq t_{\max}$.
+			\item The parameters \emph{multiplicity} ($m$) and \emph{list size} ($\ell$) follow Huffman and Pless~\cite{HuffmanPlessECC} and Roth~\cite{RonRothECC} and determine $t$.
+		\end{itemize}
+\end{plainblock}}
+
+% ---------- overlays 2-5: use case + accumulating curves ----------
+\only<2->{%
+	\begin{plainblock}[][mittelblau!10]
+		{\bfseries Use case:} simulating various $(m,\ell)$ of GSA decoding
+		for RS $[\mathbb{F}_{16};15,5]$ ($t_{\max}=5$).
+\end{plainblock}}
+
+\only<2->{%
+	\vspace{-0.6em}
+	\begin{columns}[T]
+		% ---------- LHS: decoder interface ----------
+		\column{0.44\linewidth}
+		\centering
+		\only<2>{\fbox{\includegraphics[width=0.97\linewidth]{figures/res_gsa1.PNG}}}%
+		\only<3>{\fbox{\includegraphics[width=0.97\linewidth]{figures/res_gsa2.PNG}}}%
+		\only<4>{\fbox{\includegraphics[width=0.97\linewidth]{figures/res_gsa3.PNG}}}%
+		\only<5>{\fbox{\includegraphics[width=0.97\linewidth]{figures/res_gsa4.PNG}}}
+		
+		\medskip
+		
+		\only<2>{%
+			\includegraphics[height=2cm]{figures/res_gsa_qr.PNG}\\[0.3em]
+			{\small GSA decoding with (m=1, $\ell$=2)}}
+		\only<3>{\begin{plainblock}[Remark:][mittelblau!10]
+				$t > t_{\max}$.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Remark:][mittelblau!10]
+				Identical to $(2,3)$, but the computation time increases.
+		\end{plainblock}}
+		\only<5>{\begin{plainblock}[Remark:][mittelblau!10]
+				$t = 7$, but traded off against a huge simulation time.
+		\end{plainblock}}
+		
+		% ---------- RHS: plot, curves accumulate ----------
+		\column{0.53\linewidth}
+		\setlength{\axh}{0.62\linewidth}
+		\begingroup
+		\pgfplotsset{every axis legend/.append style={font=\scriptsize}}
+		\begin{tikzpicture}
+			\input{plots/pgf_layout_WER.tex}
+			\only<2>{\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_BD.tex}}
+			\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_GSA_m1_l2.tex}
+			\only<3>{\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_GSA_m2_l3.tex}}
+			\only<4->{\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_GSA_m4_l5.tex}}
+			\only<5>{\input{plots/RS_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_k__5__px0_wordTot_GSA_m8_l15.tex}}
+		\end{axis}
+	\end{tikzpicture}
+	\endgroup
+\end{columns}
+}

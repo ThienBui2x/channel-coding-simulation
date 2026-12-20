@@ -1,0 +1,34 @@
+% ---------- one simulation cycle ----------
+\begin{plainblock}[One simulation cycle:][orange!10]
+	\centering
+	\tikz[>=Triangle, node distance=0.9cm,
+	b/.style={draw=corporateanthrazit!55,fill=orange!10,minimum height=0.7cm,
+		inner sep=4pt,font=\footnotesize}]{
+		\node[b] (e) {Encode};
+		\node[b,right=of e] (c) {Channel};
+		\node[b,right=of c] (d) {Decode};
+		\node[b,right=of d] (x) {Evaluate};
+		\draw[->,thick,mittelblau] (e)--(c);
+		\draw[->,thick,mittelblau] (c)--(d);
+		\draw[->,thick,mittelblau] (d)--(x);}\\[0.3em]
+\end{plainblock}
+
+\smallskip
+
+% ---------- probabilities ----------
+\begin{plainblock}[Estimated probabilities:][mittelblau!10]
+	\centering
+	\vspace{-0.4em}
+	$\displaystyle
+	P_{s,\mathrm{err}}=\frac{\texttt{errorSyms}}{\texttt{totalSyms}},\qquad
+	P_{w,\mathrm{err}}=\frac{\texttt{errorWords}}{\texttt{totalWords}},\qquad
+	P_{w,\mathrm{fail}}=\frac{\texttt{failWords}}{\texttt{totalWords}}$
+	\vspace{-0.4em}
+\end{plainblock}
+
+\smallskip
+
+% ---------- remark ----------
+\begin{plainblock}[Remark:][apfelgruen!10]
+	$P_{w,\mathrm{err}}$ and $P_{w,\mathrm{fail}}$ are mutually exclusive; in a failure, no \texttt{errorSyms} are counted.
+\end{plainblock}

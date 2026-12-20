@@ -1,0 +1,42 @@
+\only<1-2>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} bootstrapping one's own local simulation
+		(hard-decision ML).
+\end{plainblock}}
+
+\only<3-4>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} bootstrapping one's own local simulation
+		(soft-decision ML).
+\end{plainblock}}
+
+\smallskip
+\begin{columns}[T,onlytextwidth]
+	
+	\begin{column}{0.47\textwidth}
+		\centering
+		\only<1-2>{\cfig{decgreen}{figures/impl_dec1.PNG}}%
+		\only<3-4>{\cfig{decgreen}{figures/impl_dec2.PNG}}
+		
+		\medskip
+		
+		\only<1-2>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Binary Hamming code is selected.\\
+				$E_b/N_0$ is hard-coded to 4\,dB.
+		\end{plainblock}}
+		\only<3-4>{\begin{plainblock}[Remark:][orange!10]
+				Binary Hamming code is selected.\\
+				$E_b/N_0$ is hard-coded to 4\,dB.
+		\end{plainblock}}
+	\end{column}
+	
+	\begin{column}{0.5\textwidth}
+		\only<2>{%
+			{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}\fcolorbox{decgreen}{apfelgruen!10}{\begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}
+						\vspace{0.3em}\lstinputlisting[style=mlhardstyle]{figures/dec_ml_hard.cpp}\vspace{0.3em}
+		\end{minipage}}}}
+		\only<4>{%
+			{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}\fcolorbox{decgreen}{orange!10}{\begin{minipage}{\dimexpr\linewidth-2\fboxrule\relax}
+						\vspace{0.3em}\lstinputlisting[style=mlsoftstyle]{figures/dec_ml_soft.cpp}\vspace{0.3em}
+		\end{minipage}}}}
+	\end{column}
+	
+\end{columns}

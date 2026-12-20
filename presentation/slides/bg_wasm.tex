@@ -1,0 +1,80 @@
+% ---------- step 1: definition ----------
+\uncover<1->{%
+\begin{plainblock}[Definition:][orange!10]
+	It is a compact binary format that lets compiled C++ code run in the browser.
+\end{plainblock}}
+
+\smallskip
+
+% ---------- steps 2-3: figure ----------
+\uncover<2->{%
+	\resizebox{\linewidth}{!}{%
+		\begin{tikzpicture}[x=1cm,y=1cm,>=Triangle,
+			side/.style={draw=corporateanthrazit!55,fill=mittelblau!10,line width=0.7pt},
+			part/.style={draw=corporateanthrazit!55,fill=orange!10,line width=0.7pt,
+				minimum width=1.8cm,minimum height=0.8cm,inner sep=2pt,
+				align=center,font=\footnotesize},
+			lab/.style={font=\scriptsize\itshape,align=center},
+			req/.style={->,thick,apfelgruen!70!black},
+			resp/.style={->,thick,mittelblau}]
+			
+			% boxes (compact)
+			\draw[side] (0,-1.35) rectangle (9.3,1.5);
+			\node[font=\footnotesize\bfseries] at (4.65,1.2) {Server-side};
+			\draw[side] (12.5,-1.35) rectangle (15.7,1.5);
+			\node[font=\footnotesize\bfseries] at (14.1,1.2) {Client side};
+			\node[lab] at (10.9,1.25) {network};
+			
+			% CECCO library and C++ code, stacked vertically
+			\node[part] (lib) at (1.3, 0.5) {CECCO\\library};
+			\node[part] (cpp) at (1.3,-0.7) {C++\\code};
+			\node[font=\footnotesize] at (1.3,-0.1) {$+$};
+			\draw[thick,mittelblau] (lib.east) -- (2.9,0.5) -- (2.9,-0.1);
+			\draw[thick,mittelblau] (cpp.east) -- (2.9,-0.7) -- (2.9,-0.1);
+			
+			% database and client JS (same position in both variants)
+			\node[part] (db) at (8.1,-0.1)
+			{\only<2-3>{Results\\database}\only<4->{(.wasm)\\database}};
+			\node[part,minimum width=2.2cm] (js) at (14.1,0.55)
+			{\only<2-3>{JS only}\only<4->{JS + Wasm}};
+			
+			% ================= WITHOUT Wasm =================
+			\only<2-3>{%
+				\node[part] (sim) at (5.2,-0.1) {Simulation};
+				\draw[->,thick,mittelblau] (2.9,-0.1) -- node[above=1pt,lab]
+				{compile +\\ \textcolor{red}{\bfseries execute}} (sim.west);
+				\draw[->,thick,mittelblau] (sim.east) -- (db.west);
+				% repeated round trips
+				\draw[req]  (12.5, 0.95) -- (9.3, 0.95);
+				\draw[resp] (9.3,  0.65) -- (12.5,0.65);
+				\node at (10.9,0.25) {$\vdots$};
+				\draw[req]  (12.5,-0.15) -- (9.3,-0.15);
+				\draw[resp] (9.3, -0.45) -- (12.5,-0.45);
+			}
+			
+			% ================= WITH Wasm =================
+			\only<4->{%
+				\draw[->,thick,mittelblau] (2.9,-0.1) -- node[above=1pt,lab]{compile} (db.west);
+				% single transfer
+				\draw[req]  (12.5,0.2)  -- (9.3,0.2);
+				\draw[resp] (9.3,-0.1)  -- (12.5,-0.1);
+				% execution inside the browser
+				\node[part,minimum width=2.2cm] (csim) at (14.1,-0.75) {Simulation};
+				\draw[->,thick,mittelblau] (js) -- node[right,lab]
+				{\textcolor{apfelgruen!70!black}{\bfseries execute}} (csim);
+			}
+			
+			\path[use as bounding box] (-0.1,-1.45) rectangle (15.8,1.6);
+\end{tikzpicture}}}
+
+\smallskip
+
+% ---------- remarks (short) ----------
+\only<3>{%
+	\begin{plainblock}[Remark:][rot!10]
+		Each new simulation needs a server round trip and burdens the host machine.
+\end{plainblock}}
+\only<5>{%
+	\begin{plainblock}[Remark:][apfelgruen!10]
+		Simulation runs in the browser: no round trip, no burden on the host machine.
+\end{plainblock}}

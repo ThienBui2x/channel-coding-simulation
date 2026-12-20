@@ -1,0 +1,66 @@
+\only<3-6>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} combining two binary Hamming codes ($s = 4$)
+		into a product code.
+\end{plainblock}}
+
+\only<7-9>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} combining an RS code over
+		$\mathbb{F}_{16}\ [15,11]$ with a binary Hamming code.
+\end{plainblock}}
+
+\smallskip
+\begin{columns}[T,onlytextwidth]
+	
+	% ================= LEFT: screenshot, remark =================
+	\begin{column}{0.47\textwidth}
+		\centering
+		\only<1>{\cfig{codepink}{figures/impl_comp1.PNG}}%
+		\only<2>{\cfig{codepink}{figures/impl_comp2.PNG}}%
+		\only<3-4>{\cfig{codepink}{figures/impl_comp3.PNG}}%
+		\only<5>{\cfig{codepink}{figures/impl_comp4.PNG}}%
+		\only<6>{\cfig{codepink}{figures/impl_comp5.PNG}}%
+		\only<7-9>{\cfig{codepink}{figures/impl_comp6.PNG}}
+		
+		\medskip
+		
+		\only<1>{\begin{plainblock}[Remark:][apfelgruen!10]
+				This must be enabled manually.
+		\end{plainblock}}
+		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Add or remove code components.
+		\end{plainblock}}
+		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Information array.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Rows encoded.
+		\end{plainblock}}
+		\only<5>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Columns encoded.
+		\end{plainblock}}
+		\only<6>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Component codes are identical.
+		\end{plainblock}}
+		\only<7>{\begin{plainblock}[Remark:][orange!10]
+				RS codeword over $\mathbb{F}_{16}$.
+		\end{plainblock}}
+		\only<8>{\begin{plainblock}[Remark:][orange!10]
+				Each symbol as 4 bits.
+		\end{plainblock}}
+		\only<9>{\begin{plainblock}[Remark:][orange!10]
+				The extension degree $m = k_i$.
+		\end{plainblock}}
+	\end{column}
+	
+	% ================= RIGHT: box-by-box construction =================
+	\begin{column}{0.5\textwidth}
+		\centering
+		\only<3>{\input{figures/prod_box1.tex}}%
+		\only<4>{\input{figures/prod_box2.tex}}%
+		\only<5-6>{\input{figures/prod_box3.tex}}%
+		\only<7>{\input{figures/concat_box1.tex}}%
+		\only<8>{\input{figures/concat_box2.tex}}%
+		\only<9>{\input{figures/concat_box3.tex}}
+	\end{column}
+	
+\end{columns}

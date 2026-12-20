@@ -1,0 +1,69 @@
+\only<2>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} plotting multiple codes here:
+		(Gol $[\mathbb{F}_2;23,12]$ and BCH $[\mathbb{F}_2;15,7]$).
+\end{plainblock}}
+
+\only<3>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} plotting ML and BD simulation results
+		of Gol $[\mathbb{F}_2;23,12]$ (hard-decision).
+\end{plainblock}}
+
+\only<4-5>{\begin{plainblock}[][mittelblau!10]
+		{\bfseries Use case:} plotting ML and BD simulation results
+		of BCH $[\mathbb{F}_2;15,7]$ (hard-decision).
+\end{plainblock}}
+
+\only<6>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} exporting/importing the simulation setup
+		via QR code.
+\end{plainblock}}
+
+\smallskip
+\begin{columns}[T,onlytextwidth]
+	
+	\begin{column}{0.47\textwidth}
+		\centering
+		\only<1>{\cfig{opsbrown}{figures/impl_op1.PNG}}%
+		\only<2>{\cfig{opsbrown}{figures/impl_op2.PNG}}%
+		\only<3>{\cfig{opsbrown}{figures/impl_op4.PNG}}%
+		\only<4-5>{\cfig{opsbrown}{figures/impl_op6.PNG}}%
+		\only<6>{\cfig{opsbrown}{figures/impl_op9.PNG}}
+		
+		\smallskip
+		
+		\only<1>{\begin{plainblock}[Remark:][apfelgruen!10]
+				\begin{itemize}
+					\item Run/Abort a new simulation.
+					\item Plot/Delete cached data.
+				\end{itemize}
+		\end{plainblock}}
+		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Uncoded curve with $p_e$ are omitted.
+		\end{plainblock}}
+		\only<3>{\begin{plainblock}[Remark:][orange!10]
+				Since Golay code is perfect:
+				$P_{w,\mathrm{BD}} = P_{w,\mathrm{ML}}$.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Remark:][mittelblau!10]
+				BCH code is not perfect.
+		\end{plainblock}}
+		\only<5>{\begin{plainblock}[Remark:][mittelblau!10]
+				$P_{w,\mathrm{BD}} > P_{w,\mathrm{ML}}$.
+		\end{plainblock}}
+		\only<6>{\begin{plainblock}[Remark:][apfelgruen!10]
+				\texttt{.json} export file is also possible.
+		\end{plainblock}}
+	\end{column}
+	
+	\begin{column}{0.50\textwidth}
+		\centering
+		\only<2>{\cbox{opsbrown}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.75\textheight,keepaspectratio]{figures/impl_op3.PNG}}}%
+		\only<3>{\cbox{opsbrown}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.75\textheight,keepaspectratio]{figures/impl_op5.PNG}}}%
+		\only<4>{\cbox{opsbrown}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.75\textheight,keepaspectratio]{figures/impl_op7.PNG}}}%
+		\only<5>{\cbox{opsbrown}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.75\textheight,keepaspectratio]{figures/impl_op8.PNG}}}%
+		\only<6>{%
+			\cbox{opsbrown}{\includegraphics[height=3cm]{figures/impl_op10.PNG}}\\[0.4em]
+			{\small BCH $[\mathbb{F}_2;15,7]$ with BD decoding}}
+	\end{column}
+	
+\end{columns}

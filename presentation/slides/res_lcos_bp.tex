@@ -1,0 +1,28 @@
+\begin{plainblock}[][mittelblau!10]
+	{\bfseries Use case:} plotting LC-OS / BP simulation results for LDPC-BG2-N64\_K48 code.
+\end{plainblock}
+
+\smallskip
+
+\setlength{\axh}{0.25\linewidth}   % tune the plot height
+
+\centering
+\begin{tikzpicture}
+	\input{plots/pgf_layout_LDPC.tex}
+	% step 1: baselines (ML reference and BP)
+	\only<1->{\input{plots/ref_LDPC_5G_BG2_N64_K48_80_48_ML_soft_up-to4dB.tex}}
+	\only<1->{\input{plots/Lin_F2___PolyVec_0___Hash__H817ef458__px0_wordTot.tex}}
+	\only<2->{\input{plots/Lin_F2___PolyVec_0___Hash__H817ef458__px0_wordTot_LC-OS_d-4.tex}}
+	\only<3->{\input{plots/Lin_F2___PolyVec_0___Hash__H817ef458__px0_wordTot_LC-OS_d-8.tex}}
+\end{axis}
+\end{tikzpicture}
+
+\smallskip
+
+% ---------- remarks underneath: space reserved, text changes per step ----------
+\begin{plainblock}[][apfelgruen!10]
+{\bfseries Remark:}
+\only<1>{WebCECCO processes it as a general linear $[\mathbb{F}_2;80,48]$ code.}%
+\only<2>{LC-OS ($\ell_{\max}=2^4$) with $\delta=4$ already moves away from BP toward ML.}%
+\only<3->{A larger $\delta$ approaches the ML curve, trading runtime for performance.}
+\end{plainblock}

@@ -1,0 +1,509 @@
+% TEMPLATE MAINTENANCE: presentation content belongs in slides/ and setup/.
+% This file controls slide geometry, header/footer navigation, spacing, and boxes.
+% Palette: template/colors.tex, loaded once by template/theme.tex.
+% Adjust \inueleftmargin for the shared body/title/header inset (both margins).
+% Adjust \inuedensespacethreshold for the gentle lift on dense centered frames.
+% Explicit top/bottom/stretch/plain/shrink/split frames retain Beamer placement.
+% Box controls: \inueboxpadding and \inueboxrulewidth below; normal filled bodies
+% and titled headings use 5pt text insets in their rendering helpers.
+% Preview both projection and handout after changing layout or overlay behavior.
+\makeatletter 
+% One page inset for body text, frame titles, and header navigation.
+\newlength{\inueleftmargin}
+\setlength{\inueleftmargin}{6mm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LyX specific LaTeX commands.
+%% Because html converters don't know tabularnewline
+\providecommand{\tabularnewline}{\\}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% Textclass specific LaTeX commands.
+ % this default might be overridden by plain title style
+ \newcommand\makebeamertitle{\frame{\maketitle}}%
+ % (ERT) argument for the TOC
+ \AtBeginDocument{%
+   \let\origtableofcontents=\tableofcontents
+   \def\tableofcontents{\@ifnextchar[{\origtableofcontents}{\gobbletableofcontents}}
+   \def\gobbletableofcontents#1{\origtableofcontents}
+ }
+ 
+
+
+\usepackage{geometry}
+\geometry{paperwidth=12.82cm, paperheight=72mm} %Sets the slide dimensions
+\usepackage{textpos}
+\newcommand{\ubar}[1]{\underaccent{\bar}{#1}}
+% tikzscale can be loaded in setup/packages.tex if a talk needs it.
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{spy,backgrounds}
+\newcommand*\circled[1]{\tikz[baseline=(char.base)]{
+\node[shape=circle,draw,inner sep=.5pt] (char) {#1};}}
+
+
+\usepackage{hhline}
+\usepackage{color}
+\usepackage{beamertexpower}
+\usepackage{siunitx}% Units: \qty{5}{\kilo\metre}, \unit{\decibel}
+\sisetup{mode=text}% Match the slide font and avoid extra math alphabets.
+\usepackage{beamerthemesplit}
+\usepackage{url}
+
+\usepackage{enumerate}
+
+
+% Beamer's handout option combines overlays into one page per frame.
+% Choose slides per sheet in the print dialog rather than in the PDF layout.
+
+\newcommand*{\gqq}[1]{\glqq#1\grqq}
+%\usetheme[headheight= 1cm ,footheight= 2cm ]{boxes}
+
+
+\let\origframetitle=\frametitle
+%\renewcommand\frametitle[1]{\origframetitle{\centerline{{\raisebox{-0.8cm}{\enspace\textcolor{black}{\textbf{\normalsize #1}}}}}}} 
+\if\tightlayout1%
+\renewcommand\frametitle[1]{\origframetitle{{\vspace{-0.75em}\raisebox{0.7mm}{\hspace{\dimexpr\inueleftmargin-3mm\relax}\textcolor{black}{\textbf{\normalsize #1}}}}}}%
+\else%
+\renewcommand\frametitle[1]{\origframetitle{{\vspace{-0.75em}\raisebox{-0.75cm}{\hspace{\dimexpr\inueleftmargin-3mm\relax}\textcolor{black}{\textbf{\normalsize #1}}}}}}%
+\fi%
+%This redefines the frametitle command to make it usable with this template. Particularly, the frametitle should not appear in the headline, as this is occupied by a picture
+
+
+
+% Draw the band directly so its lower right edge is exactly horizontal.
+% Use the original English band geometry for both language logos.
+\newsavebox{\inueheaderlogo}
+\newlength{\inueheaderunit}
+\newlength{\inueheaderkinkend}
+\newlength{\inueheaderlogocentery}
+\newcommand{\inuedrawheader}{%
+  \setlength{\inueheaderunit}{\dimexpr\paperwidth+2\inueartworkbleed\relax}%
+  \setlength{\inueheaderunit}{0.003666199\inueheaderunit}% % 1 / 272.762
+  \sbox{\inueheaderlogo}{\includegraphics[height=15.067\inueheaderunit]{\inueheaderlogofile}}%
+  \setlength{\inueheaderkinkend}{200.5\inueheaderunit}% Tighten the gap to the logo.
+  % Center in the visible blue band, excluding the bleed above the page.
+  \setlength{\inueheaderlogocentery}{19.1364\inueheaderunit}%
+  \setlength{\inueheaderlogocentery}{\dimexpr
+    (\inueheaderlogocentery+\inueartworkbleed)/2\relax}%
+  \begin{scope}[shift={([xshift=-\inueartworkbleed,yshift=\inueartworkbleed]current page.north west)},
+    x=\inueheaderunit,y=-\inueheaderunit]
+    \fill[mittelblau] (0,0) -- (272.762,0) -- (272.762,19.1364)
+      -- (\inueheaderkinkend,19.1364)
+      .. controls ([xshift=-3\inueheaderunit]\inueheaderkinkend,19.1364)
+        and ([xshift=-7\inueheaderunit]\inueheaderkinkend,10.632)
+      .. ([xshift=-11.52\inueheaderunit]\inueheaderkinkend,10.632)
+      -- (0,10.632) -- cycle;
+    \node[anchor=east,inner sep=0pt] at (269,-\inueheaderlogocentery) {\usebox{\inueheaderlogo}};
+  \end{scope}%
+}
+\newsavebox{\inueheadernavigation}
+\newsavebox{\inueheaderlabelbox}
+\newlength{\inueheaderlabelheight}
+% The flat blue band is 10.632 / 272.762 of the header artwork's width.
+\newlength{\inueheaderbandheight}
+\setlength{\inueheaderbandheight}{0.038979\paperwidth}
+% Bleed the artwork beyond the page edge to avoid anti-aliased white seams.
+\newlength{\inueartworkbleed}
+\setlength{\inueartworkbleed}{0.5mm}
+\newcommand{\inueheadline}[1]{%
+  \ifnum#1=1
+    \global\inueheaderlabelheight=0pt\relax
+    \sbox{\inueheadernavigation}{%
+      \normalfont\usebeamerfont{section in head/foot}\tiny
+      % Show the main-talk navigation on closing and appendix frames,
+      % without highlighting a main section or creating another dot.
+      \ifbeamer@inappendix
+        \c@part=\inuepresentation@mainpart\relax
+        \c@section=-1\relax
+      \else
+        \ifinuepresentation@hidenavigation
+          \c@section=-1\relax
+        \fi
+      \fi
+      \insertnavigation{0.5\paperwidth}}%
+    % Beamer adds strut space above the labels. Center their actual height
+    % together with the breadcrumb row, rather than that invisible padding.
+    \ht\inueheadernavigation=\inueheaderlabelheight
+    % Include the half-width of the mini-frame outlines in the lower edge.
+    \dp\inueheadernavigation=\dimexpr\dp\inueheadernavigation+0.2pt\relax
+  \fi
+  \vbox{\hbox{\begin{tikzpicture}[remember picture,overlay]
+    \inuedrawheader
+    \ifnum#1=1
+      \node[anchor=west,inner sep=0pt,text=white]
+        at ([xshift=\dimexpr\inueleftmargin-3mm\relax,yshift=-0.5\inueheaderbandheight]current page.north west)
+        {\usebox{\inueheadernavigation}};
+    \fi
+  \end{tikzpicture}}\vskip1.4cm}%
+}
+\newcommand{\breadcrumbsoff}{\setbeamertemplate{headline}{\inueheadline{0}}}
+\newcommand{\breadcrumbson}{%
+  \setbeamertemplate{headline}{\inueheadline{1}}}
+
+\mode<presentation>
+{
+  \input{template/theme.tex}
+   \usecolortheme[named=unicolor]{structure}
+
+   \useinnertheme{circles}
+
+   \setbeamercovered{transparent}
+
+   % Outlined gray/green/red block titles are configured below.
+   \setbeamertemplate{blocks}[default]
+   \setbeamercolor{block title}{fg=black,bg=corporateanthrazit!10}
+   \setbeamercolor{block body}{fg=black,bg=corporateanthrazit!10}
+   \setbeamercolor{block title example}{fg=black,bg=apfelgruen!10}
+   \setbeamercolor{block body example}{fg=black,bg=corporateanthrazit!10}
+   \setbeamercolor{block title alerted}{fg=black,bg=rot!10}
+   \setbeamercolor{block body alerted}{fg=black,bg=corporateanthrazit!10}
+
+   \setbeamercolor{normal text}{fg=black, bg=white}
+
+\let\oldcite=\cite                                                              
+\renewcommand{\cite}[1]{{\scriptsize{\textcolor{mittelblau}{\oldcite{#1}  }}}}
+
+
+\renewcommand\thefootnote{[\arabic{footnote}]}
+\setbeamercolor{footnote mark}{fg=mittelblau}
+\renewcommand*\footnoterule{}
+
+
+
+\setbeamercolor{alerted text}{fg=mittelblau}
+   %\setbeamertemplate{section in head/foot}
+   
+}
+% The INUE colours are loaded by template/theme.tex.
+
+
+
+\beamertemplatenavigationsymbolsempty % Possibly not necessary ...
+
+%\pgfdeclareimage[width=0.35cm,height=8.0cm]{folieleft}{./template/assets/leftFolie}
+%\pgfdeclareimage[width=12.83cm]{foliehead}{./template/assets/headFolie-de} %Declares the images for inserting in the sidebar and the headline
+
+%\pgfdeclareimage[width=12.83cm]{foliehead}{./template/assets/headFolieNeu.tex} %Declares the images for inserting in the sidebar and the headline
+
+
+%The following can be adapted if necessary:
+\setbeamertemplate{enumerate item}[default] % Uses default for enumerated lists. This can be changed, but generally enumerations should be avoided in slide presentations.
+\setbeamertemplate{itemize item}{\raisebox{1pt}{\tiny{$\blacksquare$}}} % Uses a filled rectangle for top level items in itemized lists
+\setbeamertemplate{itemize subitem}[circle] % Uses a filled circle for first subitems
+%\setbeamertemplate{itemize subsubitem}[triangle] % and so on, e.g., triangles as third level items
+
+%set toc (agenda) items to circles
+\setbeamercolor{item projected}{bg=mittelblau,fg=white}
+\setbeamercolor{section in toc}{fg=mittelblau}
+\setbeamertemplate{section in toc}[circle]
+
+% The former sidebar is empty; reclaim its width for slide content.
+\setbeamersize{sidebar width left=0mm}
+\setbeamertemplate{sidebar left}{}
+
+\makeatletter
+% Arrange the mini-frame navigation circles in a single row.
+\beamer@compresstrue
+\makeatother
+
+\setbeamercolor{upper separation line head}{bg=red}
+\setbeamercolor{section in head/foot}{fg=white, bg=white!50!black}
+\setbeamercolor{frametitle}{fg=black, bg=white}
+\setbeamerfont{subsection in head/foot}{size=\large}
+\setbeamerfont{section in head/foot}{series=\bfseries}
+% set color for webdemo button
+\setbeamercolor{button}{bg=mittelblau!50,fg=white}
+\setbeamertemplate{section in head/foot shaded}[default][90]
+% A strut gives every section label the same height and depth. The complete
+% navigation box (section titles and mini frames) is centered in the blue band.
+\newcommand{\inueheadersectionlabel}{%
+  \sbox{\inueheaderlabelbox}{\insertsectionhead}%
+  \ifdim\ht\inueheaderlabelbox>\inueheaderlabelheight
+    \global\inueheaderlabelheight=\ht\inueheaderlabelbox
+  \fi
+  \strut\insertsectionhead}
+\setbeamertemplate{section in head/foot}{\inueheadersectionlabel}
+\setbeamertemplate{section in head/foot shaded}{%
+  \color{fg!90!bg}\inueheadersectionlabel}
+
+
+%insert breadcrumbs
+\addtobeamertemplate{frametitle}{\vspace*{-1mm}}{\vspace*{0cm}}
+% Gently lift ordinary content, then borrow more of the title gap on dense
+% frames. Move the same amount of space below the content; never scale text.
+% The adjustment is continuous, so crossing the threshold causes no jump.
+\makeatletter
+\newlength{\inuedensespacethreshold}
+\setlength{\inuedensespacethreshold}{12mm}
+\newlength{\inuecontentshift}
+\newlength{\inuecontentspare}
+\newif\ifinuecenteredframe
+\apptocmd{\KV@beamerframe@c}{\inuecenteredframetrue}{}{}
+\apptocmd{\KV@beamerframe@t}{\inuecenteredframefalse}{}{}
+\apptocmd{\KV@beamerframe@b}{\inuecenteredframefalse}{}{}
+\apptocmd{\KV@beamerframe@s}{\inuecenteredframefalse}{}{}
+\newcommand{\inuebalanceframespacing}{%
+  \ifinuecenteredframe
+    \ifbeamer@plainframe\else
+      \ifbeamer@autobreak\else
+        \ifbeamer@shrink\else
+          \ifx\beamer@frametitle\@empty\else
+            \setlength{\inuecontentspare}{\dimexpr\beamer@frametextheight
+              -\ht\beamer@framebox-\dp\beamer@framebox
+              -\ht\beamer@footins-\dp\beamer@footins\relax}%
+            \setlength{\inuecontentshift}{0.5mm}%
+            \ifdim\inuecontentspare<\inuedensespacethreshold
+              \setlength{\@tempdima}{\dimexpr\inuedensespacethreshold
+                -\inuecontentspare\relax}%
+              \ifdim\@tempdima>\inuedensespacethreshold
+                \setlength{\@tempdima}{\inuedensespacethreshold}%
+              \fi
+              \advance\inuecontentshift by0.125\@tempdima
+            \fi
+            \advance\beamer@frametopskip by-\inuecontentshift
+            \advance\beamer@framebottomskip by\inuecontentshift
+          \fi
+        \fi
+      \fi
+    \fi
+  \fi
+}
+\patchcmd{\endbeamer@frameslide}
+  {\advance\beamer@frametextheight by-\beamer@frametopskip}
+  {\inuebalanceframespacing
+   \advance\beamer@frametextheight by-\beamer@frametopskip}
+  {}{\ClassError{inuepresentation}{Cannot configure adaptive frame spacing}{}}
+\makeatother
+\newcommand{\wwwinstitute}{\hspace{12em} www.inue.uni-stuttgart.de}
+
+
+% Show navigation from the opening agenda onward; the title page hides its headline.
+\breadcrumbson
+
+% Redefine the footer.
+\setbeamertemplate{footline}
+{%
+ \leavevmode%
+ \hbox{%
+\begin{beamercolorbox}[wd=.3\paperwidth, ht=2.5ex, dp=1.125ex]{author in foot}%
+\usebeamerfont{title in foot}\centering\insertshortauthor%
+\end{beamercolorbox}%
+\begin{beamercolorbox}[wd=.3\paperwidth, ht=2.5ex, dp=1.125ex]{author in foot}%
+\usebeamerfont{title in foot}\centering\insertshorttitle%
+\end{beamercolorbox}%
+\begin{beamercolorbox}[wd=.3\paperwidth, ht=2.5ex, dp=1.125ex]{author in foot}%
+\usebeamerfont{title in foot}\centering\insertshortdate%
+\end{beamercolorbox}%
+ \begin{beamercolorbox}[wd=.1\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm ,rightskip=.3cm plus1fil]{author in foot}%
+ \usebeamerfont{title in foot}\hfill\hyperlink{tableofcontents}{\footnotesize \inueframenumber}%
+ \end{beamercolorbox}%
+ }%
+ \vskip0pt%
+}
+
+
+
+
+% define command for webdemo button
+\newcommand{\webdemoButton}[2]{
+\href{#1}{\beamergotobutton{#2}}
+}
+
+% Only main-talk frames are numbered. References and backups after \appendix
+% neither advance the frame counter nor add entries to breadcrumb navigation.
+\makeatletter
+\newcommand{\inueframenumber}{%
+  \ifbeamer@inappendix\else
+    \insertframenumber/\insertmainframenumber
+  \fi
+}
+\patchcmd{\beamer@@@@frame}{\beamer@noframenumberingfalse}{%
+  \ifbeamer@inappendix\beamer@noframenumberingtrue
+  \else\beamer@noframenumberingfalse\fi
+}{}{\ClassError{inuepresentation}{Cannot configure appendix frame numbering}{}}
+\def\inuepresentation@mainpart{0}
+\apptocmd{\beamer@appendixwrite}{%
+  \xdef\inuepresentation@mainpart{\number\numexpr\c@part-1\relax}%
+  \breadcrumbson
+}{}{\ClassError{inuepresentation}{Cannot retain main-talk breadcrumbs}{}}
+\newif\ifinuepresentation@hidenavigation
+\let\inuepresentation@writeslidentry\beamer@writeslidentry
+\newcommand{\inuepresentation@writeframepages}{%
+  \expandafter\ifblank\expandafter{\beamer@framestartpage}{}{%
+    \addtocontents{nav}{\protect\headcommand{%
+      \protect\beamer@framepages{\beamer@framestartpage}{\beamer@frameendpage}}}%
+    \clearpage\beamer@notesactions
+  }%
+}
+\renewcommand{\beamer@writeslidentry}{%
+  \ifbeamer@inappendix
+    \inuepresentation@writeframepages
+  \else
+    \ifinuepresentation@hidenavigation
+      \inuepresentation@writeframepages
+    \else
+      \inuepresentation@writeslidentry
+    \fi
+  \fi
+}
+\makeatother
+
+% Two box styles: outlined titles with optional tinted bodies, or one plain filled box.
+\newlength{\inueboxpadding}
+\setlength{\inueboxpadding}{3pt}
+\newlength{\inueboxrulewidth}
+\setlength{\inueboxrulewidth}{0.8pt} % TikZ's "thick" line width.
+\tikzset{
+  inue outlined box/.style={line width=\inueboxrulewidth,rounded corners=2pt,
+    inner sep=\inueboxpadding,outer sep=0pt,text=black},
+  inue result box/.style={inue outlined box,
+    % Infinite-order alignment glue keeps inline math spacing from stretching.
+    draw=mittelblau,fill=mittelblau!10,align=flush center}
+}
+% Include the visible stroke in the reserved width. The node's geometric width
+% is linewidth minus one stroke width; its ink and bounding box fill linewidth.
+\newcommand{\inueoutlinedbox}[2][]{%
+  \begin{tikzpicture}
+    \node[inue outlined box,#1,
+      text width=\dimexpr\linewidth-2\inueboxpadding-\inueboxrulewidth\relax]
+      (inuebox) {#2};
+    \pgfresetboundingbox
+    \path[use as bounding box]
+      ([xshift=-0.5\inueboxrulewidth,yshift=0.5\inueboxrulewidth]inuebox.north west)
+      rectangle
+      ([xshift=0.5\inueboxrulewidth,yshift=-0.5\inueboxrulewidth]inuebox.south east);
+  \end{tikzpicture}%
+}
+\newcommand{\inueboxbodybegin}[1]{%
+  \usebeamerfont{block body#1}%
+  \begin{beamercolorbox}[wd=\linewidth,colsep*=0pt,sep=5pt,vmode]{block body#1}%
+    % Lists reset paragraph skips; a minipage preserves both physical insets.
+    % Display equations share this padding without an additional inset.
+    \begin{minipage}{\dimexpr\linewidth-10pt\relax}%
+    \raggedright
+}
+\newcommand{\inueboxbodyend}{\end{minipage}\end{beamercolorbox}}
+% Shared outlined heading for the block environments.
+\newcommand{\inueboxheading}[3]{%
+  \par\vskip\medskipamount\noindent
+  {% The reserved half-stroke also contributes to the left inset.
+    % Subtract it from the node padding to align title/body text at 5pt.
+    \setlength{\inueboxpadding}{\dimexpr5pt-0.5\inueboxrulewidth\relax}%
+    \inueoutlinedbox[draw=#2,fill=#2!10,align=flush left,
+      inner ysep=2pt,font=\usebeamerfont*{block title#1}]{\strut#3}%
+  }%
+  \par\noframebreak\nointerlineskip\vskip1pt
+}
+% A title without a body becomes a centered result, in normal text weight.
+\newcommand{\inueboxsingle}[3]{%
+  \par\noindent
+  \inueoutlinedbox[inue result box,draw=#1,fill=#1!10,inner ysep=2pt,#2]{\strut#3}\par
+}
+% A bold plain title shares its body's fill; the optional color stays local.
+\newcommand{\inueplainblock}[3][corporateanthrazit!10]{%
+  \begingroup
+  \setbeamercolor{block body}{fg=black,bg=#1}%
+  \par\vskip\medskipamount\noindent
+  \inueboxbodybegin{}%
+    \inueifemptyboxpart{#2}{}{{\usebeamerfont*{block title}\bfseries\strut#2\par}%
+      \inueifemptyboxpart{#3}{}{\vskip\smallskipamount}}%
+    #3%
+  \inueboxbodyend\par\vskip\smallskipamount
+  \endgroup
+}
+% Whitespace and blank paragraphs do not create a body for title-only blocks.
+\ExplSyntaxOn
+\tl_new:N \l__inue_box_content_tl
+\cs_new_protected:Npn \inueifemptyboxpart #1#2#3
+  {
+    \tl_set:Nn \l__inue_box_content_tl {#1}
+    \tl_remove_all:Nn \l__inue_box_content_tl {\par}
+    \tl_if_blank:VTF \l__inue_box_content_tl {#2} {#3}
+  }
+\ExplSyntaxOff
+% Keep the existing optional title first, followed by an optional fill color.
+\NewDocumentEnvironment{plainblock}{D<>{} O{} O{corporateanthrazit!10} D<>{} +b}
+  {\inueifemptyboxpart{#2#5}{}{%
+     \ifblank{#1#4}{\begin{actionenv}}{\begin{actionenv}<#1#4>}%
+       \setlength{\linewidth}{\dimexpr\linewidth-\leftskip-\rightskip\relax}%
+       \inueplainblock[#3]{#2}{#5}%
+     \end{actionenv}}}{}
+% Collect the body before rendering: empty title -> filled body; empty body ->
+% centered result; both empty -> no box or spacing. Colors stay local.
+\newcommand{\inueblockrender}[6]{%
+  \inueifemptyboxpart{#3#4}{}{%
+    \ifblank{#5}{\begin{actionenv}}{\begin{actionenv}<#5>}%
+      % Respect text insets when a block is nested inside another gray body.
+      \setlength{\linewidth}{\dimexpr\linewidth-\leftskip-\rightskip\relax}%
+      \colorlet{inueboxcolor}{#2}%
+      \setbeamercolor{block body#1}{fg=black,bg=#6}%
+      \def\insertblocktitle{#3}%
+      \setbeamercolor{block title#1}{fg=black,bg=inueboxcolor!10}%
+      \ifstrequal{#1}{ example}{%
+        \only<presentation>{\setbeamercolor{local structure}{parent=example text}}}{}%
+      \ifstrequal{#1}{ alerted}{%
+        \only<presentation>{\setbeamercolor{local structure}{parent=alerted text}}}{}%
+      \inueifemptyboxpart{#3}{\inueplainblock[#6]{}{#4}}{%
+        \inueifemptyboxpart{#4}{\inueboxsingle{inueboxcolor}{}{#3}}{%
+          \inueboxheading{#1}{inueboxcolor}{#3}%
+          \inueboxbodybegin{#1}#4%
+          \inueboxbodyend\par\vskip\smallskipamount}}%
+    \end{actionenv}}%
+}
+% Accept Beamer's overlay specification before or after the title.
+% Optional body fill follows the title; default to a 5% tint of its color.
+\RenewDocumentEnvironment{block}{D<>{} O{corporateanthrazit} m O{inueboxcolor!5} D<>{} +b}
+  {\inueblockrender{}{#2}{#3}{#6}{#1#5}{#4}}{}
+\RenewDocumentEnvironment{exampleblock}{D<>{} m D<>{} +b}
+  {\inueblockrender{ example}{apfelgruen}{#2}{#4}{#1#3}{inueboxcolor!5}}{}
+\RenewDocumentEnvironment{alertblock}{D<>{} m D<>{} +b}
+  {\inueblockrender{ alerted}{rot}{#2}{#4}{#1#3}{inueboxcolor!5}}{}
+% Retain the existing custom-width form, with the same variable structure.
+\NewDocumentEnvironment{varblock}{D<>{} O{.9\textwidth} m D<>{} +b}
+  {\setlength{\textwidth}{#2}\setlength{\linewidth}{\textwidth}%
+   \inueblockrender{}{corporateanthrazit}{#3}{#5}{#1#4}{inueboxcolor!5}}{}
+
+
+
+\makeatletter
+\renewcommand*\env@matrix[1][*\c@MaxMatrixCols c]{%
+  \hskip -\arraycolsep
+  \let\@ifnextchar\new@ifnextchar
+  \array{#1}}
+\makeatother
+
+
+
+
+\makeatletter
+% Keep sections and breadcrumbs while omitting agenda frames for short talks.
+\newif\ifinuesectionagendas
+\inuesectionagendastrue
+\newcommand{\sectionagendason}{\inuesectionagendastrue}
+\newcommand{\sectionagendasoff}{\inuesectionagendasfalse}
+\AtBeginSection[]
+{
+  \ifbeamer@inappendix\else
+   \ifinuesectionagendas
+   \mode<beamer>{%
+   \begin{frame}
+    \frametitle{\inueagendatitle}
+   \tableofcontents[currentsection]
+  \end{frame}
+   }%
+   \fi
+\subsection{}
+  \fi
+}% Use \sectionagendasoff to omit these frames without removing sections.
+\makeatother
+
+
+% setup itemize style
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}{\textcolor{gray}{\raisebox{.45ex}{\rule{.8ex}{.8ex}}}}
+\setbeamertemplate{itemize subsubitem}{\textcolor{gray}{\raisebox{.45ex}{\rule{.6ex}{.6ex}}}}
+
+\setbeamersize{text margin left=\inueleftmargin,text margin right=\inueleftmargin} 
+
+% define titlepage
+\input{template/titlepage}
+
+\makeatother

@@ -1,0 +1,50 @@
+% References and backups, loaded after \appendix.
+% Add bibliography entries in setup/references.bib; use \cite{key} on slides.
+% For long references, add [allowframebreaks] to the bibliography frame.
+% Keep frame labels unique and update both links when renaming a target.
+\begin{frame}[allowframebreaks]
+  \frametitle{\inuereferencestitle}
+  {\footnotesize
+    \bibliographystyle{apalike}
+    \setbeamertemplate{bibliography item}[text]
+    \bibliography{setup/references.bib}
+  }
+\end{frame}
+
+% Backup slides
+
+\begingroup
+\setbeamercovered{invisible}
+\begin{frame}[t]{Backup - Handling common type for supported codes}
+	\input{backup/impl_variant.tex}			
+\end{frame}
+\endgroup
+
+\begingroup
+\setbeamercovered{invisible}
+\begin{frame}[t]{Backup - Building the Monte-Carlo simulation}
+	\input{backup/impl_sim_func.tex}
+\end{frame}
+\endgroup
+
+\begingroup
+\setbeamercovered{invisible}
+\begin{frame}[t]{Backup - Bridging JavaScript and C++ with bindings}	
+	\input{backup/impl_emcc_bind.tex}	
+\end{frame}
+\endgroup
+
+\begingroup
+\setbeamercovered{invisible}
+\begin{frame}[t]{Backup -- Subfield codes}	
+	\input{backup/impl_subfield.tex}	
+\end{frame}
+\endgroup
+
+\begingroup
+\setbeamercovered{invisible}
+\begin{frame}[t]{Backup - OSD vs.\ LC-OS}	
+	\input{backup/impl_lcos_osd.tex}	
+\end{frame}
+\endgroup
+
