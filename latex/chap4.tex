@@ -265,7 +265,7 @@ As described in the decoding scheme of the general simulation framework (\Cref{s
 
 \section{LC-OS decoding for LDPC codes comparison}
 \label{sec:res-lcos-dec}
-The LC-OS decoding (\Cref{sub:bg-lcos-dec}) of LDPC-BG2 $[N64,K48]$ with various $\delta$ values, but fixing $\ell_{max}=2^4$. \Cref{fig:lc-os-comparison} shows the higher $\delta$ value, the closer the curve to the ML curve referenced from RPTU database (\cite{channelcodes}).
+The LC-OS decoding (\Cref{sub:bg-lcos-dec}) of LDPC-BG2-N64-K48 ($[80,48]$ over $\mathbb{F}_2$) is simulated for $\delta=4,6,8$ with fixed $\ell_{\max}=2^4=16$. As $\delta$ increases, the curve moves closer to the ML reference from the RPTU database (\cite{channelcodes}), as shown in \Cref{fig:lc-os-comparison}. This confirms the expected trade-off: stronger local constraints improve performance, at the price of higher decoding complexity.
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
