@@ -47,7 +47,7 @@ The documentation follows the section layout of the thesis report:
 - [Background](docs/background.md) — supported codes, decoders, how the simulation works, and validation.
 - [Backend](docs/backend.md) — the CECCO library, the Emscripten compile flags and their working principle, compile-time versus runtime configuration, and the simulation loop.
 - [Frontend](docs/frontend.md) — loading and using the Wasm module, the home interface, the Web Worker workflow, data processing and caching, and visualisation.
-- [Results](docs/results.md) — comparison of the simulated curves with reference data, and the known limitations.
+- [Simulation](docs/results.md) — comparison of the simulated curves with reference data, and the known limitations.
 - [Code construction and LUT tables](docs/code-construction-and-lut.md) — how a code is built from a configuration, with a sample lookup table and a code-construction example.
 - [Environment setup](docs/environment-setup.md) — how to set up the environment to build and run the project.
 - [Packages](docs/packages.md) — all packages used, with their versions.

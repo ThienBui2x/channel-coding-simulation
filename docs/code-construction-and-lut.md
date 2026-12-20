@@ -46,14 +46,14 @@ Which codes are available for a given field, and which transformations they supp
 | SPC | All | ✓ | ✓ | ✓ |
 | Ham | All | ✓ | ✓ | ✓ |
 | Sim | All | ✓ | ✓ | ✓ |
-| RM | q = 2 | — | — | ✓ |
-| BCH | GF(q^m) | — | — | ✓ |
+| RM | p = 2 | — | — | ✓ |
+| BCH | GF(p^m) | — | — | ✓ |
 | RS | All | ✓ | — | ✓ |
 | GRS | All | ✓ | ✓ | ✓ |
-| Alt | GF(q^m) | — | — | ✓ |
-| Gop | GF(q^m) | — | — | ✓ |
-| Gol | q in {2, 3} | ✓ | — | ✓ |
-| CC | q = 2 | — | — | ✓ |
+| Alt | GF(p^m) | — | — | ✓ |
+| Gop | GF(p^m) | — | — | ✓ |
+| Gol | p in {2, 3} | ✓ | — | ✓ |
+| CC | p = 2 | — | — | ✓ |
 
 The full type-to-code mapping, including what `CodeConfig.param` means for each family, is in [Backend](backend.md#how-a-code-is-built-from-a-config).
 

@@ -45,25 +45,25 @@ with `EM_FLAGS` holding all of the flags above plus the include paths for the CE
 
 `FIELD_ID`, `EXTEND_FIELD` and `POLY_VEC` are `-D` defines fixed for each `.wasm` binary: they are passed by `server.js` to `make wasm` as `-DFIELD_ID=<fieldVal> -DEXTEND_FIELD=<0|1> -DPOLY_VEC=std::array{...}`. `SUB` is always `Fp<FIELD_ID>`; `F` is `Ext<SUB, POLY_VEC>` when `EXTEND_FIELD` is 1, otherwise `F` is `SUB` (see `commons.hpp`).
 
-Everything in `BERConfigs` — the simulation settings, the code, and the decoder — is chosen at runtime inside an already-compiled module. That is why a new field or polynomial needs a new compile, but a new code, decoder, or Eb/N0 range does not.
+Everything in `SERConfigs` — the simulation settings, the code, and the decoder — is chosen at runtime inside an already-compiled module. That is why a new field or polynomial needs a new compile, but a new code, decoder, or Eb/N0 range does not.
 
 ## Configuration and result types
 
 There is no simulation class hierarchy in this repository. The design is plain config structs, a `std::variant` of CECCO code types, and template free functions. The diagram below therefore shows composition, not inheritance.
 
-`BERConfigs` is the one object that crosses the JS/Wasm boundary. `comps` holds the two component codes for `Prod` / `Concat`. `DecConfig.isSim = false` selects the closed-form / Bhattacharyya path instead of Monte-Carlo simulation.
+`SERConfigs` is the one object that crosses the JS/Wasm boundary. `comps` holds the two component codes for `Prod` / `Concat`. `DecConfig.isSim = false` selects the closed-form / Bhattacharyya path instead of Monte-Carlo simulation.
 
 ```mermaid
 classDiagram
-    class BERConfigs {
+    class SERConfigs {
         +SimConfig sim
         +CodeConfig code
         +DecConfig dec
         +CodeConfig[] comps
     }
     class SimConfig {
-        +uint64_t errorWordsGoal
-        +uint64_t maxTotalWords
+        +uint32_t errorWordsGoal
+        +uint32_t maxTotalWords
         +uint32_t seed
         +bool isInfoOnly
         +double startEbNO
@@ -125,18 +125,25 @@ classDiagram
         +double[] wordFail
     }
     class SimCounter {
-        +uint64_t errorBits
-        +uint64_t totalBits
-        +uint64_t errorWords
-        +uint64_t failureWords
-        +uint64_t totalWords
+        +uint32_t errorBits
+        +uint32_t totalBits
+        +uint32_t errorWords
+        +uint32_t failureWords
+        +uint32_t totalWords
     }
     class SupportedCodes {
         <<variant>>
         +RepetitionCode
+        +SPCCode
         +HammingCode
+        +SimplexCode
+        +RMCode
+        +BCHCode
         +RSCode
         +GRSCode
+        +AlternantCode
+        +GoppaCode
+        +GolayCode
         +LinearCode
         +ConvolutionalCode
     }
@@ -150,17 +157,17 @@ classDiagram
         +dec_BD(r) Vector
         +get_dual() Code
     }
-    BERConfigs *-- SimConfig
-    BERConfigs *-- CodeConfig
-    BERConfigs *-- DecConfig
-    BERConfigs *-- CodeConfig : comps
+    SERConfigs *-- SimConfig
+    SERConfigs *-- CodeConfig
+    SERConfigs *-- DecConfig
+    SERConfigs *-- CodeConfig : comps
     DecConfig *-- LC_OS_Dec
     DecConfig *-- GSA_LDec
     DecConfig *-- KVA_LDec
     SimRes *-- Perr
-    getBERData ..> BERConfigs : takes
-    getBERData ..> SimRes : returns
-    getBERData ..> SupportedCodes : visits
+    getSERData ..> SERConfigs : takes
+    getSERData ..> SimRes : returns
+    getSERData ..> SupportedCodes : visits
     SupportedCodes ..> LinearCode : alternatives are CECCO code types
     note for SupportedCodes "std::variant over CECCO code types. Full list is gated by FIELD_ID and EXTEND_FIELD in codes/construct.hpp; not every code exists for every field."
     note for LinearCode "CECCO library (cecco.hpp), not in this repo. Only the methods used by codes/sims.hpp are listed."
@@ -169,11 +176,11 @@ classDiagram
 - `SimConfig` holds the stop goals (`errorWordsGoal`, `maxTotalWords`), the seed, `isInfoOnly`, and the Eb/N0 and erasure-probability sweeps.
 - `CodeConfig.type` selects the code family. The meaning of `param` depends on `type` (see the table below). `pos` is used for puncturing / shortening positions.
 - `DecConfig.channel` is `HARD` or `SOFT`, `type` is the `DecType`, and the nested `LC_OS_Dec`, `GSA_LDec` and `KVA_LDec` structs carry the list-decoder parameters.
-- `SimRes<double>` is what `getBERData` returns: one `Perr` row per erasure probability, with bit, word and failure error rates per Eb/N0 point.
+- `SimRes<double>` is what `getSERData` returns: one `Perr` row per erasure probability, with bit, word and failure error rates per Eb/N0 point.
 
 ## How a code is built from a config
 
-`getCode()` in `codes/construct.hpp` builds a code from a `CodeConfig` in this order: `getType()` → optional `getDual()` → `getStandard()` → `getMod()`. `SupportedCodes` is a `std::variant` over CECCO code types, dispatched with `std::visit` in `getBERData()` in `codes/sims.hpp`.
+`getCode()` in `codes/construct.hpp` builds a code from a `CodeConfig` in this order: `getType()` → optional `getDual()` → `getStandard()` → `getMod()`. `SupportedCodes` is a `std::variant` over CECCO code types, dispatched with `std::visit` in `getSERData()` in `codes/sims.hpp`.
 
 | `CodeConfig.type` | CECCO class | `param` means |
 |---|---|---|
@@ -199,7 +206,7 @@ A worked example of the construction — the `SupportedCodes` variant, the `getT
 
 ## Functions exposed to JavaScript
 
-Only the three functions in `app_bind.cpp` are exposed to JavaScript: `getBERData(BERConfigs)`, `get_irr_poly_coe(deg)` and `get_lut_table(op)`. `get_irr_poly_coe` is registered only when `EXTEND_FIELD` is 0. No C++ class is exposed to JS — only these plain structs and three functions.
+Only the three functions in `app_bind.cpp` are exposed to JavaScript: `getSERData(SERConfigs)`, `get_irr_poly_coe(deg)` and `get_lut_table(op)`. `get_irr_poly_coe` is registered only when `EXTEND_FIELD` is 0. No C++ class is exposed to JS — only these plain structs and three functions.
 
 ## The simulation loop
 

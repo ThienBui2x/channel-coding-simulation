@@ -14,7 +14,7 @@ Since the module is always compiled for the base field, `createWasmJob` derives 
 
 The factory function is called `createModule` — the name comes from the Emscripten flags (see [Backend](backend.md#working-principle-the-emscripten-compile-flags)). The JS code is evaluated to obtain this factory function, and the runtime hook `locateFile` makes the loader fetch `module.wasm` from the module's output directory instead of its own location. The output of the C++ simulation (`cout` and `cerr`) is redirected to the log function `postLog`, which forwards it to the frontend log.
 
-The object returned by `loadWasm` is named `Module`, and it is the entry point for calling the Embind functions. The simulation configuration is built in plain JS, which cannot directly create Embind C++ structures, so the JS arrays (for example `pos` and `comps`) are converted into C++ vectors using `Module.VectorSizet()` and `Module.VectorCodeConfig()` before being passed to `Module.getBERData`. The returned data is in C++ form, which JS cannot parse directly, so it is converted back into plain arrays and stored for plotting.
+The object returned by `loadWasm` is named `Module`, and it is the entry point for calling the Embind functions. The simulation configuration is built in plain JS, which cannot directly create Embind C++ structures, so the JS arrays (for example `pos` and `comps`) are converted into C++ vectors using `Module.VectorSizet()` and `Module.VectorCodeConfig()` before being passed to `Module.getSERData`. The returned data is in C++ form, which JS cannot parse directly, so it is converted back into plain arrays and stored for plotting.
 
 ## Home interface and features
 

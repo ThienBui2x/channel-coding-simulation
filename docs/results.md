@@ -1,4 +1,4 @@
-# Results and comparison
+# Simulation and comparison
 
 This page summarises how the simulated curves were checked against reference data. It follows the results chapter of the thesis report. Because simulating every available code would take a very long time, only a selection of codes was compared.
 
