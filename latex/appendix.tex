@@ -6,7 +6,7 @@
 \begin{appendix}
 \chapter{Backend functions implementation}
 \label{app:be-func}
-The system hierarchy is shown here, whereas the backend and frontend functions are mentioned in separated sections. \Cref{lst:hierarchy} shows the C++ functions are under sub-directory \code{codes}, the Wasm modules are placed \code{output/wasm}, which are also divided according to their \code{finiteField\_[F]} and \code{polyVector\_[P]}. The frontend JS scripts are defined in \code{public} sub-directory, whereas the remaining files are placed right under the root-directory of the project.
+The system hierarchy is shown here, whereas the backend and frontend functions are mentioned in separate sections. \Cref{lst:hierarchy} shows that the C++ functions are under the sub-directory \code{codes}, the Wasm modules are placed in \code{output/wasm}, which are also divided according to their \code{finiteField\_[F]} and \code{polyVector\_[P]}. The frontend JS scripts are defined in the \code{public} sub-directory, whereas the remaining files are placed right under the root directory of the project.
 \begin{lstlisting}[caption={System hierarchy}, label={lst:hierarchy}]
 	|-- codes/
 	|-- sims.hpp
@@ -47,7 +47,7 @@ The system hierarchy is shown here, whereas the backend and frontend functions a
 \end{lstlisting}
 
 \section{Emscripten binding}
-All of the Embind is defined in \code{app\_bind.cpp}.
+All Embind bindings are defined in \code{app\_bind.cpp}.
 \begin{lstlisting}[title={app\_bind.cpp}, caption={Embind for advanced C++ data types}, label=lst:be-embind]
 	#if !EXTEND_FIELD
 	EMSCRIPTEN_BINDINGS(my_polynomials) {
@@ -131,7 +131,7 @@ All of the Embind is defined in \code{app\_bind.cpp}.
 \end{lstlisting}	
 
 \section{C++ code construction}
-The C++ code construction used for the simulation are defined in \code{codes/common.hpp}.
+The C++ code construction used for the simulation is defined in \code{codes/construct.hpp}.
 
 \begin{lstlisting}[caption={Variant of all supported codes}, label={lst:be-variant-full}]
 	#if EXTEND_FIELD
@@ -163,7 +163,7 @@ The C++ code construction used for the simulation are defined in \code{codes/com
 	>;
 \end{lstlisting}
 
-\begin{lstlisting}[caption={\code{getTypeImp} function}, label={lst:be-getTypeImpl-full}]
+\begin{lstlisting}[caption={\code{getTypeImpl} function}, label={lst:be-getTypeImpl-full}]
 	template <class T>
 	template <class T>
 	inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
@@ -228,7 +228,7 @@ The C++ code construction used for the simulation are defined in \code{codes/com
 	}
 \end{lstlisting}
 
-\begin{lstlisting}[caption={\code{getMod}} function, label={lst:be-getMod}]
+\begin{lstlisting}[caption={\code{getMod} function}, label={lst:be-getMod}]
 	inline SupportedCodes getMod(const SupportedCodes& code, const CodeConfig& cfg) {
 		return std::visit(
 		[&cfg](const auto& c) -> SupportedCodes {
@@ -295,7 +295,7 @@ The C++ code construction used for the simulation are defined in \code{codes/com
 \end{lstlisting}
 
 \section{C++ code simulation}
-The C++ code simulation are defined in \code{codes/sims.hpp}.
+The C++ code simulation is defined in \code{codes/sims.hpp}.
 
 \begin{lstlisting}[caption={Structure of the product code assertion in \code{getSERData} function}, label={lst:be-prod-assert}]
 	if (cfg.code.type == "Prod") {
@@ -552,7 +552,7 @@ Redis must run before \code{server.js} starts. The UniServer is not booted with 
 	$ redis-server --daemonize yes
 	$ node server.js
 \end{lstlisting}
-The versions of the packages are defined in \code{package.json} (see \Cref{lst:packages})
+The versions of the packages are defined in \code{package.json} (see \Cref{lst:packages}).
 \begin{lstlisting}[title={package.json}, caption={Package dependencies}, label={lst:packages}]
 	{
 		...
@@ -580,9 +580,9 @@ The versions of the packages are defined in \code{package.json} (see \Cref{lst:p
 		\item \code{\&}: runs the process in the background.
 	\end{itemize}
 	
-\chapter{CECCO Web Testing}
+\chapter{WebCECCO testing}
 \label{app:webserver-test}
-The behavior of the CECCO Web server under simultaneous access is tested with a simple Bash script that sends concurrent requests with the command-line tool \code{curl} \cite{curl} (\Cref{lst:test-server}).
+The behavior of the WebCECCO server under simultaneous access is tested with a simple Bash script that sends concurrent requests with the command-line tool \code{curl} \cite{curl} (\Cref{lst:test-server}).
 \begin{lstlisting}[language={}, title={Terminal}, caption={Bash script for server testing in \code{test-server.sh}}, label={lst:test-server}]
 	// --------------------- test-server.sh --------------------- //
 	#!/bin/bash
