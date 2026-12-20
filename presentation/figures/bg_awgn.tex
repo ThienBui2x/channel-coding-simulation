@@ -1,0 +1,26 @@
+\begin{tikzpicture}
+	\begin{axis}[
+		width=\linewidth, height=4.2cm,
+		axis lines=left, ymin=0, ymax=0.65,
+		xmin=-3.5, xmax=3.5, domain=-3.5:3.5, samples=120, no markers,
+		xtick={-1,0,1}, xticklabels={$-1$,$0$,$+1$},
+		ytick={0,0.2,0.4,0.6},
+		yticklabel style={/pgf/number format/fixed,
+			/pgf/number format/precision=1},
+		xlabel={$y$}, ylabel={density},
+		label style={font=\scriptsize}, tick label style={font=\scriptsize}]
+		
+		% hard-decision error tails
+		\addplot[draw=none, fill=chred!30, domain=-3.5:0]
+		{exp(-(x-1)^2/(2*0.49))/(0.7*sqrt(2*pi))} \closedcycle;
+		\addplot[draw=none, fill=chblue!30, domain=0:3.5]
+		{exp(-(x+1)^2/(2*0.49))/(0.7*sqrt(2*pi))} \closedcycle;
+		
+		% densities
+		\addplot[very thick, chblue] {exp(-(x+1)^2/(2*0.49))/(0.7*sqrt(2*pi))};
+		\addplot[very thick, chred]  {exp(-(x-1)^2/(2*0.49))/(0.7*sqrt(2*pi))};
+		
+		\node[chblue, font=\scriptsize, anchor=east] at (axis cs:-1.4,0.55) {$f(y|0)$};
+		\node[chred,  font=\scriptsize, anchor=west] at (axis cs: 1.4,0.55) {$f(y|1)$};
+	\end{axis}
+\end{tikzpicture}

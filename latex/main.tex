@@ -1,0 +1,107 @@
+\documentclass[12pt,a4paper, oneside, bibliography=totoc, parskip=half, headsepline=0.4pt]{scrreprt}
+
+\addtokomafont{disposition}{\sffamily} % sf font for headings
+\KOMAoptions{numbers=noenddot} % no dots after section numbers
+
+% indentation for new paragraphs
+\setlength{\parindent}{10pt}
+
+\ifdim\overfullrule>0pt
+\PassOptionsToPackage{draft=false}{scrlayer-scrpage}
+\usepackage{xcolor}
+\AfterPackage*{scrlayer-scrpage}{%
+	\DeclareNewLayer[
+	head,
+	height=0pt,
+	foreground,
+	contents=\textcolor{gray!70}{\layercontentsmeasure}
+	]{head.ruler}
+	\DeclareNewLayer[
+	foot,
+	height=0pt,
+	addvoffset=\footheight-\dp\strutbox,
+	background,
+	contents=\textcolor{lightgray}{\layercontentsmeasure}
+	]{foot.ruler}
+	\AddLayersAtBeginOfPageStyle{scrheadings}{head.ruler,foot.ruler}
+	\AddLayersAtBeginOfPageStyle{plain.scrheadings}{head.ruler,foot.ruler}
+	\AtBeginDocument{\chead*{DRAFT}\cfoot*{DRAFT}}
+}
+\fi
+
+\usepackage[utf8]{inputenc}
+
+\usepackage{times}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{float}
+
+\usepackage[hidelinks,breaklinks=true,backref=page]{hyperref}
+
+\definecolor{uni_apfelgruen}{cmyk}{.5, 0, 1, 0}
+\definecolor{uni_mittelblau}{cmyk}{1, 0.4, 0, 0}
+\definecolor{uni_gelb}{cmyk}{0, 0.1, 1, 0}
+\definecolor{uni_rot}{cmyk}{0, 1, 1, 0}
+
+\usepackage[capitalise,noabbrev]{cleveref}   % after hyperref, last
+
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{subcaption}
+
+\usepackage{seqsplit}
+\DeclareRobustCommand{\code}[1]{\texttt{\small\seqsplit{#1}}}
+\pdfstringdefDisableCommands{\renewcommand{\code}[1]{#1}}
+
+\lstdefinestyle{cppstyle}{
+	language=C++,
+	basicstyle=\ttfamily\footnotesize,
+	keywordstyle=\color{uni_rot}\bfseries,
+	identifierstyle=\color{uni_mittelblau},
+	commentstyle=\color{uni_apfelgruen}\itshape,
+	stringstyle=\color{brown},
+	morekeywords={decltype, declval, constexpr, requires},
+	frame=tblr,
+	numbers=left,
+	showstringspaces=false,
+	breaklines=true,
+	columns=fullflexible,
+	aboveskip=0.5em,
+	belowskip=0.5em,
+	tabsize=4,
+	captionpos=b,
+	float=false,
+	xleftmargin=1.0em,  framexleftmargin=0.5em,
+	xrightmargin=0.5em, framexrightmargin=0.5em
+}
+\lstdefinestyle{jsstyle}{
+	style=cppstyle, 
+	keywordstyle=\color{uni_rot}\bfseries,
+	commentstyle=\color{uni_apfelgruen}\itshape,
+	stringstyle=\color{brown},
+	deletekeywords={decltype,declval,constexpr,requires}
+}
+\lstset{style=cppstyle}		% global code style rule
+\bibliographystyle{IEEEtran}
+
+\title{Master Thesis Report}
+\author{Bui Vinh Thien}
+\date{\today}
+
+\begin{document}
+	
+\include{chap1.tex}
+\include{chap2.tex}
+\include{chap3.tex}
+\include{chap4.tex}
+\include{chap5.tex}
+\include{appendix.tex}
+	
+\bibliography{bib}
+\end{document}

@@ -1,0 +1,35 @@
+% ---------- overlay 1: introduction ----------
+\only<1>{%
+	\begin{plainblock}[Decoding strategy:][mittelblau!10]
+		\begin{itemize}
+			\item Row and column component decoders alternate.
+			\item Each pass starts from the output of the previous one.
+			\item Hard decisions only / no reliability information is exchanged.
+		\end{itemize}
+\end{plainblock}}
+
+% ---------- overlays 2-4: simulation ----------
+\only<2->{%
+	\begin{plainblock}[][mittelblau!10]
+		{\bfseries Use case:} simulating iterative decoding for
+		$\mathrm{HamC} \times \mathrm{HamC}$ ($s=4$).
+	\end{plainblock}
+	
+	\smallskip
+	
+	\setlength{\axh}{0.25\linewidth}   % tune the plot height
+	
+	\begin{tikzpicture}
+		\input{plots/pgf_layout.tex}
+		\only<2->{\input{plots/Prod_F2___Ham_F2___PolyVec_0___Param__4__X_Ham_F2___PolyVec_0___Param__4____sys__px0_symErr-wordTot_it-1.tex}}
+		\only<3->{\input{plots/Prod_F2___Ham_F2___PolyVec_0___Param__4__X_Ham_F2___PolyVec_0___Param__4____sys__px0_symErr-wordTot_it-2.tex}}
+		\only<4->{\input{plots/Prod_F2___Ham_F2___PolyVec_0___Param__4__X_Ham_F2___PolyVec_0___Param__4____sys__px0_symErr-wordTot_it-3.tex}}
+	\end{axis}
+\end{tikzpicture}
+
+\begin{plainblock}[][mittelblau!10]
+	{\bfseries Remark:}
+	\only<2>{One iteration already decodes most correctable patterns.}%
+	\only<3>{The second pass gives the largest gain.}%
+	\only<4->{More iterations do not always help: hard decoding can stall at a fixed point.}%
+	\end{plainblock}}

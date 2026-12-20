@@ -1,0 +1,55 @@
+\only<1>{\begin{plainblock}[][mittelblau!10]
+		{\bfseries Use case:} simulating with a fixed RNG seed of 1234 for reproducibility.
+\end{plainblock}}
+
+\only<2-4>{\begin{plainblock}[][apfelgruen!10]
+		{\bfseries Use case:} simulating with a goal of 200 word errors over
+		$10^6$ transmissions, in an $E_b/N_0$ range from 0\,dB to 9\,dB,
+		in steps of 1\,dB.
+\end{plainblock}}
+
+\only<5-7>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} simulating with erasure
+		($p_x$ stop $= 0.01$, step $= 0.005$).
+\end{plainblock}}
+
+\begin{columns}[T,onlytextwidth]
+	
+	% ================= LEFT: screenshot, remark, INFO message =================
+	\begin{column}{0.47\textwidth}
+		\centering
+		\only<1>{\cfig{simpurple}{figures/impl_sim1.PNG}}%
+		\only<2-4>{\cfig{simpurple}{figures/impl_sim2.PNG}}%
+		\only<5-7>{\cfig{simpurple}{figures/impl_sim3.PNG}}
+		
+		\medskip
+		
+		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
+				The simulation stops when the error goal is achieved
+				or the maximum number of transmissions is reached.
+		\end{plainblock}}
+		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
+				The uncoded curve, annotated with $p_e$, is visible
+				only for a binary field.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Remark:][apfelgruen!10]
+				The Shannon limit is a theoretical bound for any code of given rate and channel.
+		\end{plainblock}}
+		\only<6-7>{\begin{plainblock}[Remark:][orange!10]
+				The slider selects one $p_x$ value, so the 3-D result
+				is shown as a 2-D plot.
+		\end{plainblock}}	
+	\end{column}
+	
+	% ================= RIGHT: display plot =================
+	\begin{column}{0.5\textwidth}
+		\centering
+		\only<2>{\cbox{simpurple}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.7\textheight,keepaspectratio]{figures/impl_sim_max.PNG}}}%
+		\only<3>{\cbox{simpurple}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.7\textheight,keepaspectratio]{figures/impl_sim_ps.PNG}}}%
+		\only<4>{\cbox{simpurple}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.7\textheight,keepaspectratio]{figures/impl_sim_shannon.PNG}}}%
+		\only<5>{\cbox{simpurple}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.7\textheight,keepaspectratio]{figures/impl_sim_erasure1.PNG}}}%
+		\only<6>{\cbox{simpurple}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.7\textheight,keepaspectratio]{figures/impl_sim_erasure2.PNG}}}%
+		\only<7>{\cbox{simpurple}{\includegraphics[width=\dimexpr0.97\linewidth-2\fboxrule\relax,height=0.7\textheight,keepaspectratio]{figures/impl_sim_erasure3.PNG}}}
+	\end{column}
+	
+\end{columns}

@@ -1,0 +1,62 @@
+\only<1-3>{\begin{plainblock}[][apfelgruen!10]
+	{\bfseries Use case:} constructing finite field $\mathbb{F}_4$ as an extension of $\mathbb{F}_2$
+\end{plainblock}}
+
+\only<4>{\begin{plainblock}[][orange!10]
+		{\bfseries Use case:} exporting LUT table for finite field $\mathbb{F}_4$ in Verilog header (.vh) format.
+\end{plainblock}}
+
+\smallskip
+\begin{columns}[T,onlytextwidth]
+	\begin{column}{0.47\textwidth}
+		\centering
+		\only<1>{\cfig{fieldorange}{figures/impl_field1.PNG}}%
+		\only<2>{\cfig{fieldorange}{figures/impl_field2.PNG}}%
+		\only<3>{\cfig{fieldorange}{figures/impl_field3.PNG}}%
+		\only<4>{\cfig{fieldorange}{figures/impl_field4.PNG}}%
+		
+		\medskip
+		
+		\only<2>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Either the polynomial degree or the polynomial vector is selected.
+		\end{plainblock}}
+		\only<3>{\begin{plainblock}[Remark:][apfelgruen!10]
+				Wasm module is called.
+		\end{plainblock}}
+		\only<4>{\begin{plainblock}[Remark:][orange!10]
+				Total of 4 operations are included.
+		\end{plainblock}}
+	\end{column}
+	
+	\begin{column}{0.50\textwidth}	
+		\centering
+		\vspace{-0.24cm}
+		\only<2-3>{%
+		\begin{plainblock}[][apfelgruen!10]
+			\setlength{\itemsep}{0.5em}
+			\setlength{\leftmargini}{0.5em}  % default is about 2.5em
+			\setlength{\labelsep}{0.4em}     % gap between bullet & text
+			\begin{itemize}				
+				\item<2-> \textbf{Goal:} construct $\mathbb{F}_4 = \mathbb{F}_2[x]\,/\,(p(x))$, with $\deg p = 2$ and $p$ irreducible.
+				\smallskip
+				\item<3-> \textbf{Result:} the vector $(1,1,1)$ is the coefficient vector of $p(x) = x^2 + x + 1$.
+			\end{itemize}
+		\end{plainblock}}	
+	
+		\only<4>{\begin{plainblock}[][orange!10]
+			\footnotesize
+			\ttfamily
+			/* \#\#\# ADD LUT \#\#\# */\\
+				/* --- row[0] --- */\\
+				add\_lut[0] = 2'd0;\\
+				add\_lut[1] = 2'd1;\\
+				add\_lut[2] = 2'd2;\\
+				add\_lut[3] = 2'd3;\\
+				/* --- row[1] --- */\\
+				add\_lut[4] = 2'd1;\\
+				add\_lut[5] = 2'd0;\\
+			\ldots
+		\end{plainblock}}	
+	\end{column}
+
+\end{columns}

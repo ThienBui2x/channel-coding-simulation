@@ -1,0 +1,80 @@
+\uncover<1->{%
+	\resizebox{\linewidth}{!}{%
+		\begin{tikzpicture}[x=1cm,y=1cm,>=Triangle,
+			side/.style={draw=corporateanthrazit!55,fill=mittelblau!10,line width=0.7pt},
+			part/.style={draw=corporateanthrazit!55,fill=orange!10,line width=0.7pt,
+				minimum width=2.0cm,minimum height=0.9cm,inner sep=2pt,
+				align=center,font=\footnotesize},
+			lab/.style={font=\scriptsize\itshape,align=center},
+			req/.style={->,thick,red!75!black},
+			resp/.style={->,thick,mittelblau}]
+			
+			% highlight colours: the block that is currently explained
+			\alt<2>{\colorlet{wasmfill}{apfelgruen!10}}{\colorlet{wasmfill}{orange!10}}
+			\alt<3>{\colorlet{emcfill}{apfelgruen!10}}{\colorlet{emcfill}{orange!10}}
+			\alt<4>{\colorlet{srvfill}{apfelgruen!10}}{\colorlet{srvfill}{orange!10}}
+			
+			% ---------- big boxes ----------
+			\draw[side] (0,-2.2) rectangle (12.2,2.1);
+			\node[font=\footnotesize\bfseries\itshape] at (6.1,1.8) {Host machine};
+			\draw[side] (14.8,-2.2) rectangle (17.4,2.1);
+			\node[font=\footnotesize\bfseries\itshape] at (16.1,1.8) {Client's browser};
+			
+			% ---------- step 1: always visible ----------
+			\node[part] (lib) at (1.3, 0.8) {CECCO\\library};
+			\node[part] (cpp) at (1.3,-0.8) {C++\\code};
+			\node[part] (ui)  at (16.1, 0)  {User\\interface};
+			
+			% ---------- step 2: Wasm files + simulation ----------
+			\only<2->{%
+				\node[part,fill=wasmfill] (db)  at (7.4, 0)      {Wasm\\files};
+				\node[part,fill=wasmfill] (sim) at (16.1,-1.5)   {Simulation};
+			}
+			
+			% ---------- step 3: Emscripten ----------
+			\only<3->{\node[part,fill=emcfill] (emc) at (4.4,0) {Emscripten};}
+			
+			% ---------- step 4: Webserver ----------
+			\only<4->{\node[part,fill=srvfill] (srv) at (10.4,0) {Webserver};}
+			
+			% ---------- step 6: blue arrows (drawn first, so red ones lie on top) ----------
+			\only<6->{%
+				\draw[thick,mittelblau] (lib.east) -- (2.9,0.8) -- (2.9,0);
+				\draw[thick,mittelblau] (cpp.east) -- (2.9,-0.8) -- (2.9,0);
+				\draw[resp] (2.9,0) -- (emc.west);
+				\draw[resp] (emc.east) -- node[above=1pt,lab]{compile} (db.west);
+				\draw[resp] (db.east) -- (srv.west);
+				\draw[resp] (srv.east |- 0,0.25) -- (ui.west |- 0,0.25);
+				\draw[resp] (ui) -- node[right,lab]
+				{\textcolor{red!75!black}{\bfseries execute}} (sim);
+			}
+			
+			% ---------- step 5: red arrows (requests) ----------
+			\only<5->{%
+				\node[lab] at (13.5,0.65) {Uni network};
+				\draw[req] (ui.west |- 0,-0.25) -- (srv.east |- 0,-0.25);
+				\draw[req] (srv.south) -- (10.4,-1.7) -- (1.3,-1.7) -- (cpp.south);
+			}
+			
+			\path[use as bounding box] (-0.1,-2.3) rectangle (17.5,2.2);
+\end{tikzpicture}}}
+
+\smallskip
+
+% ---------- remarks appear together with their blocks ----------
+\only<1>{%
+	\begin{plainblock}[CECCO library:][apfelgruen!10]
+		A header-only C++ library for simulating and experimenting with linear error-control codes.
+\end{plainblock}}
+\only<2>{%
+	\begin{plainblock}[WebAssembly (Wasm):][apfelgruen!10]
+		A compact binary format that lets compiled C++ code run in the browser.
+\end{plainblock}}
+\only<3>{%
+	\begin{plainblock}[Emscripten:][apfelgruen!10]
+		A toolchain that compiles C++ code to WebAssembly.
+\end{plainblock}}
+\only<4>{%
+	\begin{plainblock}[Webserver:][apfelgruen!10]
+		A Node.js server that receives requests, triggers the compilation, and returns the .wasm file to the browser.
+\end{plainblock}}

@@ -1,0 +1,571 @@
+\chapter{Frontend implementation}
+This chapter describes the frontend of the web simulation, which is written primarily in JavaScript and runs entirely in the user's browser. It starts with the loading of the Wasm module, since this is the client side of the server communication (\Cref{sec:server}). The home interface, the processing of the simulation data and its plotting follow afterwards. 
+
+\section{Wasm module loading and usage}
+\label{sec:fe-wasm-load-usage}
+
+\subsection{Module loading}
+\label{sub:fe-wasm-load}
+The \code{loadWasm} function (\Cref{lst:fe-wasm-load}) runs three steps in sequence: \code{createWasmJob} sends the request and returns the \code{jobId}, \code{waitForWasmJob} polls until the job is finished and returns the \code{jsCode} of the module, and \code{instantiateWasm} turns this code into a usable Wasm module (\Cref{lst:fe-wasm-inst}). The first two steps are the client side of \Cref{sub:server-request} and \Cref{sub:server-response}. Since the module is always compiled for the base field, \code{createWasmJob} derives \code{fieldVal} from the extension \code{extFieldVal} and degree \code{polyDeg}. Polling stops with an error when the compilation fails or does not finish within a timeout.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{loadWasm} function}, label={lst:fe-wasm-load}]
+	async function loadWasm(Config) {
+		const jobId = await createWasmJob(Config);
+		const jsCode = await waitForWasmJob(Config, jobId);
+		return instantiateWasm(Config, jsCode);
+	}
+\end{lstlisting}
+
+The global dictionary \code{Config} determines the \code{base} path, which is the output directory of the Wasm module. The function name \code{createModule} originates from the Em++ flags (\Cref{sub:be-em++-flags}). The \code{jsCode} is evaluated to obtain this factory function. The runtime hook \code{locateFile} makes the loader fetch \code{module.wasm} from the \code{base} path instead of its own location. The output of the C++ simulation (\code{cout} and \code{cerr}) is redirected to the log function \code{postLog}, which forwards it to the frontend log.
+
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{instantiateWasm} function}, label={lst:fe-wasm-inst}]
+	function instantiateWasm(Config, jsCode) {
+		/* Locate the matching 'output' directory */
+		
+		const ModuleFactory = new Function(jsCode + "; return createModule;")();
+		return ModuleFactory({
+			locateFile: (path) => path.endsWith(".wasm") ? base + path : path,
+			print: postLog,    /* redirect "cout" in C++ */
+			printErr: postLog  /* redirect "cerr" in C++ */
+		});
+	}
+\end{lstlisting}
+
+\subsection{Module usage}
+\label{sub:fe-wasm-usage}
+The object returned by \code{loadWasm} is named \code{Module}. It is the entry point for calling the Embind functions, e.g., \code{Module.getSERData}. Input arguments and returned data must follow the Em++ rules defined in \Cref{sec:be-wasm-em++}.
+
+The simulation configuration \code{serCfgs} is built in plain JS, which cannot directly create Embind C++ structures. The JS arrays (e.g., \code{pos} and \code{comps}) are therefore converted by \code{convertSerCfgs} into C++ vectors using \code{Module.VectorSizet()} and \code{Module.VectorCodeConfig()}, as shown in \Cref{fig:fe-wasm-input}. This is why these types are bound in \Cref{lst:be-embind-dtypes-lite}. \code{runSimulation} wraps this conversion and passes the result to \code{Module.getSERData}.
+
+The returned data \code{wasmRaw} is in C++ form, which JS cannot parse directly. \code{toPlainSimData} converts these structures into plain arrays with \code{Array.from(...)}, as shown in \Cref{fig:fe-wasm-return}. The conversion is stored in \code{wasmData}.
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}[t]{0.45\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{fig/fe-wasm-input.PNG}
+		\caption{Input arguments}
+		\label{fig:fe-wasm-input}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[t]{0.45\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{fig/fe-wasm-return.PNG}
+		\caption{Returning data}
+		\label{fig:fe-wasm-return}
+	\end{subfigure}
+	\caption{Using the Embind module following the defined Em++ rules}
+\end{figure}
+
+\section{Home interface and features}
+\label{sec:fe-ui-features}
+The interface is divided into two primary panels. The left panel collects and manipulates the input parameters and controls the simulation, whereas the right panel shows the results by plotting error curves and showing code information (\Cref{fig:fe-ui-overview}).
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{fig/fe-ui-overview.PNG}
+	\caption{Interface of the WebCECCO simulation}
+	\label{fig:fe-ui-overview}
+\end{figure}
+
+\subsection{Field information}
+\label{sub:fe-ui-field}
+\Cref{fig:fe-ui-field} shows the input of the base \textit{Finite Field}, which accepts only prime numbers. An extension field is built by checking \textit{Enable Extend Field} and selecting either the \textit{Polynomial Degree} or the \textit{Polynomial Vector} as input, and \textit{Calc Polynomial Vec/Deg} computes the other one. \textit{Export LUT Table} exports the finite field arithmetic, which for an extension field requires the polynomial, and a sample is given in \Cref{lst:lut-F2} in the appendix.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-field.PNG}
+	\caption{Field information for running simulation}
+	\label{fig:fe-ui-field}
+\end{figure}
+
+\subsection{Simulation information}
+\label{sub:fe-ui-sim}
+\textit{Goal} and \textit{Max} indicate the targeted number of word-error events and the maximum number of simulation cycles. The \textit{RNG Seed} ensures reproducibility between different simulations. The range of the constituent \textit{EbN0} (in dB) is entered once, and the backend penalizes it into the super-channel \textit{EbN0} for each symbol-error probability. Erasure probability is also supported and always starts at \code{0.0}, which makes the design work both with and without erasure.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-sim.PNG}
+	\caption{Simulation information for running simulation}
+	\label{fig:fe-ui-sim}
+\end{figure}
+
+\subsection{Code information}
+\label{sub:fe-ui-code}
+\Cref{fig:fe-ui-code} lets the user select a specific code for the simulation. The available codes follow the variant list of supported codes (\Cref{sub:be-c++-variant}). The GRS code is shown as an example. The required input parameters for each code also follow the code construction in \Cref{lst:be-getTypeImpl-full} and are described as follows:
+\begin{itemize}
+	\item \code{LinC}: has a designated space to insert the matrix and checkboxes for the types. The import matrix feature currently supports the \code{(.txt)} format for LDPC codes from the WebDemo of the University of Stuttgart (\cite{webdemo}).
+	\item \code{RepC} and \code{SPCC}: require the code length $n$ (\Cref{sub:bg-rep-spc}).
+	\item \code{HamC} and \code{SimC}: require the code parameter $s$ (\Cref{sub:bg-ham-sim}).
+	\item \code{RMC}: requires the order $r$ and the exponent $m$ (\Cref{sub:bg-rm}).
+	\item \code{BCHC} and \code{AltC}: require $\alpha$, $b$ and $\delta$ (\Cref{sub:bg-bch} and \Cref{sub:bg-alt}).
+	\item \code{RSC} and \code{GRSC}: require the vectors $\mathbf{a}$ and $\mathbf{d}$ and the code dimension $k$ (\Cref{sub:bg-rs} and \Cref{sub:bg-grs}).
+	\item \code{GopC}: requires the vector $\mathbf{a}$ and $\delta$ (\Cref{sub:bg-gop}).
+	\item \code{GolC}: requires no further parameters (\Cref{sub:bg-gol}).
+	\item \code{ConC}: requires the coefficients of $g(x)$ in octal notation (e.g. \code{\{\{02,01,03\}, \{01,04,07\}\}}) (\Cref{sec:bg-cc}).
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-code.PNG}
+	\caption{GRS code information for simulation}
+	\label{fig:fe-ui-code}
+\end{figure}
+
+The transformations \code{getMod}, \code{getDual} and \code{getStd} are selected with \textit{Mod type}, \textit{Get dual code} and \textit{Enforce standard form}, as far as the code supports them (\Cref{tab:code-properties}).
+
+For compound codes, the user checks \textit{Enable Compound Codes Construction}, and the corresponding section opens underneath (\Cref{fig:fe-ui-compound}). The selected code above can be added with the \textit{Add} button to the components area. At this stage, the component characteristics are temporarily stored in browser cache for later usage. Later, the components then could be dragged and dropped into the box next to it for the combination. 
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-compound.PNG}
+	\caption{Compound code information for simulation}
+	\label{fig:fe-ui-compound}
+\end{figure}
+
+\subsection{Decoding information}
+\label{sub:fe-ui-dec}
+Similar to the code information, the GSA list decoding is shown as an example (\Cref{fig:fe-ui-gsa}). The following decoders require additional parameters:
+\begin{itemize}
+	\item \code{GSA\_LDEC}: requires the multiplicity $m$ and the list size $\ell$ to obtain a new $t$ (\Cref{sub:bg-gsa-dec}). The calculation is described in \Cref{sub:fe-gsa-tmax}.
+	\item \code{KVA\_LDEC}: requires the strength $s$ and the list size $\ell$, without a new $t$ calculation (\Cref{sub:bg-kva-dec}).
+	\item \code{BP\_DEC}: requires the maximum number of iterations, which CECCO limits to 50 (\Cref{sub:bg-bp-dec}).
+	\item \code{LC\_OS\_DEC}: requires $\delta$ and $\ell_{max}$ (\Cref{sub:bg-lcos-dec}).
+	\item All other decoders require no further information.
+\end{itemize}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-gsa.PNG}
+	\caption{GSA list decoding information for simulation}
+	\label{fig:fe-ui-gsa}
+\end{figure}
+
+The available decoders per code are summarized in \Cref{tab:decoders}, except for GSA and KVA for BCHC, AltC and GopC. These decoding parameters require $k$ to calculate new $t$, which is non-trivial in the interface. Hence, they are unavailable in the selection. Additionally, the product code \code{ProdC} requires the number of iterations as a decoding parameter, which appears when this code is selected.
+
+\subsection{Plot display}
+\label{sub:fe-ui-plot}
+\Cref{fig:fe-ui-plot} controls the visibility of the simulated results. Toggling \textit{Expand} lists the decoders, whose plots can then be shown or hidden individually. The same applies to the $P_{s,\mathrm{err}}$, $P_{w,\mathrm{tot}}$ (with its components $P_{w,\mathrm{err}}$  and $P_{w,\mathrm{fail}}$), the uncoded bit error and the Shannon limit. The slider \textit{Erasure index} is enabled only if \textit{Enable Erasure Support} was checked in the simulation information (\Cref{sub:fe-ui-sim}). Moving it changes the \textit{Erasure value} and the displayed plots accordingly (\Cref{sub:fe-visual-eras-slider}).
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-plot.PNG}
+	\caption{Visibility option of data plots}
+	\label{fig:fe-ui-plot}
+\end{figure}
+
+\Cref{fig:fe-ui-plot-single} shows a use case with a single dataset. The uncoded error probabilities $p_e$, obtained directly from the unconstrained AWGN channel at $E_{b,\mathrm{const}}/N_0$ and stored in \code{peVals}, are annotated at the top of the plot. In contrast, \Cref{fig:fe-ui-plot-multi} shows no $p_e$ annotation, because plots with different $E_b/N_0$ ranges can be selected. The uncoded curve is also hidden. The x-axis shows only the values $E_{b,\mathrm{const}}/N_0$, while the Shannon limit is calculated from the $E_{b,\mathrm{sup}}/N_0$ values. For consistency, the Shannon limit is compensated by the code rate penalty before it is plotted on the x-axis. The y-axis always shows the SER, even for binary codes, so that one plot layout fits all cases.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-plot-single.png}
+	\caption{Hard-input ML-decoding of BCH[$\mathbb{F}_2$;7,4] (with Shannon limit)}
+	\label{fig:fe-ui-plot-single}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-plot-multi.png}
+	\caption{Hard and Soft-input ML-decoding of BCH[$\mathbb{F}_2$;7,4] (with Shannon limits)}
+	\label{fig:fe-ui-plot-multi}
+\end{figure}
+
+\subsection{Code information generation}
+\label{sub:fe-ui-info}
+\Cref{fig:fe-ui-code-info} shows the area where the information of the chosen code is generated by clicking the \textit{Generate Code Info} button. For a linear code, the \textit{Matrix Hash} is stored as an identifier instead of the full matrix, which would be too long. Identical matrices thus map to the same entry, so they are not cached twice. The information is generated in the browser, using only the current parameters of the \textit{Field} and \textit{Code} information (\Cref{sub:fe-ui-field} and \Cref{sub:fe-ui-code}).
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-codeInfo.PNG}
+	\caption{Code information generation}
+	\label{fig:fe-ui-code-info}
+\end{figure}
+
+\subsection{Other features}
+\label{sub:fe-ui-others}
+The remaining interactive operations and built-in features are shown in \Cref{fig:fe-ui-others} and listed below:
+\begin{itemize}
+	\item \textit{Cached data}: stores the simulated results in the web cache so that they can be replotted. The corresponding code information is also cached and displayed automatically if it was generated before.
+	\item \textit{Export and import of data}: exports the selected data as PGF (\code{.tex}). With the layout option, the data and the layout are packed into one \code{.zip}. Multiple data export is supported, whereas the Shannon limit and uncoded curve are omitted. The import reads such a file back into the cache.
+	\item \textit{Export (with QR code) and import of settings}: stores only the parameters in \code{Settings.json}, so that the simulation can be repeated in another browser without selecting everything again. The file contains a URL link, which can also be scanned as a QR code. When the page is opened with this link, the settings are parsed automatically.
+	\item \textit{Export C++ code construction}: exports a C++ sample of the chosen coding channel construction. The button is located directly after the decoding part (\Cref{sub:fe-ui-dec}). An example is attached in appendix \Cref{lst:code-construction-export}.
+	\item \textit{Simulation timeout}: asks the user whether to keep waiting or to cancel a long simulation. The \textit{Abort} button terminates the current simulation.
+\end{itemize}
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-others.PNG}
+	\caption{WebCECCO other features}
+	\label{fig:fe-ui-others}
+\end{figure}
+
+\subsection{Output messages}
+\label{sub:fe-ui-out-msg}
+The website prints the information, warning or exceptions when executing Wasm modules, as well as the compilation errors in the terminal directly to the user in the small area at the bottom \Cref{fig:fe-ui-out-msg}.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.85\textwidth]{fig/fe-ui-out-msg.PNG}
+	\caption{WebCECCO output messages}
+	\label{fig:fe-ui-out-msg}
+\end{figure}
+
+\section{Home logic and workflow}
+\label{sec:fe-ui-workflow}
+This section presents how Web Workers (WWorkers) are used and how the new decoding radius for GSA decoding is implemented.
+
+\subsection{Web Worker}
+\label{sub:fe-web-worker}
+Running a simulation or generating code information requires loading Wasm modules by invoking \code{loadWasm} (\Cref{sub:fe-wasm-load}). These actions can run for a long time and would block the main browser thread. They therefore run in Web Workers (WWorkers) instead, so that the interface stays responsive. Three WWorkers are used in the frontend, handling four Wasm tasks:
+\begin{itemize}
+	\item \code{fieldInfoWorker}: handles both \code{POLY\_CALC\_EVENT} and \code{LUT\_TABLE\_EXP\_EVENT}, because the LUT event is supposed to run when the polynomial vector is available (\Cref{sub:fe-ui-field}).
+	\item \code{genInfoWorker}: is used only for the code information generation (\code{GEN\_INFO\_EVENT}).
+	\item \code{simRunWorker}: is used only for running a new simulation (\code{RUN\_EVENT}).
+\end{itemize}	
+
+Right after the page is loaded, all WWorkers are instantiated by the \code{createWorker} function in \code{home.js} (\Cref{lst:fe-wworker-init}). Each WWorker runs \code{home-services.js}, the same file that handles the Wasm modules.
+\begin{lstlisting}[style=jsstyle, caption={\code{createWorker} function}, label={lst:fe-wworker-init}]
+	function createWorker() {
+		const w = new Worker("home-services.js", { type: "module" });
+		/* Pass the worker itself so handlers know where the message comes from */
+		w.onmessage = (e) => handleMessage(e, w);
+		w.onerror   = (e) => handleError(e, w);
+		return w;
+	}	
+\end{lstlisting}
+
+Next, the \code{postMessage} method starts a WWorker task in \code{home-services.js} with a distinct event \code{type} and the global \code{Config}, which is required for the Wasm module usage (\Cref{lst:fe-wworker-req}, \Cref{sub:fe-wasm-usage}).
+\begin{lstlisting}[style=jsstyle, caption={Invoking \code{simRunWorker} handler}, label={lst:fe-wworker-req}]
+	simRunWorker.postMessage({
+		type: "RUN_EVENT",
+		Config: Config
+	});     	
+\end{lstlisting}	
+
+The structure of \code{onmessage} in \code{home-services.js} is shown in simplified form in \Cref{lst:fe-wworker-exe}. \code{POLY\_CALC\_EVENT} and \code{LUT\_TABLE\_EXP\_EVENT} are executed directly with the given field information (\Cref{sub:fe-ui-field}). The remaining events require a further conversion. The function \code{toSerCfgs} parses the JS \code{Config} into \code{serCfgs}, passing the required code and decoder parameters (\Cref{sub:fe-ui-code} and \Cref{sub:fe-ui-dec}). The function \code{runSimulation} then converts \code{serCfgs} to the C++ form, following the defined Embind structure (\Cref{sub:fe-wasm-usage}. Afterwards, \code{RUN\_EVENT} converts the Wasm data back to plain JS format, whereas \code{GEN\_INFO\_EVENT} returns a ready-to-use \code{string} (\Cref{ssub:be-sim-single-dataSim}).
+\begin{lstlisting}[style=jsstyle, caption={Simplified WWorkers execution}, label={lst:fe-wworker-exe}]
+	onmessage = async (e) => {
+		const msg = e.data;
+		try {
+			switch (msg.type) {
+				case "POLY_CALC_EVENT":     /*- loadWasm, get_irr_poly_coe -*/
+				... break;
+				case "LUT_TABLE_EXP_EVENT": /*- loadWasm, get_lut_table -*/
+				... break;
+				case "GEN_INFO_EVENT":      /*- loadWasm, getSERData(info) -*/
+				const serCfgs = toSerCfgs(msg.Config);
+				const Module = await loadWasm(msg.Config);
+				const wasmRaw = runSimulation(Module, serCfgs);
+				break;
+				case "RUN_EVENT":           /*- loadWasm, getSERData(sim) -*/
+				/* Similar to GEN_INFO_EVENT */
+				const wasmData = toPlainSimData(wasmRaw);
+				break;
+			}
+			postMessage({ type: msg.type, success: true, /* result */ });
+		} catch (err) {
+			postMessage({ success: false, errorMsg: wasmErrorToString(err) });
+		}
+	};
+\end{lstlisting}
+
+Successful results are handled by the callback \code{onmessage} through \code{handleMessage}, and errors by the callback \code{onerror} through \code{handleError}.
+
+\subsection{GSA new radius calculation}
+\label{sub:fe-gsa-tmax}
+As shown in \Cref{fig:fe-ui-gsa}, the website lets the user enter the multiplicity $m$ and the list size $\ell$ to calculate the new decoding radius $t$ (shown as $t_{max}$ in the interface), using the two derivations described in \Cref{sub:bg-gsa-dec}. Initially, the function \code{getCodeInfos} reads $n$, $k$ and the \code{GSA\_LDEC} parameters from the interface. If $m$ is entered, the Huffmann derivation is called, otherwise the RonRoth derivation is used. The RonRoth derivation is also the default and is applied again when the reload icon is clicked.
+
+The function \code{RonRothDerivation} follows RonRoth's work (\Cref{ssub:bg-gsa-ronroth}). For $m = 1, \dots, \ell$, the function \code{newDecRadius} calculates the radius $t_{\mathrm{temp}}$ using \Cref{eq:gsa-ronrroth-theta} and \Cref{eq:gsa-ronrroth-tmax}. Since different $m$ can yield the same maximum radius $t$, all of them are collected first. The current $m$ is kept if it is among them. Otherwise it is replaced by the smallest $m$ that reaches the maximum $t$.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{RonRothDerivation} function}, label={lst:fe-gsa-ronroth-tmax}]
+	function RonRothDerivation(text) {
+		const {n, k, m, l} = getCodeInfos(text);
+		let t_max = -1000000;
+		let m_list = [];
+		for (let r = 1; r <= l; r++) {
+			const t_temp = newDecRadius(n, k, r, l);
+			if (t_temp > t_max) {
+				t_max = t_temp;
+				m_list = [];
+			}
+			if (t_temp == t_max) m_list.push(r);
+		}
+		UI.GSA.tmax.value = t_max; 
+		if (!m_list.includes(m)) UI.GSA.mul.value = m_list[0];
+	}	
+\end{lstlisting}
+
+The function \code{HuffmannDerivation} follows Huffmann's work (\Cref{ssub:bg-gsa-huffmann}), where the inequality \Cref{eq:gsa-huffmann-ineq} has to be satisfied. For this, $N_{k-1}(\delta)$ is computed by \code{N\_delta} using \Cref{eq:gsa-huffmann-N_delta}, and $\delta$ is increased step by step until the smallest $\delta_{min}$ that satisfies the inequality is found. The function \code{findDeltaMax} only provides an upper bound for $\delta$, so that the loop always terminates. The new $t$ is then updated. Instead of searching for a minimal $\ell$, the current $\ell$ is overwritten by $\ell_{sat}$.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{HuffmannDerivation} function}, label={lst:fe-gsa-huffmann-tmax}]
+	function HuffmannDerivation() {
+		const {n, k, m, l} = getCodeInfos();
+		const E = n * m * (m + 1) / 2;
+		const deltaMax = findDeltaMax(n, k, m);
+		let delta = 0;
+		while (delta <= deltaMax && N_delta(delta, k - 1) <= E) delta++;
+		const t = Math.floor(delta / m) + 1;
+		UI.GSA.tmax.value = n - t; 
+		UI.GSA.size.value = Math.floor(delta/(k-1));
+	}	
+\end{lstlisting}
+The list size $\ell_{sat}$ is derived here and is not part of the original works. According to Huffmann, the condition $\deg_{1,k-1}Q(x,z) \leq \delta$ means that every monomial $x^i z^j$ of $Q(x,z)$ satisfies
+\begin{equation}
+	i + (k-1)\,j \leq \delta
+	\quad\Longleftrightarrow\quad
+	j \leq \frac{\delta-i}{k-1}.
+	\label{eq:gsa-huffmann-lsat-weighted}
+\end{equation}
+Since $i\geq0$, the bound on $j$ is largest for $i=0$. As \Cref{eq:gsa-ronroth-ineq1} limits the same exponent $j$ by $\ell$, and $j$ is an integer, we derive
+\begin{equation}
+	\ell_{sat} = \left\lfloor \frac{\delta}{k-1} \right\rfloor.
+	\label{eq:gsa-huffmann-lsat}
+\end{equation}
+A list size $\ell>\ell_{sat}$ is possible, but it does not give a better $t$ for a fixed $m$. Therefore, the term \textit{saturation} is used instead of \textit{maximum} or \textit{minimum}.
+
+For example, for RSC$[\mathbb{F}_{2^4};15,5]$, inserting $m=2$ generates $\ell=4$ and $t=6$, but inputting $\ell=3$ also yields $m=2$ and $t=6$, or $\ell=6$ results in a larger $m=3$ but still the same $t=6$. Therefore, both derivations could return the new $t$, but the pair $(m,\ell)$ is not optimal. Both should stay as small as possible because their magnitude is proportional to the computation complexity. The determination is left to the user. 
+
+\subsection{KVA strength parameter}
+\label{sub:fe-kva-str}
+From \Cref{sub:bg-kva-dec}, evaluating \Cref{eq:kv-theta} for a fixed pair $(m,\ell)$ gives
+\begin{equation}
+	\Theta=\frac{A-B\,\bar m(\bar m+1)}{2(m-\bar m)},\qquad
+	A=2m-\ell R'-\frac{m(m+1)}{\ell+1},\qquad
+	B=\frac{q-1}{\ell+1},
+	\label{eq:kv-theta-AB}
+\end{equation}
+where $q$ is the alphabet size of the code. For $\bar m=0$ this is exactly the GSA case. For GRS codes over a large alphabet, $B$ is large, which flattens $\Theta$ and requires comparatively large $(m,\ell)$ before $\bar m>0$ helps; this makes simulation expensive. For a subfield subcode, $p$ is the size of the small alphabet, so $B$ is much smaller and a gain appears already for small $(m,\ell)$. \Cref{fig:fe-kva-compare} compares a GRSC over $\mathbb F_8$ with its subcode AltC ($R'=2/7$, $\ell=5$, $m=4$).
+
+\pgfmathsetmacro{\q}{8}      % |Phi|: size of the big field
+\pgfmathsetmacro{\Rp}{2/7}    % R' of the parent GRS code
+\pgfmathsetmacro{\L}{5}
+\pgfmathsetmacro{\m}{4}
+\pgfmathsetmacro{\A}{2*\m - \L*\Rp - \m*(\m+1)/(\L+1)}
+\pgfmathsetmacro{\B}{(\q-1)/(\L+1)} % B with q
+\pgfmathsetmacro{\Bs}{(2-1)/(\L+1)}	% B with p
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}[t]{0.48\textwidth}
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[width=\linewidth, height=0.8\linewidth,
+				xlabel={$\bar m$}, ylabel={$\Theta$},
+				xtick={0,...,3}]
+				\addplot[only marks, mark=*, samples at={0,...,3}]
+				{(\A - \B*x*(x+1))/(2*(\m - x))};
+			\end{axis}
+		\end{tikzpicture}
+		\caption{GRS code}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[t]{0.48\textwidth}
+		\centering
+		\begin{tikzpicture}
+			\begin{axis}[width=\linewidth, height=0.8\linewidth,
+				xlabel={$\bar m$}, ylabel={$\Theta$},
+				xtick={0,...,3}]
+				\addplot[only marks, mark=*, samples at={0,...,3}]
+				{(\A - \Bs*x*(x+1))/(2*(\m - x))};
+			\end{axis}
+		\end{tikzpicture}
+		\caption{Alt code}
+	\end{subfigure}
+	\caption{$\Theta(\bar m)$ for a GRSC over $\mathbb F_8$ and its subcode AltC}
+	\label{fig:fe-kva-compare}
+\end{figure}
+
+As in the GSA case, the frontend only knows the designed distance $\delta$ of an AltC, whereas the parameters of the parent GRS code that enter $\Theta$ are determined by CECCO. Integrating this calculation is therefore left as future work. Instead, the implementation uses a single strength parameter in place of $m$ and $\bar m$, and the choice of an optimal value is left to the user.
+
+\section{Data parsing and usage}
+\label{sec:fe-data-parse}
+Before a WWorker event is started (\Cref{sub:fe-web-worker}), the function \code{parseToConfig} (\Cref{lst:fe-parseToConfig}) is called with the same event \code{type}. It stores the selected interface information in the global variables \code{Config} and \code{ExpConfig}. The former is used internally in the browser, the latter for \textit{Export simulation setting} (\Cref{sub:fe-ui-others}). \code{ExpConfig} is reset first, so that no old data remains, because it stores only the current setting, whereas \code{Config} is shared among settings. Regarding the events, only \code{RUN\_EVENT} requires the full parsing and therefore has no break condition of its own. The other events return as soon as the information they need has been parsed.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{parseToConfig} function}, label={lst:fe-parseToConfig}]
+	export function parseToConfig (type) {
+		/* Reset Export Simulation Settings */	
+		if (type === "POLY_CALC_EVENT") { ... }	
+		parseFieldConfig();
+		if (type === "LUT_TABLE_EXP_EVENT") return 1;
+		if (parseCodeConfig() === 0) return 0;
+		if (type === "GEN_INFO_EVENT") { ... }
+		if (parseCompoundConfig() === 0) return 0;
+		if (parseDecoderConfig() === 0) return 0;
+		parseSimConfig();
+		return 1;
+	}
+\end{lstlisting}
+
+\subsection{Polynomial calculation event}
+\label{sub:fe-data-parse-poly}
+Only the calculation of the polynomial vector, with the degree as input, calls the Wasm module that binds the corresponding backend function (\Cref{ssub:be-irrPoly-calc}). In the opposite direction, the degree can be extracted directly by the internal logic of the website. The setting \code{poly.vec = "0"} tells the server (\Cref{sub:server-request}) to compile in non-extend mode (\Cref{lst:fe-data-parse-poly}). This Wasm module is bound only in this mode, so redundant compilations of extension cases are avoided.
+\begin{lstlisting}[style=jsstyle, caption={Break condition for POLY\_CALC\_EVENT}, label={lst:fe-data-parse-poly}]
+	if (UI.polyDegBox.checked) {
+		Config.code.fieldVal = parseInt(UI.field.value);
+		Config.poly.deg = parseInt(UI.polyDeg.value);
+		Config.poly.vec = "0";
+		return 1;
+	}
+	if (UI.polyVecBox.checked) {
+		Config.code.fieldVal = parseInt(UI.field.value);
+		Config.poly.vec = UI.polyVec.value;
+	}
+\end{lstlisting}
+
+\subsection{LUT table event}
+\label{sub:fe-data-parse-lut}
+Before the break condition of \code{LUT\_TABLE\_EXP\_EVENT} is reached, the field information is parsed by \code{parseFieldConfig} (\Cref{lst:fe-parseFieldConfig}). In extension cases, \code{Config} directly holds the values of the extension field instead of using two separate variables. The base field needed for the Em++ compilation is derived from them again in \code{createWasmJob} before the request is sent (\Cref{sub:fe-wasm-load}).
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{parseFieldConfig} function}, label={lst:fe-parseFieldConfig}]
+	function parseFieldConfig() {
+		/* Get base fieldVal, polyDeg, polyVec */
+		if (UI.extFieldBox.checked === true) {
+			Config.code.fieldVal = fieldVal ** polyDeg;
+			Config.poly.deg = polyDeg;
+			Config.poly.vec = polyVec;
+		} else {
+			Config.code.fieldVal = fieldVal;
+			Config.poly.deg = 1;
+			Config.poly.vec = "0";
+		}
+		/* Parsing to Export Setting Config */
+	}
+\end{lstlisting}
+
+\subsection{Code information event}
+\label{sub:fe-data-parse-info}
+Before the break condition of \code{GEN\_INFO\_EVENT} is reached, the code information is parsed by \code{parseCodeConfig} (\Cref{lst:fe-parseCodeConfig}). The assertions check that a code type is selected, that the polynomial was generated for subfield subcodes, and that a matrix type is chosen for \code{LinC}. The other code parameters and the optional transformations \code{isDual}, \code{isSys} and \code{mod} follow the description of the user interface (\Cref{sub:fe-ui-code}). Finally, the flag \code{Config.sim.isInfoOnly} is set to \code{true} in the break condition.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{parseCodeConfig} function}, label={lst:fe-parseCodeConfig}]
+	function parseCodeConfig() {
+		/* Assertion for code type */
+		setCodeParam("type", UI.code.value);
+		setCodeParam("isDual", UI.dualBox.checked);
+		setCodeParam("isSys", UI.stdBox.checked);
+		/* Assertion for subfield-subcode */
+		/* Assertion for matrix type */
+		/* Parsing code parameters to Config and ExpConfig */
+		/* Parsing mod types to Config and ExpConfig */	
+	}
+\end{lstlisting}
+
+\subsection{Run simulation event}
+\label{sub:fe-data-parse-run}
+If the compound code feature is enabled, its components are parsed by \code{parseCompoundConfig} (\Cref{lst:fe-parseCompoundConfig}). As described in \Cref{sub:fe-ui-code}, a selected code is added to the components area, and its identity is stored right then in the global variable \code{dataComps}. When components are dragged and dropped into the box, their quantity is counted, which allows the assertion of exactly two components. Since adding and dropping happen independently of each other, \code{getChipKeys} returns the identities currently placed in the drop box, which are used as keys to look up the exact components in \code{dataComps}. In this implementation, the first component serves as the global configuration of the simulation and is therefore copied back to \code{Config}. The code type is then overwritten by the selected compound type. Additionally, the \code{ProdC} requires its components in standard form (\Cref{lst:be-prod-assert}).
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{parseCompoundConfig} function}, label={lst:fe-parseCompoundConfig}]
+	function parseCompoundConfig() {
+		/* Assertion */
+		const keys = getChipKeys();
+		Config.code = structuredClone(dataComps[keys[0]].code);
+		Config.poly = structuredClone(dataComps[keys[0]].poly);
+		Config.code.type = UI.compoundCode.value;
+		if (Config.code.type === "Prod") 
+		/* Ensure all components are in standard form */
+	}
+\end{lstlisting}
+The functions \code{parseDecoderConfig} and \code{parseSimConfig} are more straightforward. The only restriction is that soft-input decoding is not allowed for non-binary prime fields, which would otherwise lead to a compilation error. The simulation and decoder parameters are described in \Cref{sub:fe-ui-sim} and \Cref{sub:fe-ui-dec}, respectively.
+
+\section{Data processing and caching}
+\label{sub:fe-data-handle}
+
+\subsection{Processing new data}
+\label{sub:fe-data-handle-new}
+Before a WWorker task is started, the characteristics of its setting are copied temporarily in an object in \code{home.js}. When the callback function of the WWorker is invoked, this object is passed as \code{id}, together with the Wasm data \code{res}, to the function \code{getDataNew} (\Cref{lst:fe-getDataNew}). This step is necessary because the browser is not blocked while a WWorker is running. The user can change the interface in the meantime, which would otherwise lead to wrong labels afterwards.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{getDataNew} function}, label={lst:fe-getDataNew}]
+	function parseCompoundConfig() {
+		let newName = `${code.type} ${codeTag}`;
+		newName += ` (${id.UI.mod})`;
+		newName += ` ${id.UI.decode} (${id.UI.channelType})`;
+		let wordErrName =  ... ; /* defined explicitly */
+		
+		const dataNew = {
+			fieldVal    : id.code.fieldVal,
+			polyDeg     : id.polyDeg,
+			codeLen     : res.codeLen,
+			codeDim     : res.codeDim,
+			lenPerr     : res.lenPerr,
+			EbN0_const  : res.EbN0_const,
+			peVals      : res.peVals,
+			Shannons    : res.Shannons,
+			decType     : id.UI.decode,
+			infoKey     : id.infoKey,
+			perrArr     : [],
+			trace       : []
+		};	
+		/* Store error data per erasure points */
+		/* Retrieve key and store to cache */
+		return dataNew;	
+	}
+\end{lstlisting} 
+
+First, \code{newName} is built from the code type and its tag in the format $[\mathbb{F}_q;n,k]$. The \code{mod} type appears only if a modification is enabled. The decoder and the channel type are added afterwards, with extra decoder information if needed. This name is later assigned to each error trace. The name \code{wordErrName} is defined separately, because in calculation mode this curve can represent the Bhattacharyya bound (\Cref{ssub:be-sim-single-dataCalc}). The structure of \code{dataNew} is as follows:
+\begin{itemize}
+	\item \code{fieldVal} and \code{polyDeg}: determine the visibility of the uncoded curve, as described in \Cref{sub:fe-visual-plot-types}.
+	\item \code{codeLen} and \code{codeDim}: are reserved for future use.
+	\item \code{lenPerr}: counts the number of $p_x$ points from simulation. If it equals $1$, the erasure feature is disabled.
+	\item \code{EbN0\_const}: is used to reconstruct the $x$-axis, because the Wasm data contain only the error arrays for the $y$-axis.
+	\item \code{peVals}: stores the uncoded error probabilities $p_e$ from CECCO \code{get\_pe()}, displayed as an annotation of each error point (\Cref{fig:fe-ui-plot-single}).
+	\item \code{Shannons}: holds the $E_{b,\mathrm{const}}/N_0$ (in dB) of the Shannon limit for each $p_x$ point.
+	\item \code{decType}: is used to toggle the visibility of the different decoder types (\Cref{fig:fe-ui-plot}).
+	\item \code{infoKey}: is used to show the matching code information when the data is plotted. The key is unique for each code information, which avoids duplicates in the cache.
+\end{itemize}
+
+Next, \code{perrArr} is filled with the error data for each $p_x$ point. The $P_{w,\mathrm{tot}}$ data is also constructed here, as described in \Cref{sub:be-sim-err-eval}. Since the plotting follows directly after the processing, \code{trace} is created here as $(x,y)$ pairs from \code{EbN0\_const} and \code{perrArr}. Because the plot is semi-logarithmic, adding points stops at the first error value of zero.
+
+Finally, the simulation \code{key} identifies the data when it is stored in the cache. The same procedure applies to the code information generation, except for the plotting.
+
+\subsection{Storing data to cache}
+\label{sub:fe-data-cache}
+\Cref{lst:fe-global-caches} lists all caches used in the WebCECCO application. As mentioned in \Cref{sub:fe-data-parse-run}, \code{dataComps} stores the characteristics of the components of compound codes. The simulation results and the generated code information are stored in \code{dataCache} and \code{infoCache}, respectively. The \code{type} of \code{currTraceKey} determines the plot layout for a single or for multiple datasets. Its \code{value} is described in \Cref{sub:fe-visual-eras-slider}.
+\begin{lstlisting}[style=jsstyle, caption={Data caches in website}, label={lst:fe-global-caches}]
+	export const dataComps = {};
+	export const dataCache = {};
+	export const infoCache = {};
+	export const currTraceKey = {
+		value: ``,
+		type: ``
+	};
+	export const currTrace = Object.fromEntries(
+	Object.keys(Type.decoding).map(dec => [dec, decoderTrace()])
+	);
+	Object.assign(currTrace, {
+		uncodedBitErr: emptyTrace(),
+		ShannonLimit: emptyTrace()
+	});
+\end{lstlisting} 
+The structure of \code{currTrace} is nested: it contains one \code{decoderTrace} per decoder, each with a separate \code{emptyTrace} for every error curve, plus the traces \code{uncodedBitErr} and \code{ShannonLimit}.
+
+\section{Data visualization}
+\label{sec:fe-visual}
+The simulation results are plotted using the Plotly library \cite{plotly}.
+
+\subsection{Plotting types}
+\label{sub:fe-visual-plot-types}
+The function \code{plotSingleData} (\Cref{lst:fe-plotSingleData}) plots a single dataset. First, the currently displayed traces are removed. Next, the uncoded curve and its $p_e$ annotation are added, for binary codes only, including subfield codes over $\mathbb{F}_2$ such as binary BCH, Alternant and Goppa codes; both are hidden for non-binary codes and when the uncoded option is unticked. Then the error traces in \code{perrArr} at the index \code{pxIdx} (\Cref{sub:fe-data-handle-new}) are added one by one. Finally, the Shannon limit is added, and \code{currTraceKey} is marked with the type \code{"single"}. Multiple datasets are plotted in the same way, except that the uncoded curve is omitted.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{plotSingleData} function}, label={lst:fe-plotSingleData}]
+	export function plotSingleData(dataBase, pxIdx) {
+		clearCurrTraces();
+		if (isBinaryCode(dataBase))
+		traces.push(...addUncodedToTraces(dataBase.EbN0_const, dataBase.peVals));
+		for (const errKey of Type.errors) {	
+			const trace = dataBase.perrArr[pxIdx][errKey].trace;
+			currTrace[dataBase.decType][errKey].traces.push(trace); 
+		} 
+		getShannonLimit(dataBase, pxIdx);
+		currTraceKey.type = "single";
+		Plotly.newPlot(UI.graph, traces, getPlotLayout());  
+	}
+\end{lstlisting}
+
+\subsection{Erasure slider}
+\label{sub:fe-visual-eras-slider}
+When erasure is enabled, the slider changes \code{pxIdx}, the position index in the error arrays. The handler needs to know which dataset is currently displayed. Since the simulation key is created internally during the data processing, it is stored in \code{currTraceKey.value}, which \code{updateErasureIndex} uses to look up the dataset in \code{dataCache} (\Cref{lst:fe-visual-eras-update}). At the same time, the corresponding erasure probability $p_x$ is shown in the \textit{Erasure value} field (\Cref{sub:fe-ui-plot}).
+\begin{lstlisting}[style=jsstyle, caption={\code{updateErasureIndex} function}, label={lst:fe-visual-eras-update}]
+	function updateErasureIndex(pxIdx) {
+		UI.erasureOut.value = dataCache[currTraceKey.value].perrArr[pxIdx].px.toFixed(3);
+		plotSingleData(dataCache[currTraceKey.value], pxIdx);
+	}
+	UI.erasureSlider.addEventListener("input", () => {
+		updateErasureIndex(parseInt(UI.erasureSlider.value));
+	});
+\end{lstlisting}
+
+
+\subsection{Shannon limit}
+\label{sub:fe-visual-type-shannon}
+The Shannon limit is calculated in the backend for each $p_x$ point (\Cref{ssub:be-shannon-limit}). Unlike the error curves, it is added as a \textit{shape} in the plot layout, so that it does not affect the scaling of the $y$-axis.
+
+\section{Discussion}
+\label{sec:fe-discussion}
+
+\subsection{Environment setup and testing}
+\label{sub:fe-env-setup}
+The system is hosted on a virtual machine at the Institute of Telecommunications, University of Stuttgart. The setup instructions are given in appendix \Cref{app:env-setup}. Currently, the website is tested with the browsers Opera, Firefox and Chrome. A simple test of the server with curl \cite{curl} is described in appendix \Cref{app:webserver-test}.
+
+\subsection{Vulnerability of using Wasm}
+\label{sub:fe-wasm-vulner}
+The client receives only the compiled \code{.wasm} binary, not the library headers. The binary format can be disassembled, which raises the effort of reverse engineering \cite{cao2023wasmixer}. The sandbox also limits the resources. The memory of a module is fixed at compile time and can only grow within the limits of the browser.

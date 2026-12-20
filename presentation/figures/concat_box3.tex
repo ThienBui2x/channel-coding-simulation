@@ -1,0 +1,27 @@
+% Concat stage 4: inner parity, labels k_i,n_i,k_o,n_o.
+\definecolor{pcblue}{HTML}{82AED6}
+\definecolor{pcblued}{HTML}{3D6391}
+\definecolor{pcgreen}{HTML}{93C98D}
+\definecolor{pcgreend}{HTML}{4C7A45}
+\definecolor{pcred}{HTML}{E79A9A}
+\definecolor{pcredd}{HTML}{A44A4A}
+\definecolor{pccyan}{HTML}{84D6E8}
+\definecolor{pccyand}{HTML}{3E8296}
+\begin{tikzpicture}[x=0.3cm,y=0.3cm,line width=0.4pt]
+	\foreach \x in {0,1,2,3,4,5,6,7,8,9,10} \foreach \y in {3,4,5,6}
+		\draw[fill=pcblue,draw=pcblued,rounded corners=1.5pt]
+			(\x+0.08,\y+0.08) rectangle (\x+0.92,\y+0.92);
+	\foreach \x in {11,12,13,14} \foreach \y in {3,4,5,6}
+		\draw[fill=pcred,draw=pcredd,rounded corners=1.5pt]
+			(\x+0.08,\y+0.08) rectangle (\x+0.92,\y+0.92);
+	\foreach \x in {0,1,2,3,4,5,6,7,8,9,10} \foreach \y in {0,1,2}
+		\draw[fill=pcgreen,draw=pcgreend,rounded corners=1.5pt]
+			(\x+0.08,\y+0.08) rectangle (\x+0.92,\y+0.92);
+	\foreach \x in {11,12,13,14} \foreach \y in {0,1,2}
+		\draw[fill=pccyan,draw=pccyand,rounded corners=1.5pt]
+			(\x+0.08,\y+0.08) rectangle (\x+0.92,\y+0.92);
+	\draw[<->] (0,7.6) -- (11,7.6) node[midway,above] {\scriptsize $k_o=11$};
+	\draw[<->] (0,8.8) -- (15,8.8) node[midway,above] {\scriptsize $n_o=15$};
+	\draw[<->] (-1.0,3) -- (-1.0,7) node[midway,left] {\scriptsize $k_i=4$};
+	\draw[<->] (-2.1,0) -- (-2.1,7) node[midway,left] {\scriptsize $n_i=7$};
+\end{tikzpicture}

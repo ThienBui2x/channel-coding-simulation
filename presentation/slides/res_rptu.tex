@@ -1,0 +1,26 @@
+\begin{plainblock}[][apfelgruen!10]
+	{\bfseries Use case:} validating WebCECCO against RPTU~\cite{channelcodes}
+	(BCH, soft ML).
+\end{plainblock}
+
+\medskip
+
+\setlength{\axh}{0.3\linewidth}
+
+\begin{tikzpicture}
+	\input{plots/pgf_layout.tex}
+	
+	\only<1,4>{%
+		\input{plots/BCH_F8___PolyVec_1_0_1_1___alpha__2_b__1_d__3__px0_wordTot.tex}
+		\input{plots/ref_BCH_7_4_ML_soft.tex}
+	}
+	\only<2,4>{%
+		\input{plots/BCH_F16___PolyVec_1_0_0_1_1___alpha__2_b__1_d__3__px0_wordTot.tex}
+		\input{plots/ref_BCH_15_11_ML_soft.tex}
+	}
+	\only<3,4>{%
+		\input{plots/BCH_F32___PolyVec_1_0_1_0_0_1___alpha__2_b__1_d__4__px0_wordTot.tex}
+		\input{plots/ref_BCH_31_21_ML_soft.tex}
+	}
+\end{axis}
+\end{tikzpicture}

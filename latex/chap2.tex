@@ -1,0 +1,728 @@
+\chapter{Backend implementation}
+This chapter describes the C++ functions and a JavaScript (JS) server hosting the WebCECCO. \Cref{fig:be-pipeline} summarizes the approach. On the host machine, the CECCO library and the C++ simulation code are compiled with the \textit{Emscripten C++} (Em++) toolchain (\cite{emscripten}) into \textit{WebAssembly} (Wasm) modules (\cite{w3c-wasm}), which are stored as output files. These modules are then delivered to the user on request through the server. The full or simplified functions are used between the contexts depending on whether they are short or not. Longer implementations are placed in the appendix instead.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{fig/be-pipeline.PNG}
+	\caption{Working pipeline of the WebCECCO simulation.}
+	\label{fig:be-pipeline}
+\end{figure}
+
+\section{The CECCO library}
+\label{sec:be-cecco}
+\textsc{C++ Error Control Coding} (CECCO) is a header-only C++ library for simulations and experiments in error-control coding, developed by PD~Dr.-Ing.\ Christian Senger at the Institute of Telecommunications, University of Stuttgart \cite{senger2025cecco}. It models complete coding systems over the rationals and over arbitrary finite fields, including extension and subfield relations. Using CECCO directly requires a GCC or Clang compiler.
+
+\section{WebAssembly and Emscripten toolchain}
+\label{sec:be-wasm-em++}
+Wasm is a low-level binary code format for a portable virtual machine. Its design allows the browser to run the downloaded module safely without installation, and the compact binary keeps the transfer from server to browser short \cite{w3c-wasm}.
+
+To obtain the Wasm binary files from the C++ functions, the Em++ toolchain is used. \textit{Em++'s binding mechanism} (Embind) exposes the C++ functions and data structures to the frontend, so that users can call them and read the bound structures (see \Cref{fig:be-embind-overview}). 
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{fig/be-embind-overview.PNG}
+	\caption{Embind for a C++ \code{getSERData} to JS interface}
+	\label{fig:be-embind-overview}
+\end{figure}
+
+Embind must know the structure of every argument and return value. Since it only handles basic data types, advanced structures require an explicit conversion before compilation. 
+
+\Cref{lst:be-embind-dtypes-lite} shows different types of vector from built-in data types \code{double}, \code{size\_t} to customized structure \code{Perr}, where its inner contents are also clearly defined. 
+\begin{lstlisting}[title={app\_bind.cpp}, caption={Embind for C++  \code{std::vector} data types}, label=lst:be-embind-dtypes-lite]
+	{
+		emscripten::register_vector<double>("VectorDouble");
+		emscripten::register_vector<size_t>("VectorSizet");
+		emscripten::register_vector<Perr<double>>("VectorPerrDouble");
+		emscripten::register_vector<CodeConfig>("VectorCodeConfig");
+	}
+\end{lstlisting}
+
+\Cref{lst:be-embind-struct-lite} displays nested structure \code{SERConfigs}. One of its child component \code{sim}, having custom type of \code{SimConfig}, requires additional declaration, by using \code{.field} keywords.
+\begin{lstlisting}[title={app\_bind.cpp}, caption={Embind for C++  \code{std::vector} data types}, label=lst:be-embind-struct-lite]
+	{
+		emscripten::value_object<SimConfig>("SimConfig")
+		.field("errorWordsGoal",&SimConfig::errorWordsGoal)
+		...
+		emscripten::value_object<SERConfigs>("SERConfigs")
+		.field("sim",           &SERConfigs::sim)	
+		...
+	}
+\end{lstlisting}
+
+The Embind bindings of all necessary structures and functions are described in \code{app\_bind.cpp} (\Cref{lst:be-embind})
+
+\section{C++ code compilation}
+\label{sec:be-compilation}
+CECCO is designed for on-demand compilation: only the parts required by the requested simulation are compiled, not the whole library. This keeps the compilation time short and the binary small, which is fast to transmit from backend to frontend, at the cost of a larger number of binaries.
+
+\subsection{Finite field flags}
+\label{sub:be-field-flags}
+The Wasm binaries are distinguished by defining the finite field and the irreducible polynomial extension field (\Cref{lst:hierarchy}).
+\begin{itemize}
+	\item \code{FIELD\_ID}: the base field characteristic, restricted to prime numbers.
+	\item \code{POLY\_VEC}: the coefficients of the irreducible polynomial (\Cref{sec:bg-finite-fields}) of the extension field, stored as \code{std::array}.
+	\item \code{EXTEND\_FIELD}: \code{0} if the polynomial degree is \code{1}, and \code{1} otherwise.
+\end{itemize}
+
+\subsection{Emscripten flags}
+\label{sub:be-em++-flags}
+The following flags are passed to \code{Em++} at every compilation:
+\begin{itemize}
+	\item \code{-fwasm-exceptions}: uses native Wasm exceptions, so that the \code{throw} of the library, e.g.\ for decoding failures, works in the browser.
+	\item \code{-s WASM=1}: generates the binary \code{.wasm} file and its JS glue loader \code{.js}.
+	\item \code{-s MODULARIZE=1} and \code{-s EXPORT\_NAME="createModule"}: wrap the module in a factory function, so that several instances can be created. The frontend calls \code{createModule} after evaluating the loader.
+	\item \code{-s DEFAULT\_TO\_CXX=1}: links the code as C++.
+	\item \code{-s ASSERTIONS=1}: enables runtime checks and error messages.
+	\item \code{-s ALLOW\_MEMORY\_GROWTH=1} and \code{-s INITIAL\_MEMORY=128MB}: the default memory of 16\,MB is too small for the simulation, so the memory starts larger and may grow.
+	\item \code{-s STACK\_SIZE=8MB}: raises the stack from the default of 64\,kB to 8\,MB.
+	\item \code{-lembind}: provides the runtime for the C++/JS bindings.
+	\item \code{-s ENVIRONMENT=web,worker}: restricts the module to the browser and to Web Workers, in which the simulation runs, so that the user interface stays responsive.
+\end{itemize}
+
+\subsection{Emscripten compilation}
+\label{sub:be-em++-compilation}
+Together with the native C++ compilation flags, the included CECCO headers and the necessary finite-field information, the \code{Em++} compilation is invoked as shown in \Cref{lst:be-em++-make}, where \code{SRC\_JS} is the path to the source \code{app\_bind.cpp} and \code{OUT\_JS} is the path to the corresponding output Wasm modules.
+\begin{lstlisting}[caption={Emscripten make command}, label=lst:be-em++-make]
+	$(OUT_JS): $(SRC_JS)
+	@mkdir -p $(OUT_DIR)
+	em++ $(SRC_JS) $(EM_FLAGS) -o $(OUT_JS)
+\end{lstlisting}
+
+\section{C++ code construction}
+\label{subsec:c++-code-construct}
+The global directives are defined in \code{commons.hpp}, while the code construction functions are defined in \code{codes/construct.hpp}. The detailed hierarchy is in \Cref{lst:hierarchy}.
+
+\subsection{Global definitions and directives}
+\label{ssubsec:c++-global-def}
+\Cref{lst:global-def} derives global defines and field types from the above compilation parameters.
+\begin{itemize}
+	\item \code{CECCO\_ERASURE\_SUPPORT}: enables erasure support for the simulation channel (\Cref{sub:bg-channel-models}).
+	\item \code{CECCO\_USE\_LUTS\_FOR\_FP}: allows additive and multiplicative inverse calculation (\Cref{sub:bg-field-arithmetic}).
+	\item \code{SUB}: the prime field, always defined.
+	\item \code{F}: the extension field if \code{EXTEND\_FIELD} is set, otherwise \code{F} and \code{SUB} are the same type. Two distinct fields are required for the \textit{subfield-subcode} construction (\Cref{sub:bg-fields-subfields}).
+\end{itemize}
+
+\begin{lstlisting}[caption={Defining the finite fields used in the C++ simulation}, label={lst:global-def}]
+	#define CECCO_ERASURE_SUPPORT
+	#define CECCO_USE_LUTS_FOR_FP
+	
+	using SUB = Fp<FIELD_ID>;   
+	#if EXTEND_FIELD
+	using F = Ext<SUB, POLY_VEC>;
+	#else
+	using F = SUB;            
+	#endif
+\end{lstlisting}
+
+\subsection{Code selection via std::variant}
+\label{sub:be-c++-variant}
+The library implements each code family as its own C++ class template. The code family is only chosen at runtime by the user, so the simulation needs one common type that can hold any of these codes. \code{std::variant} solves this: the global type \code{SupportedCodes} holds exactly one of all supported codes, and a single call (\code{std::visit} - see \Cref{sub:be-c++-visit}) applies the same operation to whichever code is stored (\Cref{lst:be-variant-lite}). The full list of \code{SupportedCodes} is given in \Cref{lst:be-variant-full}.
+\begin{lstlisting}[title={commons.hpp}, caption={Using \code{std::variant} for supported codes}, label={lst:be-variant-lite}]
+	#if EXTEND_FIELD
+	static_assert(std::is_destructible_v<LinearCode<SUB>>);
+	#endif	
+	
+	using SupportedCodes = variant<
+	RepetitionCode<F>, SingleParityCheckCode<F>,
+	...
+	#if EXTEND_FIELD
+	BCHCode<RSCode<F>>, AlternantCode<GRSCode<F>>, GoppaCode<F>,
+	LinearCode<SUB>, RepetitionCode<SUB>, ...
+	#endif
+	RSCode<F>, GRSCode<F>, LinearCode<F>, ...
+\end{lstlisting}
+
+Not every code exists for every field. Preprocessor switches therefore restrict the alternatives to the codes that are valid for the given field, so that only valid code types are constructed at compile time. Besides, \code{std::variant} requires complete types, so a \code{static\_assert} instantiates \code{LinearCode<SUB>} before the variant is declared. \code{std::is\_destructible\_v<T>} is a standard type trait that checks whether objects of type \code{T} can be destroyed. To evaluate it, the compiler needs the complete type and instantiates it. One instantiation of \code{LinearCode<SUB>} suffices, because the other \code{SUB} codes (e.g.\ \code{HammingCode<SUB>}) are derived from it.
+
+Next, \code{getTypeImpl<T>} (\Cref{lst:be-getTypeImpl-lite}) selects the code family from the configurations. Each branch returns its concrete class, which converts implicitly to the matching alternative. The full description is mentioned in \Cref{lst:be-getTypeImpl-full}.
+\begin{lstlisting}[caption={Simplified \code{getTypeImpl} function}, label={lst:be-getTypeImpl-lite}]
+	template <class T>
+	inline SupportedCodes getTypeImpl(const CodeConfig& cCfg) {
+		if (cCfg.type == "Rep") return RepetitionCode<T>(cCfg.param);
+		if (cCfg.type == "SPC") return SingleParityCheckCode<T>(cCfg.param);
+		// ... remaining supported code families
+	}
+\end{lstlisting}
+
+Since codes over \code{F} and over \code{SUB} are different types in extension mode, \code{ImplType} (\code{FIELD\_P}: \code{F}, \code{FIELD\_Q}: \code{SUB}) selects the instantiation of the template \code{getTypeImpl} at compile time, which \Cref{lst:getType} shows the approach. This also explains why some code types (e.g.\ \code{LinearCode<>}) are declared twice in the \code{variant} list (\Cref{lst:be-variant-lite}).
+\begin{lstlisting}[title={construct.hpp}, caption={\code{getType} function}, label={lst:getType}]
+	inline SupportedCodes getType(const CodeConfig& cCfg, ImplType impl = ImplType::FIELD_P) {
+		#if EXTEND_FIELD
+		if (impl == ImplType::FIELD_Q) return getTypeImpl<SUB>(cCfg);
+		#else
+		if (impl == ImplType::FIELD_Q)
+		throw std::invalid_argument("ERROR: Subfield codes require EXTEND_FIELD");
+		#endif
+		return getTypeImpl<F>(cCfg);
+	}
+\end{lstlisting}
+
+\subsection{Invoking code operation via std::visit}
+\label{sub:be-c++-visit}
+\code{std::visit} applies one generic lambda to the stored object, and the compiler instantiates it for every alternative. \code{getDual} (\Cref{lst:getDual}) illustrates the pattern. The dual of some codes is not a supported type, so \code{if constexpr} checks at compile time whether the result fits into the variant and throws at runtime otherwise. The explicit return type \code{SupportedCodes} lets all branches share one type. \code{getStandard} has the same structure and differs only in the library method, \code{get\_equivalent\_code\_in\_standard\_form} function (\Cref{lst:be-getStandard}).
+
+\begin{lstlisting}[title={construct.hpp}, caption={\code{getDual} function}, label={lst:getDual}]
+	inline SupportedCodes getDual(const SupportedCodes& code) {
+		return visit(
+		[](const auto& c) -> SupportedCodes {
+			using R = decltype(c.get_dual());
+			if constexpr (std::is_constructible_v<SupportedCodes, R>) {
+				return SupportedCodes(c.get_dual());
+			} else {
+				throw std::invalid_argument("Dual not supported for this code");
+			}
+		},
+		code);
+	}
+\end{lstlisting}
+
+\code{getMod} function (\Cref{lst:be-getMod}) applies the code modifications selected by \code{cfg.op} and has two parts. First, the \textit{un-operations} (\code{unextend}, \code{unaugment}, \code{unlengthen}) need the exact code type, because an upcast would lose the information they invert. A \code{requires} expression checks at compile time whether a call is valid for the given type, so each call is compiled only for types that provide it. Second, all other operations act on the \code{LinearCode<F>} view of the code. \code{decltype(c)} together with \code{std::decay\_t} yields the \textit{plain} type of an expression without evaluating it, which is then checked at compile time for being derived from the base class \code{LinearCode<F>}. Their results are variant alternatives, converting implicitly to \code{SupportedCodes}.
+
+\subsection{Building codes from a configuration}
+\label{sub:be-c++-code-build}
+Finally, the single entry point \code{getCode} (\Cref{lst:getCode}) builds a code from its configuration and optionally applies the transformations \code{getStd}, \code{getDual} and \code{getMod}. \Cref{tab:code-properties} summarizes which codes are available for a given field and which of these transformations they support. The usage of \code{std::variant} and \code{std::visit} requires additional patterns in the implementation and consistent definitions in CECCO, so that invalid combinations of code and transformation are rejected at compile time. In return, this structure makes the implementation easier to maintain and extend.
+\begin{lstlisting}[title={construct.hpp}, caption={\code{getCode} function}, label={lst:getCode}]
+	inline SupportedCodes getCode(const CodeConfig& cc, ImplType impl = ImplType::FIELD_P) {
+		SupportedCodes code = getType(cc, impl);
+		if (cc.isDual) code = getDual(code);
+		if (cc.isSys)  code = getStandard(code);
+		if (cc.op != OpType::IDLE) code = getMod(code, cc);
+		return code;
+	}
+\end{lstlisting}
+
+\begin{table}[H]
+	\centering
+	\footnotesize
+	\begin{tabular}{l c ccc}
+		\hline
+		Code & Fields & Std-form & Duality & Mod \\
+		\hline
+		Lin    & All & \checkmark & \checkmark & \checkmark \\
+		Rep    & All & \checkmark & \checkmark & \checkmark \\
+		SPC    & All & \checkmark & \checkmark & \checkmark \\
+		Ham    & All & \checkmark & \checkmark & \checkmark \\
+		Simp   & All & \checkmark & \checkmark & \checkmark \\
+		RM     & $p=2$ & -- & -- & \checkmark \\
+		BCH    & GF($p^m$) & -- & -- & \checkmark \\
+		RS     & All & \checkmark & -- & \checkmark \\
+		GRS    & All & \checkmark & \checkmark & \checkmark \\
+		Alt    & GF($p^m$) & -- & -- & \checkmark \\
+		Gop    & GF($p^m$) & -- & -- & \checkmark \\
+		Gol    & $p\in\{2,3\}$ & \checkmark & -- & \checkmark \\
+		CC     & $p=2$ & -- & -- & \checkmark \\
+		\hline
+	\end{tabular}
+	\caption{Supported fields, standard form, duality and modification per code.}
+	\label{tab:code-properties}
+\end{table}
+
+\section{C++ code simulation}
+The simulations with necessary helper functions are defined in \code{codes/sims.hpp} (\Cref{lst:hierarchy}).
+
+\subsection{Deducing the symbol field from the code type}
+\label{sub:be-sim-deduce-type}
+At the beginning, a code template parameter \code{CodeType} is declared for the simulation routines, to prevent the compiler from deducing the symbol type $T$ separately from the code and from the vector argument. The helper is only declared, never defined, since it appears only inside \code{decltype}, where \code{std::declval} supplies a placeholder object. Declaring the symbol vector parameter with \code{codeword\_field\_t<C>} ties its element type to the code, so inconsistent arguments are rejected at the call site (\Cref{lst:be-cw-field}).
+\begin{lstlisting}[title={construct.hpp}, caption={Extraction of the codeword field}, label={lst:be-cw-field}]
+	template <class T>
+	T codeword_field_helper(const LinearCode<T>&);
+	
+	template <class C>
+	using codeword_field_t = decltype(codeword_field_helper(std::declval<const C&>()));
+\end{lstlisting}
+
+\subsection{Simulation general framework}
+\label{sub:be-sim-framework}
+The entry point for simulation function \code{getSERData} has three branches (\Cref{lst:getSERData}): product codes, concatenated codes and single codes. Compound codes require dedicated encoding and decoding chains (\Cref{sub:bg-prod}, \Cref{sub:bg-concat}), whereas single codes share the same scheme. The single codes could be selected using \code{getCode} method as discussed in \Cref{sub:be-c++-code-build}, whereas the compound codes are manually asserted and constructed by two (single codes) components. Therefore, each branch calls its own variant of \code{getSimData}. Here the common features are discussed.
+\begin{lstlisting}[title={sims.hpp},
+	caption={Simplified \code{getSERData} function}, label={lst:getSERData}]
+	inline SimRes<double> getSERData(SERConfigs cfg) {
+		if (cfg.code.type == "Prod") {
+			// Assertion for validity of components constructing product codes
+			...
+			return getSimDataForProductCode(...);
+		}
+		#if EXTEND_FIELD
+		else if (cfg.code.type == "Concat") {
+			// Assertion for validity of components constructing concatenated codes
+			...
+			return getSimDataForConcatCode(...);
+		}
+		#endif
+		else { // Single codes
+			getCode(...);
+			return getSimData(...)
+		}
+	}
+\end{lstlisting}
+
+\subsubsection{Data reproducibility}
+\label{ssub:be-rng-seed}
+\code{RNG::seed} makes the result reproducible for identical input parameters for each simulation setup.
+\begin{lstlisting}
+	RNG::seed(cfg.sim.seed);
+\end{lstlisting}
+
+\subsubsection{Erasure points acquisition}
+\label{ssub:be-get-px}
+Each simulation cycle, calculating error probability for given $E_{b,\mathrm{sup}}/N_0$ range, is repeated for each erasure points $p_x$. It starts at \code{0}, independent of whether the channel supports erasures, and advances by \code{stepPx} up to \code{stopPx}. The channel requires $p_e+p_x\le 1$ at every $E_{b,\mathrm{sup}}/N_0$ point, so the admissible erasure probability is $1-p_e$ and is smallest where $p_e$ is largest. The first $E_{b,\mathrm{sup}}/N_0$ point is the lowest value (giving $p_{e,\max}$). The sweep is therefore capped by $1-p_{e,\max}$, which is valid for all points. \code{getNumOfPxPoints} function shows the described approach (\Cref{lst:be-get-px}).
+\begin{lstlisting}[caption={\code{getNumOfPxPoints} function}, label={lst:be-get-px}]
+	inline int getNumOfPxPoints(const SERConfigs& cfg, const SimRes<double>& res) {
+		double EbN0dB_sup_min = (double)cfg.sim.startEbN0 - 10 * std::log10(res.n) + 10 * std::log10(res.k);
+		AWGN awgn0(EbN0dB_sup_min, 0.0, 2.0);
+		double pxMin = std::min(1.0 - awgn0.get_pe(), (double)cfg.sim.stopPx);
+		
+		std::cout << "INFO: pxMin from peMax = " << 1.0 - awgn0.get_pe();
+		std::cout << " VS pxStop from user = " << cfg.sim.stopPx << std::endl;
+		
+		return static_cast<int>(std::floor(pxMin / cfg.sim.stepPx + 1));
+	}
+\end{lstlisting}
+
+\subsubsection{Error points acquisition}
+\label{ssub:be-get-pe-ps}
+The user then specifies \code{EbN0dB\_start}, \code{EbN0dB\_stop} and \code{EbN0dB\_step}. Each value is converted to the super-channel value \code{EbN0dB\_sup} by compensating the code rate (see \Cref{sub:bg-channel-models}). The prime-symbol error probability \code{pe} follows \Cref{eq:pe-sdmec} and is obtained with the library method \code{get\_pe} of the \textit{AWGN} channel, constructed from \code{EbN0dB\_sup} with fixed parameters $a=0$ and $b=2$ (\Cref{lst:be-get-pe}). It is then converted to the symbol error probability \code{ps} (for extension fields) following \Cref{eq:ps-sdmec}, which is realized in \code{symbolErrorProb} function (\Cref{lst:be-get-ps}).
+
+\begin{lstlisting}[caption={Structure of the \code{pe} and \code{ps} acquisition}, label={lst:be-get-pe}]
+	AWGN awgn(EbN0dB_sup, 0.0, 2.0);
+	auto pe = awgn.get_pe();
+	auto ps = symbolErrorProb<T>(pe);
+\end{lstlisting}
+
+\begin{lstlisting}[caption={\code{symbolErrorProb} function}, label={lst:be-get-ps}]
+	template <class T>
+	inline double symbolErrorProb(double pe) {
+		constexpr size_t m = details::degree_over_prime_v<T>;
+		return 1.0 - std::pow(1.0 - pe, m);
+	}
+\end{lstlisting}
+
+\subsubsection{Shannon limit acquisition}
+\label{ssub:be-shannon-limit}
+The hard-input channel uses SDMEC model (\Cref{sub:bg-channel-models}), whereas the soft-input channel uses BI-AWGN model (\Cref{sub:bg-vi-soft-dec}). The capacity formulas follow \Cref{eq:cap-sdmec} and \Cref{eq:cap-biawgn}, respectively, which are realized by calling corresponding \code{get\_capacity} method (\Cref{lst:be-get-cap-sdmec} and \Cref{lst:be-get-cap-biawgn})
+\begin{lstlisting}[caption={Structure of getting capacity for SDMEC channel}, label={lst:be-get-cap-sdmec}]
+	auto capacity = [&](double EbN0dB_sup) {
+		AWGN awgn(EbN0dB_sup, 0.0, 2.0);
+		double ps = symbolErrorProb<T>(awgn.get_pe());
+		SDMEC<T> ch(ps, px);
+		return ch.get_capacity() / std::log2((double)T::get_size());
+	};
+\end{lstlisting}
+
+In the soft case the channel is used once per bit, so $C_{\text{BI-AWGN}}\le 1$ is already comparable with $R$. In the hard case one channel use carries a symbol of $\mathbb{F}_q$, so $C_{\text{SDMEC}}\le\log_2 q$ is normalized by $\log_2 q$ before it is compared with $R$.
+\begin{lstlisting}[caption={Structure of getting capacity for BI-AWGN channel}, label={lst:be-get-cap-biawgn}]
+	auto capacity = [](double EbN0dB_sup) {
+		BI_AWGN ch(EbN0dB_sup);
+		return ch.get_capacity();
+	};
+\end{lstlisting}
+
+Both cases then compare with $R$ by using a binary-search algorithm with a fixed $E_{b,\mathrm{sup}}/N_0$ range of [\code{lo}; \code{hi}] (in dB) with $50$ iterations. The returning $E_{b,\mathrm{const}}/N_0$ is compensated with code penalty for the consistency when plotting. (\Cref{lst:be-get-cap-snr}).
+\begin{lstlisting}[caption={Structure of getting Shannon limit}, label={lst:be-get-cap-snr}]
+	double lo = -2.0 + 10 * std::log10(R), hi = 30.0;
+	for (int i = 0; i < 50; ++i) {
+		double mid = 0.5 * (lo + hi);
+		if (capacity(mid) >= R) hi = mid;
+		else                    lo = mid;
+	}
+	return hi + penalty;
+\end{lstlisting}
+
+\subsubsection{Coding channel schemes}
+\label{ssub:be-code-channels}
+The hard-input channel (\Cref{lst:be-chHard}) acts on the full code symbols of type \code{T}, also if they lie in an extension field, and is parametrised with $p_s$ (\Cref{ssub:be-get-pe-ps}).
+\begin{lstlisting}[caption={\code{channelHard} function}, label={lst:be-chHard}]
+	template <class T>
+	inline Vector<T> channelHard(Vector<T>& c, double px, double ps) {
+		SDMEC<T> channel(ps, px);
+		return channel(c);
+	}
+\end{lstlisting}
+
+The soft-input channel (\Cref{lst:be-chSoft}) transmits the code bits over the BI-AWGN channel and computes the LLRs. For a code over an extension field, \code{as\_matrix} first expands each symbol into its binary image (\Cref{sub:bg-vi-soft-dec}), one matrix row per symbol, so that every bit is sent through the channel and receives its own LLR.
+
+\begin{lstlisting}[caption={\code{channelSoft} function}, label={lst:be-chSoft}]
+	#if FIELD_ID==2
+	template <class T>
+	inline auto channelSoft(Vector<T>& c, double EbN0dB_sup) {
+		BI_AWGN bi_awgn(EbN0dB_sup);
+		LLRCalculator<T> LLRs(bi_awgn);
+		if constexpr (std::is_same_v<T, Fp<2>>) {
+			return LLRs(bi_awgn(c));
+		} else {
+			Matrix<Fp<2>> M = c.template as_matrix<Fp<2>>();
+			return LLRs(bi_awgn(M));
+		}
+	}
+	#endif /* FIELD_ID == 2 */
+\end{lstlisting}
+
+\subsubsection{Decoding schemes}
+\label{ssub:be-dec-schemes}
+\Cref{tab:decoders} shows the available decoding options for supported codes that the user can select in the interface. The main points are:
+\begin{itemize}
+	\item \code{ML\_Dec}: runs the Viterbi algorithm internally instead of an exhaustive search (\Cref{sub:bg-vi-hard-dec,sub:bg-vi-soft-dec}). It supports hard and soft input, but compound codes only hard input.
+	\item \code{BD\_Dec}: hard-input bounded-distance decoding for all codes. For cyclic codes it uses the Meggitt decoder (\Cref{sub:bg-meggitt-dec}).
+	\item \code{Rec\_Dec}: hard-input decoder designed especially for RMC (\Cref{sub:bg-rec-dec}).
+	\item \code{GSA\_LDec} and \code{KVA\_LDec}: hard-input and soft-input list decoders, respectively, for RSC/GRSC and their subfield subcodes (\Cref{sub:bg-gsa-dec,sub:bg-kva-dec}).
+	\item \code{Pat\_Dec}: hard-input decoder designed especially for binary GopC, i.e.\ $p=2$ (\Cref{sub:bg-pat-dec}).
+	\item \code{ssMAP\_Dec}: soft-input decoder that requires the standard form of the code for efficient use (\Cref{sub:bg-ssmap-dec}).
+	\item \code{BP\_Dec} and \code{LC\_OS\_Dec}: soft-input decoders for all non-compound codes, BP especially for LDPCC (\Cref{sub:bg-bp-dec,sub:bg-lcos-dec}).
+\end{itemize}	
+
+\begin{table}[H]
+	\centering
+	\footnotesize
+	\setlength{\tabcolsep}{3pt}
+	\begin{tabular}{l c cccc cccc}
+		\hline
+		& \multicolumn{1}{c}{H\,/\,S} & \multicolumn{4}{c}{H} & \multicolumn{4}{c}{S} \\
+		Code & ML & BD & rec & GSA & Pat & ssMAP & BP & LC\_OS & KVA \\
+		\hline
+		Lin    & \checkmark & \checkmark & -- & -- & -- & \checkmark & \checkmark & \checkmark & -- \\
+		Rep    & \checkmark & \checkmark & -- & -- & -- & \checkmark & \checkmark & \checkmark & -- \\
+		SPC    & \checkmark & \checkmark & -- & -- & -- & \checkmark & \checkmark & \checkmark & -- \\
+		Ham    & \checkmark & \checkmark & -- & -- & -- & \checkmark & \checkmark & \checkmark & -- \\
+		Simp   & \checkmark & \checkmark & -- & -- & -- & \checkmark & \checkmark & \checkmark & -- \\
+		RM     & \checkmark & \checkmark & \checkmark & -- & -- & \checkmark & \checkmark & \checkmark & -- \\
+		BCH    & \checkmark & \checkmark & -- & \checkmark & -- & \checkmark & \checkmark & \checkmark & \checkmark \\
+		RS     & \checkmark & \checkmark & -- & \checkmark & -- & \checkmark & \checkmark & \checkmark & \checkmark \\
+		GRS    & \checkmark & \checkmark & -- & \checkmark & -- & \checkmark & \checkmark & \checkmark & \checkmark \\
+		Alt    & \checkmark & \checkmark & -- & \checkmark & -- & \checkmark & \checkmark & \checkmark & \checkmark \\
+		Gop    & \checkmark & \checkmark & -- & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+		Gol    & \checkmark & \checkmark & -- & -- & -- & \checkmark & \checkmark & \checkmark & -- \\
+		CC     & \checkmark & \checkmark & -- & -- & -- & \checkmark & \checkmark & \checkmark & -- \\
+		Prod   & H & -- & -- & -- & -- & -- & -- & -- & -- \\
+		Concat & S & -- & -- & -- & -- & -- & -- & -- & -- \\
+		\hline
+	\end{tabular}
+	\caption{Decoders available for selection per code. The group headers give the input type (H: hard, S: soft)}
+	\label{tab:decoders}
+\end{table}
+
+For compound codes, ProdC applies the same decoding type to both of its components, whereas ConcatC always uses the GMD decoder (\Cref{sub:bg-gmd-dec}) for its outer component. In this project, ProdC is decoded with hard-input ML decoders, while the inner component of ConcatC is decoded with a soft-input ML decoder. The simulation details are given in \Cref{sub:be-sim-prodc} and \Cref{sub:be-sim-concatc}, respectively.
+
+\subsection{Single codes simulation framework}
+\label{sub:be-sim-single}
+Single codes are the only codes with a calculation option. Depending on \code{cfg.dec.isSim}, \code{getSimData} calls \code{calcDataPoints} or \code{simDataPoints} as shown in (\Cref{lst:be-sim-single}).
+\begin{lstlisting}[caption={Selection mode for single codes in \code{getSimData} function}, label={lst:be-sim-single}]
+	/* ----- Simulation ----- */
+	if (!cfg.dec.isSim)
+	calcDataPoints(...);
+	else
+	simDataPoints(...);
+\end{lstlisting}
+
+\subsubsection{Data points calculation}
+\label{ssub:be-sim-single-dataCalc}
+The function \code{calcDataPoints} (\Cref{lst:be-calcDataPoints}) depends on the decoder type: 
+\begin{itemize}
+	\item \code{ML\_DEC}: returns the Bhattacharyya parameter $\gamma$ through the \code{get\_Bhattacharyya\_param} method for SDMEC (\Cref{eq:bhatt-gamma-sdmec}) and BI-AWGN (\Cref{eq:bhatt-gamma-biawgn}) channel, depending on the selected type.
+	\item \code{BD\_DEC}: returns $P_{w,tot}$ through the \code{P\_word} method, following \Cref{eq:p_w_tot} for the given $p_e$ with the conversion to $p_s$ if needed (\Cref{sub:bg-closed-form-pword}).	
+\end{itemize}
+
+\subsubsection{Data points simulation}
+\label{ssub:be-sim-single-dataSim}
+The function \code{simDataPoints} is divided into two primary parts. Depending on \code{cfg.sim.isInfoOnly}, it could either return the code information or the errors simulation. The stream manipulator \code{showall} prints all properties of a code. The output is redirected into a \code{std::ostringstream} and returned to the user instead of the local terminal (\Cref{lst:be-getCodeInfo}).
+\begin{lstlisting}[caption={Structure of getting code information}, label={lst:be-getCodeInfo}]
+	if (cfg.sim.isInfoOnly) {
+		std::ostringstream buffer;
+		buffer << showall << code << "\n";
+		res.infoMsg = buffer.str();
+		return res;
+	}
+\end{lstlisting}
+
+For the error simulation, the function follows the general framework (\Cref{sub:be-sim-framework}), which is attached in \Cref{lst:be-simDataPoints}.
+
+\subsection{Product codes simulation framework}
+\label{sub:be-sim-prodc}
+A product code (\Cref{sub:bg-prod}) requires both component codes over the main field \code{F}. This is checked at compile time with \code{codeword\_field\_t} (see \Cref{lst:be-cw-field}) inside the \code{std::visit} over both variants (see \Cref{sub:be-c++-variant}); other pairs are not instantiated and are rejected with an error (\Cref{lst:be-prod-assert} ). 
+
+For each simulation cycle (\Cref{lst:be-prod-sim}), a random message array $\mathbf{U}$ of size $k_b\times k_a$ is generated. Multiplication with the generator matrix $\mathbf{G}_a$ encodes all rows, and after transposition, multiplication with $\mathbf{G}_b$ encodes all columns at once. A final transposition yields the $n_b\times n_a$ code array $\mathcal{C}$. The array is passed through the channel, giving the received array $\mathbf{R}$.
+\begin{lstlisting}[caption={Simplified \code{getSimDataForProductCode} function}, label={lst:be-prod-sim}]
+	{
+		...
+		/* ----- Encoding ----- */
+		auto U = Matrix<T>(k_b, k_a).randomize();
+		auto C = transpose(transpose(U*G_a)*G_b);
+		
+		auto R = channelHard(C, perr.px, ps);
+		
+		/* ----- Decoding ----- */
+		for (each iteration point) {
+			for (size_t i = 0; i < n_b; ++i) {
+				auto temp = decodeHard(codeA, cfg, R.get_row(i));
+				R.set_submatrix(i, 0, Matrix<T>(temp));
+			}
+			R.transpose();
+			for (size_t i = 0; i < n_a; ++i) {
+				auto temp = decodeHard(codeB, cfg, R.get_row(i));
+				R.set_submatrix(i, 0, Matrix<T>(temp));
+			}
+			R.transpose();
+		}
+		auto U_hat = R.get_submatrix(0, 0, k_b, k_a);
+		/* ----- Evaluation errors ----- */
+		...
+	}
+\end{lstlisting}
+
+Each decoding iteration consists of a row pass and a column pass. In the row pass, each of the $n_b$ rows of $\mathbf{R}$ is decoded with \code{decodeHard} for $\mathcal{C}_a$, and the row is replaced by the estimated codeword. The array is then transposed, so that the same procedure decodes the $n_a$ columns with $\mathcal{C}_b$, and transposed back. The output of one pass is thus the input of the next, and this is repeated for the configured number of iterations. If a component decoder throws a decoding failure, the word is aborted and counted as a failure. The message estimate $\hat{\mathbf{U}}$ is taken from the first $k_b$ rows and $k_a$ columns of the corrected array, which assumes standard generator matrices.
+
+\subsection{Concatenated codes simulation framework}
+\label{sub:be-sim-concatc}
+The code pair of a concatenated code (\Cref{sub:bg-concat}) is checked as for product codes (\Cref{lst:be-concat-assert}), but the component codes lie in different fields: the outer code over \code{F} $(\mathbb{F}_q)$ and the inner code over \code{SUB} $(\mathbb{F}_p)$ (\Cref{sub:be-field-flags} and \Cref{sub:bg-concat}). Only then are the conversions between \code{Vector<F>} and \code{Matrix<SUB>} in the simulation well-defined.
+\begin{lstlisting}[caption={Simplified \code{getSimDataForConcatCode} function}, label={lst:be-concat-sim}]
+	{
+		...
+		/* ----- Encoding ----- */
+		auto u_o = Vector<F>(k_o).randomize();
+		auto c_o = outer.enc(u_o);
+		auto Mo = c_o.template as_matrix<SUB>();
+		Mo.transpose();
+		auto C = Mo * inner.get_G();
+		Matrix<SUB> D(m, n_o);
+		Vector<double> w(n_o);
+		for (size_t b = 0; b < n_o; ++b) {
+			Vector<SUB> c_b = C.get_row(b); 
+			auto llr_b = channelSoft(c_b, EbN0dB_sup); 
+			
+			/* ----- Inner decoding ----- */
+			try {
+				auto c_hat_b = decodeSoft(inner, cfg, llr_b);
+				size_t dist = 0;
+				for (size_t t = 0; t < n_i; ++t) {
+					auto y_hard = (llr_b[t] < 0) ? SUB(1) : SUB(0);
+					if (y_hard != c_hat_b[t]) ++dist;
+				}
+				w.set_component(b, std::tanh(std::max(lambda, 0.0) / 2.0));
+				Matrix<SUB> col(inner.encinv(c_hat_b));
+				col.transpose();
+				D.set_submatrix(0, b, col);
+			} catch (const decoding_failure&) {
+				w.set_component(b, 0.0);
+			}
+		}
+		auto r_o = D.template as_vector<F>();
+		
+		/* ----- Outer decoding ----- */
+		auto c_hat = outer.dec_GMD(r_o, w);
+		auto u_hat = outer.encinv(c_hat);
+		
+		/* ----- Evaluation errors ----- */
+		...
+	}
+\end{lstlisting}
+
+In each simulation cycle (\Cref{lst:be-concat-sim}), the outer code encodes a random message over $\mathbb{F}_q$, and \code{as\_matrix} expands each of the $n_o$ outer symbols into an $m$-tuple over $\mathbb{F}_p$. These tuples form the rows of a matrix, so a single multiplication with the generator matrix of the inner code yields all inner codewords at once, giving the matrix codeword $\mathbf{C}$. The $b$-th row \code{c\_b}, which corresponds to the $b$-th outer symbol, is sent through the BI-AWGN channel (\Cref{lst:be-chSoft}). This yields a real-valued vector \code{llr\_b} for the soft inner decoding.
+
+The inner decoder returns symbols, not real values, so it provides no reliability information itself. Before the simulation, all $2^m$ inner candidate codewords are therefore computed once and stored. After the first inner decoding stage, these candidates are scored against \code{llr\_b} to calculate the reliability $w_b$ for the outer decoder. Let $\lambda$ be the cost difference between the second-best inner candidate and the decoded inner candidate. Then
+\begin{equation}
+	w_b = \tanh(\max(\lambda,0)/2),
+	\label{eq:reliability-concatc}
+\end{equation}
+so $w_b\in[0,1)$ and a larger $w_b$ means that the outer decoder trusts the block more. This enumeration is guarded by $m\le10$; for larger $m$, the fallback $w_b=n_i-dist$ is used, where $dist=d_H(\mathbf{y},\mathbf{\hat{c}})$. A real receiver would obtain such reliabilities from a soft-output (SISO) inner decoder instead of storing all candidates.
+
+If the inner decoder throws a decoding failure, the word is not aborted. The block gets $w_b = 0$ and is not counted in \code{failWords}. Afterwards, the columns of $\mathbf{D}$ are read as symbols of $\mathbb{F}_q$ (\code{as\_vector}) and passed together with the reliabilities $\mathbf{w}$ to \code{dec\_GMD} (\Cref{sub:bg-gmd-dec}), which erases the least reliable blocks and corrects the remaining errors. If no valid outer codeword is found, \code{dec\_GMD} throws a decoding failure.
+
+\subsection{Simulation error evaluation}
+\label{sub:be-sim-err-eval}
+The error evaluation accumulates \code{errorSyms} using $d_H$ to count the differences between $\hat{\mathbf{u}}$ and $\mathbf{u}$. Message symbols over an extension field are first flattened into $m$ symbols of the prime field \code{SUB} (\code{as\_matrix}). Errors are then counted per prime-field symbol, which gives a common basis for all extensions of the same prime field. The total count is therefore \code{codeDim}$\,\times m$, where \code{codeDim} is $k$ for single codes, $k_ak_b$ for ProdC, and $k_o$ for ConcatC.
+
+Next, \code{errorWords} are evaluated by directly comparing the two messages, whose total count increases by $1$ per simulation cycle. \code{failWords} is evaluated mutually exclusively with \code{errorWords}, accumulating to \code{totalWords}. However, it requires special handling: CECCO signals them via exceptions (\code{throw}), which are caught in a \code{try-catch} block. Consequently, it aborts the remainder of the current iteration, so the counters \code{totalWords} and \code{totalSyms} are updated at the beginning of the loop. Additionally, no \code{errorSyms} events are counted in failure cases. Finally, the simulation stops when the targeted \code{errorWordsGoal} is achieved or \code{totalWords} reaches \code{maxTotalWords}. 
+
+\begin{lstlisting}[caption={Simplified error evaluation in \code{simDataPoints} function}, label={lst:be-sim-err-eval}]
+	{
+		constexpr size_t m = details::degree_over_prime_v<T>;   
+		while ((errorWords + failWords) < errorWordsGoal) {
+			if (totalWords >= maxTotalWords) break;
+			totalSyms += codeDim * m;
+			totalWords++;
+			try {
+				/* ----- Encoding & Decoding----- */
+				...
+				/* ----- Evaluation symbol errors ----- */
+				auto u_diff = u - u_hat;
+				if constexpr (std::is_same_v<T, SUB>)			
+				errorSyms += u_diff.wH();
+				else
+				errorSyms += u_diff.template as_matrix<SUB>().wH(); 
+				/* ----- Evaluation word errors ----- */
+				if (u != u_hat) errorWords++;
+			} catch (const decoding_failures&) {
+				/* ----- Evaluation fail errors ----- */
+				failWords++;
+			}
+		}
+	}
+\end{lstlisting}
+
+Each simulation cycle returns the probabilities
+\begin{equation}
+	P_{s,\mathrm{err}} = \frac{\code{errorSyms}}{\code{totalSyms}}, \qquad
+	P_{w,\mathrm{err}} = \frac{\code{errorWords}}{\code{totalWords}}, \qquad
+	P_{w,\mathrm{fail}} = \frac{\code{failWords}}{\code{totalWords}}.
+	\label{eq:sim-err-eval}
+\end{equation}
+Here $P_{s,\mathrm{err}}$ is the error probability per prime-field symbol. The total word error probability $P_{w,\mathrm{tot}} = P_{w,\mathrm{err}} + P_{w,\mathrm{fail}}$ is computed in the frontend to reduce the workload of the Wasm module.
+
+\subsection{C++ code miscellaneous}
+\label{sub:be-c++-misc}
+
+\subsubsection{Irreducible polynomial calculation}
+\label{ssub:be-irrPoly-calc}
+The function \code{get\_irr\_poly\_coe} (\Cref{lst:be-getIrrPoly} ) returns such a polynomial for a given degree \code{m} (\Cref{sec:bg-finite-fields}). The CECCO function \code{find\_irreducible} is called to search for the polynomial, and \code{get\_coefficients} returns its coefficient vector. The binding is compiled once in prime-field modules and is shared for its extension fields (\Cref{lst:be-embind}).
+\begin{lstlisting}[caption={ \code{get\_irr\_poly\_coe} function}, label={lst:be-getIrrPoly}]
+	inline std::string get_irr_poly_coe(size_t m) {
+		auto P = find_irreducible<F>(m);
+		std::ostringstream oss;
+		oss << P.get_coefficients();
+		std::string s = oss.str();
+		s.erase(std::remove_if(s.begin(), s.end(),
+		[](unsigned char c) { return std::isspace(c); }), s.end());
+		return s;
+	}
+\end{lstlisting}
+
+\subsubsection{LUT table calculation}
+\label{ssub:be-lut-calc}
+Hardware implementations of finite-field arithmetic typically store the results of the four operations of \Cref{sub:bg-field-arithmetic} in lookup tables (LUTs). The function \code{get\_lut\_table} (\Cref{lst:be-getLUTTable} ) returns the table of one field operation, selected by the string \code{op}: \code{add}, \code{sub}, \code{mul} or \code{div}. It is bound to the frontend in every module (\Cref{lst:be-embind}).
+\begin{lstlisting}[caption={Simplified \code{get\_lut\_table} function}, label={lst:be-getLUTTable}]
+	inline std::vector<int> get_lut_table(std::string op) {
+		size_t Q = /* q^m if EXTEND_FIELD, else q */;
+		std::vector<int> res;
+		for (F::label_t i = 0; i < Q; i++)
+		for (F::label_t j = 0; j < Q; j++) {
+			if(op=="add") res.push_back(F::lut_add(i,j));
+			if(op=="sub") res.push_back(F::lut_add(i,(F::label_t)F::lut_neg(j)));
+			if(op=="mul") res.push_back(F::lut_mul(i,j));
+			if(op=="div") res.push_back(F::lut_mul(i,(F::label_t)F::lut_inv(j)));
+		}
+		return res;
+	}
+\end{lstlisting}
+
+\section{Node.js server}
+\label{sec:server}
+The server is implemented in \code{server.js} with Node.js and Express (\cite{nodejs-express}). It serves as the connection between the frontend and the compiled Wasm modules.
+
+\subsection{Start and static routes}
+\label{sub:server-start}
+The server is started with command \code{"node\ server.js"} in the terminal and listens on port \code{3000} (\Cref{lst:server-start}). Three routes make the frontend and the modules reachable:
+\begin{itemize}
+	\item \code{public/} is served statically, so the frontend can load its \code{.js} files and other assets from the subdirectories of \code{public/}.
+	\item \code{/} returns \code{public/home.html}. Express would look for \code{index.html} by default, so this route sets the entry page explicitly.
+	\item \code{/output} serves the compiled modules. The frontend derives the module location from the field configuration, which matches the directory structure of \Cref{lst:hierarchy}.
+\end{itemize}
+
+\begin{lstlisting}[style=jsstyle, caption={Start and static routes of the Node.js server}, label={lst:server-start}]
+	const PORT = 3000;
+	app.use(express.static(path.join(ROOT, "public")));
+	app.get("/", (req, res) => res.sendFile(path.join(ROOT, "public/home.html")));
+	app.use("/output", express.static(path.join(ROOT, "output")));
+	app.listen(PORT, () => { /* ----- Print server address ----- */ });
+\end{lstlisting}
+
+\subsection{Job queue and worker}
+\label{sub:server-job-worker}
+The requested compilations (jobs) are managed by BullMQ \cite{nodejs-bullmq}, which stores the queue in a Redis \cite{nodejs-redis} database. A worker takes jobs from the queue and calls \code{emccCompilation} (\Cref{lst:server-worker}). It processes up to \code{WASM\_CONCURRENCY} jobs in parallel (default 5), which is set as an environment variable when the server is started. A job is always in one of the states \code{waiting}, \code{active}, \code{completed} or \code{failed}.
+
+\begin{lstlisting}[style=jsstyle, caption={Queue worker for Wasm modules}, label={lst:server-worker}]
+	const wasmWorker = new Worker(
+	"wasm-queue",
+	async job => ({ jsPath: await emccCompilation(job.data.rx) }),
+	{ connection, concurrency: Number(process.env.WASM_CONCURRENCY) || 5 }
+	);
+\end{lstlisting}
+
+\subsection{Request handling}
+\label{sub:server-request}
+The frontend sends the base field \code{fieldVal}, the polynomial vector \code{polyVec} and the extend field \code{extFieldVal} to \code{POST /wasm}, where the \code{getWasmRequestData} function parses them (\Cref{lst:server-compile}). Next, the \code{makeJobId} function hashes \code{fieldVal} and \code{polyVec} with \code{node:crypto} into the \code{jobId}, which is used as the key of the job, avoiding duplicate compilations. If a job with this key is already in progress or its \code{module.js} is available, it is reused. A failed job or a missing file is removed and the job is rebuilt. Otherwise the job is added to the queue. In all cases, the server answers with the \code{jobId}.
+
+\begin{lstlisting}[style=jsstyle, caption={Simplified handling of compilation requests}, label={lst:server-compile}]
+	app.post("/wasm", async (req, res) => {
+		const rx = getWasmRequestData(req.body);
+		const jobId = makeJobId(rx);
+		
+		const existing = await wasmQueue.getJob(jobId);
+		if (existing) {
+			const state = await existing.getState();
+			const ready = state === "completed" && fs.existsSync(existing.returnvalue.jsPath);
+			const running = state !== "completed" && state !== "failed";
+			if (ready || running) return res.json({ jobId, state });
+			await existing.remove(); // failed or stale -> rebuild
+		}
+		
+		await wasmQueue.add("compile", { rx }, { jobId });
+		return res.json({ jobId, state: "waiting" });
+	});
+\end{lstlisting}
+
+A new job then starts to compile, setting the job state to \code{waiting} and returning the \code{jobId} to the user. Finished jobs are removed from the queue after 24 hours, failed jobs after 5 minutes. The removal does not delete its files. A repeated request then creates a new job, which finds the existing binary on disk and returns immediately. 
+
+\subsection{Compilation execution}
+\label{sub:server-compile}
+When a new compilation request is triggered, a Worker is created as shown in \Cref{lst:server-worker}, executing \code{emccCompilation} function. It first checks whether \code{module.js} already exists in this directory. If so, it returns without compiling. This file check is the persistent cache, whereas the queue only deduplicates concurrent requests. Otherwise the directory is created, and the \code{make} command is invoked (\Cref{lst:server-emccCompilation}) which is also the Em++ command described in \Cref{sub:be-em++-compilation}. As a result, a JS \code{module.js} with a Wasm \code{module.wasm} are created in the designated directory.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{emccCompilation} function}, label={lst:server-emccCompilation}]
+	async function emccCompilation(rx) {
+		const outDir = getOutDir("wasm", rx);
+		const jsPath = path.join(outDir, "module.js");
+		if (fs.existsSync(jsPath)) return jsPath;   
+		fs.mkdirSync(outDir, { recursive: true });
+		const defines = getBuildDefines(rx); 
+		await runCommand("make", ["wasm", `OUT_DIR=${outDir}`, `DEFINES=${defines}`]);
+		return jsPath; 
+	}
+\end{lstlisting}
+
+Helper function \code{getBuildDefines} translates the request into the compiler definitions \Cref{sub:be-field-flags}. \code{EXTEND\_FIELD} is \code{0} if \code{polyVec} is \code{0}, and \code{1} otherwise. \code{toCppArray} converts the coefficient string (e.g.\ \code{1\_0\_1}) into the conventional \code{std::array} initializer \code{std::array\{1,0,1\}}.
+
+Next, the \code{runCommand} function starts the make process with \code{spawn} and collects its \code{stdout} and \code{stderr}. Because \code{spawn} reports its result only through events, the function wraps them in a \code{Promise}, so the caller can wait for the outcome. The \code{Promise} resolves if the exit code is \code{0}. Otherwise it rejects with the error output, which the worker passes on as the failure reason, so compiler errors become visible to the user. The worker calls the function with \code{await}, so the next step of the job starts only after the process has finished. Other jobs are not blocked, because \code{await} only suspends the current job while the make process runs outside the Node event loop.
+\begin{lstlisting}[style=jsstyle, caption={Simplified \code{runCommand} function}, label={lst:server-runCommand}]
+	function runCommand(command, args) {
+		return new Promise((resolve, reject) => {
+			const proc = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+			
+			/* ----- Collect stdout and stderr ----- */
+			
+			proc.on("close", code => {
+				if (code === 0) resolve({ code, stdout, stderr });
+				else reject(new Error(stderr || `Exit code ${code}`));
+			});
+		});
+	}
+\end{lstlisting}
+
+\subsection{Response and module delivery}
+\label{sub:server-response}
+After receiving the \code{jobId} (\Cref{sub:server-request}), the user polls the results once per second until the job is finished. The server answers with the job state while the job is \code{waiting} or \code{active}, with the failure reason if it is \code{failed}, and with \code{404} for an unknown job (\Cref{lst:server-response}). For a \code{completed} job, the response is the \code{module.js} loader itself, which the frontend recognizes by its content type. The \code{cout} and \code{cerr} of the C++ simulation are also redirected to the frontend log.
+
+\begin{lstlisting}[style=jsstyle, caption={Response to compilation request from users}, label={lst:server-response}]
+	app.get("/wasm/:id", async (req, res) => {
+		const job = await wasmQueue.getJob(req.params.id);
+		if (!job) return res.status(404).json({ message: "Job not found" });
+		
+		const state = await job.getState();
+		if (state === "failed") return res.json({ state, reason: job.failedReason });
+		if (state !== "completed") return res.json({ state });
+		
+		return res.sendFile(job.returnvalue.jsPath);
+	});
+\end{lstlisting}
+
+\section{Discussion}
+\label{sec:be-discussion}
+
+\subsection{Compiler requirements}
+\label{sub:be-dis-compiler-req}
+CECCO requires C++20~\cite{senger2025cecco}, and the back-end itself uses C++20 features, for example the \code{requires} expression in \code{getMod} (see \Cref{sub:be-c++-variant}). According to the CECCO documentation, the library is developed and tested with GCC~15 and Apple Clang~21. Older compilers may work but are not supported, and Clang~14 and older are excluded. The system was tested successfully with \code{clang++-18} and \code{-std=c++20}, which is newer than the excluded versions but not a primary test target of the library.
+
+\begin{lstlisting}[caption={Native compiler and flags}, label={lst:be-cxx-flags}]
+	CXX = clang++-18
+	CXXFLAGS =  \
+	-O3       \
+	-std=c++20
+\end{lstlisting}
+
+\subsection{Optimization level}
+\label{sub:be-dis-opt-lvl}
+The flag \code{-O3} is the highest standard optimization level of Clang. It trades longer compile time and possibly larger code for faster execution~\cite{clang}. The simulation consists of long loops over many words, so run time dominates, and the larger binary is accepted.

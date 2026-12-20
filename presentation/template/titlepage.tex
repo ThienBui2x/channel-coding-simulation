@@ -1,0 +1,47 @@
+% Title-page positions are independent of Beamer's body text flow.
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0pt]
+      at ([xshift=0.8cm,yshift=-0.7cm]current page.north west)
+      {\begin{minipage}{6.5cm}\raggedleft
+        \usebeamerfont{title}\color{black}\inserttitle\par
+        \usebeamerfont{author}\color{black}\insertsubtitle
+       \end{minipage}};
+    \node[anchor=north west,inner sep=0pt,text=white]
+      at ([xshift=0.8cm,yshift=-3.15cm]current page.north west)
+      {\begin{minipage}{6.5cm}\raggedleft
+        {\usebeamerfont{author}\inueinserttitleauthors\par}
+        \vspace{2mm}
+        {\fontsize{8}{10}\selectfont\insertinstitute\par}
+        \vspace{2mm}
+        {\fontsize{8}{10}\selectfont\typeOfWork\par\insertdate\par}
+       \end{minipage}};
+    \node[anchor=south west,inner sep=0pt]
+      at ([xshift=0.3cm,yshift=0.3cm]current page.south west)
+      {\includegraphics[width=4.5cm,keepaspectratio]{\inuetitlelogofile}};
+    % Cover the pale raster seam at the far right of the lower blue field.
+    \fill[mittelblau]
+      ([xshift=-\inueartworkbleed,yshift=-3.4cm]current page.north east)
+      rectangle ([xshift=\inueartworkbleed,yshift=-\inueartworkbleed]current page.south east);
+  \end{tikzpicture}%
+  \addtocounter{framenumber}{-1}%
+}
+\newcommand{\maketitlepage}{%
+  {% Both title-page PDFs have valid, independent transparency groups.
+   % pdfTeX warns merely because they share a page; limit this diagnostic
+   % setting to the title frame and preserve both groups for correct rendering.
+   \ifdefined\pdfsuppresswarningpagegroup
+     \pdfsuppresswarningpagegroup=1\relax
+   \fi
+   \setbeamercolor{background canvas}{bg=mittelblau}%
+   \setbeamertemplate{footline}{}%
+   \setbeamertemplate{headline}{}%
+   \usebackgroundtemplate{%
+     \begin{tikzpicture}[remember picture,overlay]
+       \node[anchor=north west,inner sep=0pt]
+         at ([xshift=-\inueartworkbleed,yshift=-0.5cm]current page.north west)
+         {\includegraphics[width=\dimexpr1.03\paperwidth+2\inueartworkbleed\relax,
+           height=\paperheight]{template/assets/titlepage.pdf}};
+     \end{tikzpicture}}%
+   \frame{\maketitle}}%
+}

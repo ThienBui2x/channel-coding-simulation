@@ -13,18 +13,18 @@ output/
 *.out
 *.log
 
-# All latex output files
-*.tex
-*.aux
-*.gz
-*.pdf
-
 # All test .cpp files
 test_func.cpp
 codes/sims.cpp
 
+# All test/code-generation files
+test/code_generation/*.cpp
+test/code_generation/out/
+
 # All report files
-codes/test/report/
+test/mc_simulation/report/
+test/mc_simulation/out/
+test/mc_simulation/log/
 
 # All test image (.png, .jpg, .ppm) files
 *.ppm
@@ -37,3 +37,33 @@ public/static-configs.json
 # Jupiter Notebook files
 *.ipynb
 .ipynb_checkpoints/
+
+# Core LaTeX build files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.toc
+*.vrb
+
+# Latex bibliography
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*-blx.bib
+
+# Presentation figures/photos are part of the repo, keep them tracked
+!presentation/figures/*.PNG
+!presentation/figures/*.png
+!presentation/template/assets/*.jpg
+!presentation/template/assets/*.png
+
+# Thesis report figures
+!latex/fig/*.png
+!latex/fig/*.jpg
+!latex/fig/*.PNG

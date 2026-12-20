@@ -1,0 +1,21 @@
+\chapter{Contribution of this work and conclusion}
+This chapter briefly states the conclusion, the contribution of the work and possible future work.
+
+\section{Conclusion}
+This project required a solid understanding of finite fields, subfield subcodes, algebraic code constructions, and arithmetic in extension fields. It also required an understanding of the channel models (SDM(E)C and BI-AWGN) used for the simulations, including the relation between hard-input and soft-input channels. Finally, various linear code families were studied together with their decoding algorithms and the way each algorithm behaves on each family.
+
+The simulation results of WebCECCO were compared with the RPTU database. Because simulating all available codes would require very long run times, only a selection of BCH and RS codes was compared. For soft-input ML decoding, the results agree with the reference to within the same order of magnitude. The LDPC (BG2) codes, parsed from the WebDemo and simulated with BP and LC-OS decoding, also show reasonable trends compared to the optimal ML reference from RPTU.
+
+In addition, the decoding algorithms for some RM codes were compared with each other, and the curves show similar behavior even though the two algorithms were designed independently. Moreover, the GSA decoding results show that with a proper setup a higher decoding radius can be achieved, but at the cost of a significantly longer simulation time. Furthermore, GMD decoding of a concatenated code built from a CC and an RS code improves on the CC alone, converging faster and aligning with the RS at higher $E_{b,\mathrm{sup}}/N_0$.
+
+Finally, the website reproduces several fundamental results from the theory courses, such as the relation between $P_{\text{word}}$ of ML and BD decoding, the requirement that symbol-wise MAP decoding operates on a code in standard form, and the Bhattacharyya bound. This gives beginners a clear visualization of what they learn in theory.
+
+\section{Contribution}
+On the implementation side, the project required working knowledge of C++ and the ability to quickly adopt modern C++ constructs. JavaScript was also essential for building the Node.js server that hosts the WebCECCO interface, and for the browser-side code that connects the interface to the C++ simulation backend.
+
+A central challenge was handling long-running tasks. Monte Carlo simulations of codes with high decoding complexity can run for hours or even days. Therefore, concurrent compilation was implemented on the server and to keep the website responsive during long simulations. In addition, a duplication check was implemented on both sides, which prevents existing files and simulation results from being overwritten or generated multiple times.
+
+Another focus was the handling of the C++ code itself. Each code family accepts different input types and returns different result types, and advanced C++ features were used to manage these in a uniform way. This avoids duplicated code and is a huge advantage for maintainability and scalability. The combination of single codes, which is not available in the CECCO library, is also handled in this work.
+
+\section{Future work}
+WebCECCO still leaves room for improvement. For decoders of high algebraic complexity, such as GSA and KVA list decoding, the website should suggest optimal parameters instead of leaving the choice entirely to the user, since simulations with such settings can take a very long time. Although the web-based design keeps the computational load off the host machine and runs it in the user's browser, a native option for long-running simulations would also be valuable, at the cost of losing the convenience of a purely web-based tool. Finally, implementing a true SISO decoder for the inner code would make the GMD implementation cleaner for developers.
