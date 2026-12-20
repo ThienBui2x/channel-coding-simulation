@@ -56,3 +56,8 @@ public/static-configs.json
 !presentation/figures/*.png
 !presentation/template/assets/*.jpg
 !presentation/template/assets/*.png
+
+# Thesis report figures
+!latex/fig/*.png
+!latex/fig/*.jpg
+!latex/fig/*.PNG

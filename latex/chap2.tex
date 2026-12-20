@@ -201,14 +201,14 @@ Finally, the single entry point \code{getCode} (\Cref{lst:getCode}) builds a cod
 		SPC    & All & \checkmark & \checkmark & \checkmark \\
 		Ham    & All & \checkmark & \checkmark & \checkmark \\
 		Simp   & All & \checkmark & \checkmark & \checkmark \\
-		RM     & $q=2$ & -- & -- & \checkmark \\
-		BCH    & GF($q^m$) & -- & -- & \checkmark \\
+		RM     & $p=2$ & -- & -- & \checkmark \\
+		BCH    & GF($p^m$) & -- & -- & \checkmark \\
 		RS     & All & \checkmark & -- & \checkmark \\
 		GRS    & All & \checkmark & \checkmark & \checkmark \\
-		Alt    & GF($q^m$) & -- & -- & \checkmark \\
-		Gop    & GF($q^m$) & -- & -- & \checkmark \\
-		Gol    & $q\in\{2,3\}$ & \checkmark & -- & \checkmark \\
-		CC     & $q=2$ & -- & -- & \checkmark \\
+		Alt    & GF($p^m$) & -- & -- & \checkmark \\
+		Gop    & GF($p^m$) & -- & -- & \checkmark \\
+		Gol    & $p\in\{2,3\}$ & \checkmark & -- & \checkmark \\
+		CC     & $p=2$ & -- & -- & \checkmark \\
 		\hline
 	\end{tabular}
 	\caption{Supported fields, standard form, duality and modification per code.}
@@ -307,7 +307,7 @@ The hard-input channel uses SDMEC model (\Cref{sub:bg-channel-models}), whereas 
 	};
 \end{lstlisting}
 
-In the soft case the channel is used once per bit, so $C_{\text{BI-AWGN}}\le 1$ is already comparable with $R$. In the hard case one channel use carries a symbol of $\mathbb{F}_Q$, so $C_{\text{SDMEC}}\le\log_2 Q$ is normalized by $\log_2 Q$ before it is compared with $R$.
+In the soft case the channel is used once per bit, so $C_{\text{BI-AWGN}}\le 1$ is already comparable with $R$. In the hard case one channel use carries a symbol of $\mathbb{F}_q$, so $C_{\text{SDMEC}}\le\log_2 q$ is normalized by $\log_2 q$ before it is compared with $R$.
 \begin{lstlisting}[caption={Structure of getting capacity for BI-AWGN channel}, label={lst:be-get-cap-biawgn}]
 	auto capacity = [](double EbN0dB_sup) {
 		BI_AWGN ch(EbN0dB_sup);
@@ -363,7 +363,7 @@ The soft-input channel (\Cref{lst:be-chSoft}) transmits the code bits over the B
 	\item \code{BD\_Dec}: hard-input bounded-distance decoding for all codes. For cyclic codes it uses the Meggitt decoder (\Cref{sub:bg-meggitt-dec}).
 	\item \code{Rec\_Dec}: hard-input decoder designed especially for RMC (\Cref{sub:bg-rec-dec}).
 	\item \code{GSA\_LDec} and \code{KVA\_LDec}: hard-input and soft-input list decoders, respectively, for RSC/GRSC and their subfield subcodes (\Cref{sub:bg-gsa-dec,sub:bg-kva-dec}).
-	\item \code{Pat\_Dec}: hard-input decoder designed especially for binary GopC, i.e.\ $q=2$ (\Cref{sub:bg-pat-dec}).
+	\item \code{Pat\_Dec}: hard-input decoder designed especially for binary GopC, i.e.\ $p=2$ (\Cref{sub:bg-pat-dec}).
 	\item \code{ssMAP\_Dec}: soft-input decoder that requires the standard form of the code for efficient use (\Cref{sub:bg-ssmap-dec}).
 	\item \code{BP\_Dec} and \code{LC\_OS\_Dec}: soft-input decoders for all non-compound codes, BP especially for LDPCC (\Cref{sub:bg-bp-dec,sub:bg-lcos-dec}).
 \end{itemize}	
@@ -470,7 +470,7 @@ Each decoding iteration consists of a row pass and a column pass. In the row pas
 
 \subsection{Concatenated codes simulation framework}
 \label{sub:be-sim-concatc}
-The code pair of a concatenated code (\Cref{sub:bg-concat}) is checked as for product codes (\Cref{lst:be-concat-assert}), but the component codes lie in different fields: the outer code over \code{F} $(\mathbb{F}_Q)$ and the inner code over \code{SUB} $(\mathbb{F}_q)$ (\Cref{sub:be-field-flags} and \Cref{sub:bg-concat}). Only then are the conversions between \code{Vector<F>} and \code{Matrix<SUB>} in the simulation well-defined.
+The code pair of a concatenated code (\Cref{sub:bg-concat}) is checked as for product codes (\Cref{lst:be-concat-assert}), but the component codes lie in different fields: the outer code over \code{F} $(\mathbb{F}_q)$ and the inner code over \code{SUB} $(\mathbb{F}_p)$ (\Cref{sub:be-field-flags} and \Cref{sub:bg-concat}). Only then are the conversions between \code{Vector<F>} and \code{Matrix<SUB>} in the simulation well-defined.
 \begin{lstlisting}[caption={Simplified \code{getSimDataForConcatCode} function}, label={lst:be-concat-sim}]
 	{
 		...
@@ -513,7 +513,7 @@ The code pair of a concatenated code (\Cref{sub:bg-concat}) is checked as for pr
 	}
 \end{lstlisting}
 
-In each simulation cycle (\Cref{lst:be-concat-sim}), the outer code encodes a random message over $\mathbb{F}_Q$, and \code{as\_matrix} expands each of the $n_o$ outer symbols into an $m$-tuple over $\mathbb{F}_q$. These tuples form the rows of a matrix, so a single multiplication with the generator matrix of the inner code yields all inner codewords at once, giving the matrix codeword $\mathbf{C}$. The $b$-th row \code{c\_b}, which corresponds to the $b$-th outer symbol, is sent through the BI-AWGN channel (\Cref{lst:be-chSoft}). This yields a real-valued vector \code{llr\_b} for the soft inner decoding.
+In each simulation cycle (\Cref{lst:be-concat-sim}), the outer code encodes a random message over $\mathbb{F}_q$, and \code{as\_matrix} expands each of the $n_o$ outer symbols into an $m$-tuple over $\mathbb{F}_p$. These tuples form the rows of a matrix, so a single multiplication with the generator matrix of the inner code yields all inner codewords at once, giving the matrix codeword $\mathbf{C}$. The $b$-th row \code{c\_b}, which corresponds to the $b$-th outer symbol, is sent through the BI-AWGN channel (\Cref{lst:be-chSoft}). This yields a real-valued vector \code{llr\_b} for the soft inner decoding.
 
 The inner decoder returns symbols, not real values, so it provides no reliability information itself. The reliability $w_b$ for the outer decoder is therefore derived from the hard-sliced LLRs (the sign of each entry of \code{llr\_b}). Let $dist$ be the $d_H(\mathbf{y},\mathbf{\hat{c}})$. Then
 \begin{equation}
@@ -522,7 +522,7 @@ The inner decoder returns symbols, not real values, so it provides no reliabilit
 \end{equation}
 because in CECCO a larger $w_b$ means that the outer decoder trusts the block more.
 
-If the inner decoder throws a decoding failure, the word is not aborted. The block gets $w_b = 0$ and is not counted in \code{failWords}. Afterwards, the columns of $\mathbf{D}$ are read as symbols of $\mathbb{F}_Q$ (\code{as\_vector}) and passed together with the reliabilities $\mathbf{w}$ to \code{dec\_GMD} (\Cref{sub:bg-gmd-dec}), which erases the least reliable blocks and corrects the remaining errors. If no valid outer codeword is found, \code{dec\_GMD} throws a decoding failure.
+If the inner decoder throws a decoding failure, the word is not aborted. The block gets $w_b = 0$ and is not counted in \code{failWords}. Afterwards, the columns of $\mathbf{D}$ are read as symbols of $\mathbb{F}_q$ (\code{as\_vector}) and passed together with the reliabilities $\mathbf{w}$ to \code{dec\_GMD} (\Cref{sub:bg-gmd-dec}), which erases the least reliable blocks and corrects the remaining errors. If no valid outer codeword is found, \code{dec\_GMD} throws a decoding failure.
 
 \subsection{Simulation error evaluation}
 \label{sub:be-sim-err-eval}

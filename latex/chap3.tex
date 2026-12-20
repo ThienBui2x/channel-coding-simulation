@@ -319,17 +319,17 @@ From \Cref{sub:bg-kva-dec}, evaluating \Cref{eq:kv-theta} for a fixed pair $(m,\
 \begin{equation}
 	\Theta=\frac{A-B\,\bar m(\bar m+1)}{2(m-\bar m)},\qquad
 	A=2m-\ell R'-\frac{m(m+1)}{\ell+1},\qquad
-	B=\frac{Q-1}{\ell+1},
+	B=\frac{q-1}{\ell+1},
 	\label{eq:kv-theta-AB}
 \end{equation}
-where $Q$ is the alphabet size of the code. For $\bar m=0$ this is exactly the GSA case. For GRS codes over a large alphabet, $B$ is large, which flattens $\Theta$ and requires comparatively large $(m,\ell)$ before $\bar m>0$ helps; this makes simulation expensive. For a subfield subcode, $Q$ is the size of the small alphabet, so $B$ is much smaller and a gain appears already for small $(m,\ell)$. \Cref{fig:fe-kva-compare} compares a GRSC over $\mathbb F_8$ with its subcode AltC ($R'=2/7$, $\ell=5$, $m=4$).
+where $q$ is the alphabet size of the code. For $\bar m=0$ this is exactly the GSA case. For GRS codes over a large alphabet, $B$ is large, which flattens $\Theta$ and requires comparatively large $(m,\ell)$ before $\bar m>0$ helps; this makes simulation expensive. For a subfield subcode, $q$ is the size of the small alphabet, so $B$ is much smaller and a gain appears already for small $(m,\ell)$. \Cref{fig:fe-kva-compare} compares a GRSC over $\mathbb F_8$ with its subcode AltC ($R'=2/7$, $\ell=5$, $m=4$).
 
 \pgfmathsetmacro{\Q}{8}      % |Phi|: size of the big field
 \pgfmathsetmacro{\Rp}{2/7}    % R' of the parent GRS code
 \pgfmathsetmacro{\L}{5}
 \pgfmathsetmacro{\m}{4}
 \pgfmathsetmacro{\A}{2*\m - \L*\Rp - \m*(\m+1)/(\L+1)}
-\pgfmathsetmacro{\B}{(\Q-1)/(\L+1)} % B with Q
+\pgfmathsetmacro{\B}{(\q-1)/(\L+1)} % B with Q
 \pgfmathsetmacro{\Bs}{(2-1)/(\L+1)}	% B with q 
 
 \begin{figure}[H]
@@ -483,7 +483,7 @@ Before a WWorker task is started, the characteristics of its setting are copied 
 	}
 \end{lstlisting} 
 
-First, \code{newName} is built from the code type and its tag in the format $[\mathbb{F}_Q;n,k]$. The \code{mod} type appears only if a modification is enabled. The decoder and the channel type are added afterwards, with extra decoder information if needed. This name is later assigned to each error trace. The name \code{wordErrName} is defined separately, because in calculation mode this curve can represent the Bhattacharyya bound (\Cref{ssub:be-sim-single-dataCalc}). The structure of \code{dataNew} is as follows:
+First, \code{newName} is built from the code type and its tag in the format $[\mathbb{F}_q;n,k]$. The \code{mod} type appears only if a modification is enabled. The decoder and the channel type are added afterwards, with extra decoder information if needed. This name is later assigned to each error trace. The name \code{wordErrName} is defined separately, because in calculation mode this curve can represent the Bhattacharyya bound (\Cref{ssub:be-sim-single-dataCalc}). The structure of \code{dataNew} is as follows:
 \begin{itemize}
 	\item \code{fieldVal} and \code{polyDeg}: determine the visibility of the uncoded curve, as described in \Cref{sub:fe-visual-plot-types}.
 	\item \code{codeLen} and \code{codeDim}: are reserved for future use.

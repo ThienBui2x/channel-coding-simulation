@@ -199,7 +199,7 @@ errorSyms += u_diff.wH();
 
 \section{WER with Bhattacharyya bound comparison}
 \label{sec:res-bhatt}
-The implementation of the parameter $\gamma$ for the Bhattacharyya bound of the SDMEC follows \Cref{eq:bhatt-gamma-sdmec}. \Cref{fig:Gop-RS-WER-both} compares the simulated WER of hard-decision ML decoding with the Bhattacharyya bound for a GopC and an RSC. In both cases, the simulated curve stays below the bound for all $E_b/N_0$, as required of a union bound. For small $E_b/N_0$, $\gamma$ approaches $1$ and therefore exceeds $1$, which is not informative there. Notably, the unwanted \textit{crossing} between the bound with ML hard-decoding of RSC is explained based on \Cref{eq:bhatt-bound}, that over $\mathbb{F}_q$ of c $\mathcal{C}$. However, because of the \textit{binary image} conversion for BI-AWGN, the soft-decision case works as expected \Cref{fig:RS-WER-Bhatt}. 
+The implementation of the parameter $\gamma$ for the Bhattacharyya bound of the SDMEC follows \Cref{eq:bhatt-gamma-sdmec}. \Cref{fig:Gop-RS-WER-both} compares the simulated WER of hard-decision ML decoding with the Bhattacharyya bound for a GopC and an RSC. In both cases, the simulated curve stays below the bound for all $E_b/N_0$, as required of a union bound. For small $E_b/N_0$, $\gamma$ approaches $1$ and therefore exceeds $1$, which is not informative there. Notably, the unwanted \textit{crossing} between the bound with ML hard-decoding of RSC is explained based on \Cref{eq:bhatt-bound}, that over $\mathbb{F}_q$ of $\mathcal{C}$. However, because of the \textit{binary image} conversion for BI-AWGN, the soft-decision case works as expected \Cref{fig:RS-WER-Bhatt}. 
 \begin{figure}[H]
 \centering
 \begin{subfigure}[t]{0.45\textwidth}
