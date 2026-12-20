@@ -1,540 +1,550 @@
+<!--
+  @file home.html
+  @author Thien Bui Vinh
+  Assisted-by: Mityl (Muse Spark 1.3)
+  Assisted-by: Claude (Sonnet 5.5)
+  @brief Web CECCO page layout: field, simulation, code and decoder
+         configuration, plot area, log output and timeout dialog.
+  @note Element ids/classes are used by home.js and styles.css.
+        Do not rename them without updating those files.
+-->
 <!DOCTYPE html>
 <html lang="en-US">
-<head>
-    <meta charset="utf-8">
-    <title>WebCECCO</title>
-</head>
-    <h1 style="text-align: center;">WebCECCO</h1>
-
-    <div class="container">
-        <div class="main-section">
-            <div class="input-section">
-                <!-------------------------------------------------------------------------->
-                <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- Field Information -----</label>
-                </div>
-                <div class="form-group">
-                    <div class="form-col-group">
-                        <label class="form-label" 
-                            line1 ="Please choose base prime numbers, for power of prime numbers, please use the Polynomial-Calc">                                                                   
-                            Finite Field: <input type="number" id="field-select" class="form-input" value="2" min="2">
-                        </label>                        
-                        <label class="form-label"><input type="checkbox" id="enExtField"> Enable Extend Field</label>
-                    </div>
-                    <div class="form-col-group">
-                        <div class="form-group">
-                            <input type="checkbox" id="polyDegBox" disabled>
-                            <label class="form-label">Polynomial Degree:</label>
-                            <input type="number" id="polyDeg-select" class="form-input" value="1" min="1" disabled> 
-                        </div>
-                        <div class="form-group">
-                            <input type="checkbox" id="polyVecBox" disabled>
-                            <label class="form-label">Polynomial Vector:</label>
-                            <input type="text" id="polyVec-select" class="form-input" value="0" disabled>
-                        </div>
-                    </div>
-
-                    <div class="form-col-group">
-                        <div class="form-group">
-                            <button id="poly-btn" class="form-button" disabled>Calc Polynomial Vec/Deg</button>
-                            <p id="poly-output">Ready</p>
-                        </div>
-                        <div class="form-group">
-                            <button id="lut-btn" class="form-button">Export LUT Table</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="custom-line"></div> 
-                <!-------------------------------------------------------------------------->
-                <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- Simulation Information -----</label>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" line1="Target number of error bits"> Goal:</label>
-                    <input id="goal-select" class="form-input" value="100">                  
-                    <label class="form-label" line1="Maximum number of bits transimission"> Max:</label>
-                    <select id="max-select" class="form-input" style="width: auto;">
-                        <option value="1000000">10⁶</option>
-                        <option value="10000000">10⁷</option>
-                        <option value="100000000">10⁸</option>
-                    </select>
-                    <label class="form-label"> RNG Seed:</label>                                                                                      
-                    <input type="number" id="seed-select" class="form-input" value="1234"> 
-                </div>    
-                <div class="form-group">
-                    <label class="form-label"> EbNO constituent in dB ---</label>
-                    <label class="form-label" line1="Start EbNO in dB"> Start:</label> 
-                    <input type="number" id="start-select" class="form-input" value="0" min="-2">      
-                    <label class="form-label" line1="Stop EbNO in dB"> Stop:</label> 
-                    <input type="number" id="stop-select" class="form-input" value="4" min="-1">    
-                    <label class="form-label" line1="Step EbNO in dB"> Step:</label> 
-                    <select id="step-select" class="form-input">
-                        <option value="2">2</option>
-                        <option value="1">1</option>
-                        <option value="0.5">0.5</option>
-                        <option value="0.25">0.25</option>
-                        <option value="0.1">0.1</option>
-                    </select> 
-                </div>                     
-                <div class="form-group">
-                    <input type="checkbox" id="erasureBox">
-                    <label class="form-label">Enable Erasure Support ---</label>
-                    <label class="form-label"> Stop: </label> 
-                    <input type="number" id="px-stop-select" class="form-input" value="0.2" min="0.0" max="1.0" disabled> 
-                    <label class="form-label"> Step: </label> 
-                    <input type="number" id="px-step-select" class="form-input" value="0.01" min="0.005" max="1.0" disabled>                                          
-                </div>
-                <div class="custom-line"></div> 
-                <!-------------------------------------------------------------------------->
-                <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- Codes Information -----</label>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Code:</label>
-                    <select id="code-select" class="form-input" style="width: auto;">
-                        <option value="">--Select Code--</option>
-                        <option value="Rep">Repetition Code</option>
-                        <option value="SPC">Single Parity-Check Code</option>
-                        <option value="Ham">Hamming Code</option>
-                        <option value="Sim">Simplex Code</option>
-                        <option value="Gol">Golay Code</option>
-                        <option value="RM">Reed-Muller Code</option>
-                        <option value="Lin">Linear Code</option>
-                        <option value="CC">Convolutional Code</option>
-                        <option value="RS">Reed-Solomon Code</option>
-                        <option value="BCH">Bose–Chaudhuri–Hocquenghem Code</option>
-                        <option value="GRS">General RS Code</option>
-                        <option value="Alt">Alternant Code</option>
-                        <option value="Gop">Goppa Code</option>
-                    </select>
-
-                    <!-- Repetition -->
-                    <div id="repetition-fields" style="display:none;">
-                        <label class="form-label">Code Length:</label>
-                        <input type="number" id="RepC-length" class="form-input" value="3" min="3">
-                    </div>
-                    <!-- Single Parity-Check -->
-                    <div id="single-parity-check-fields" style="display:none;">
-                        <label class="form-label">Code Length:</label>
-                        <input type="number" id="SPCC-length" class="form-input" value="3" min="3">
-                    </div>                    
-                    <!-- Hamming -->
-                    <div id="hamming-fields" style="display:none;">
-                        <label class="form-label">Code Parameter:</label>
-                        <input type="number" id="HamC-param" class="form-input" value="3" min="3">
-                    </div>
-                    <!-- Simplex -->
-                    <div id="simplex-fields" style="display:none;">
-                        <label class="form-label">Code Parameter:</label>
-                        <input type="number" id="SimC-param" class="form-input" value="3" min="3">
-                    </div>                    
-                    <!-- Golay -->
-                    <div id="golay-fields" style="display:none;"></div>
-                    <!-- Reed Muller -->
-                    <div id="rmuller-fields" style="display:none;">
-                        <label class="form-label">Order:</label>
-                        <input type="number" id="RM-order" class="form-input" value="2">
-                        <label class="form-label">Exponent:</label>
-                        <input type="number" id="RM-exponent" class="form-input" value="4">                        
-                    </div> 
-                    <!-- Convolutional Code -->     
-                    <div id="convolution-fields" style="display:none;">
-                        <label class="form-label">Octal list:</label>
-                        <input type="text" id="CC-octals" class="form-input" value="{05, 07}"> 
-                        <label class="form-label">Size:</label>
-                        <input type="number" id="CC-size" class="form-input" value="6">
-                    </div>                       
-                    <!-- Reed Solomon Code -->
-                    <div id="rsolomon-fields" style="display:none;">
-                        <label class="form-label"
-                            line1="Base value for Locator vector a">
-                            alpha:
-                        </label>
-                        <input type="number" id="RS-alpha" class="form-input" value="2"> 
-                        <label class="form-label"
-                            line1="Factor value for Multiplier vector d">
-                            beta:
-                        </label>
-                        <input type="number" id="RS-beta" class="form-input" value="0"> 
-                        <label class="form-label">dim:</label>
-                        <input type="number" id="RS-dim" class="form-input" value="2">                        
-                    </div>
-                    <!-- Bose–Chaudhuri–Hocquenghem Code -->
-                    <div id="bch-fields" style="display:none;">
-                        <label class="form-label"
-                            line1="Base value for Locator vector a">
-                            alpha:
-                        </label>
-                        <input type="number" id="BCH-alpha" class="form-input" value="2"> 
-                        <label class="form-label"
-                            line1="Factor value for Multiplier vector d">
-                            beta:
-                        </label>
-                        <input type="number" id="BCH-beta" class="form-input" value="0"> 
-                        <label class="form-label">delta:</label>
-                        <input type="number" id="BCH-delta" class="form-input" value="2">                        
-                    </div>                    
-                    <!-- (General) Reed Solomon Code -->
-                    <div id="grsolomon-fields" style="display:none;">
-                        <label class="form-label"
-                            line1="Locator vector a">
-                            a:
-                        </label>
-                        <input type="text" id="GRS-locator" class="form-input" value="{1,2,3}">
-                        <label class="form-label"
-                            line1="Multiplier vector d">
-                            d:
-                        </label>
-                        <input type="text" id="GRS-multiplier" class="form-input" value="{1,2,3}"> 
-                        <label class="form-label">dim:</label>
-                        <input type="number" id="GRS-dim" class="form-input" value="2">
-                    </div>
-                    <!-- Alternant Code -->
-                    <div id="alternant-fields" style="display:none;">
-                        <label class="form-label"
-                            line1="Locator vector a">
-                            a:
-                        </label>
-                        <input type="text" id="Alt-locator" class="form-input" value="{1,2,3}">
-                        <label class="form-label"
-                            line1="Multiplier vector d">
-                            d:
-                        </label>
-                        <input type="text" id="Alt-multiplier" class="form-input" value="{1,2,3}"> 
-                        <label class="form-label">delta:</label>
-                        <input type="number" id="Alt-delta" class="form-input" value="2">
-                    </div>
-                    <!-- Goppa Code -->
-                    <div id="goppa-fields" style="display:none;">
-                        <label class="form-label"
-                            line1="Locator vector a">
-                            a:
-                        </label>
-                        <input type="text" id="Gop-locator" class="form-input" value="{1,2,3}">
-                        <label class="form-label">delta:</label>
-                        <input type="number" id="Gop-delta" class="form-input" value="2">
-                    </div>                            
-                </div>
-                <!-- General Linear Code -->
-                <div id="linear-fields" style="display:none;">
-                    <div class="form-group">
-                        <label class="form-label-s1">[</label>
-                        <label class="form-label-s1"><input type="checkbox" id="GMatBox" checked> G Matrix</label>
-                        <label class="form-label-s1"><input type="checkbox" id="HMatBox"> H Matrix ]</label>
-                        <label class="form-label-s1" line1="Import Matrix .txt file from WebDemos">--- Import:</label>
-                        <input type="file" id="matrix-file" accept=".txt">
-                    </div>  
-                    <textarea id="matrix-input" class="form-box"
-                        rows="6"></textarea>
-                </div>
-                <div id="code-fields" style="display:none;">
-                    <div class="form-group">
-                        <label class="form-label">-- Mod type:</label>
-                        <select id="mod-select" class="form-input" style="width: auto;">
-                            <option value="Idle">--Select Mod--</option>
-                            <option value="Extend">Extending</option>
-                            <option value="Augment">Augmenting</option>
-                            <option value="Lengthen">Lengthening</option>
-                            <option value="Puncture">Puncturing</option>
-                            <option value="Expurgate">Expurgating</option>
-                            <option value="Shorten">Shortening</option>
-                        </select>
-                        <div id="extend-mod-field" style="display:none;">
-                            <input type="checkbox" id="extendModBox" checked>
-                            <label class="form-label">Auto?</label>  
-                        </div>
-                        <div id="pos0-mod-field" style="display:none;">
-                            <label class="form-label">pos0:</label>
-                            <input type="number" id="pos0-mod" class="form-input" value="" min="0">                              
-                        </div>
-                        <div id="pos1-mod-field" style="display:none;">
-                            <label class="form-label">pos1:</label>
-                            <input type="number" id="pos1-mod" class="form-input" value="" min="0">                              
-                        </div>                        
-                        <div id="vec-mod-field" style="display:none;">
-                            <label class="form-label">vec:</label>
-                            <input type="text" id="vec-mod" class="form-input" value=""> 
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label id="dual-label" class="form-label"><input type="checkbox" id="dualBox"> 
-                            Get dual code? 
-                        </label>                        
-                        <label id="systematic-label" class="form-label"><input type="checkbox" id="systematicBox"> 
-                            Enforce standard form
-                        </label>                                            
-                    </div> 
-                    <div class="form-group">
-                        <label class="form-label"><input type="checkbox" id="compoundBox"> 
-                            Enable Compound Codes Construction
-                        </label>                       
-                    </div> 
-                    <div class="custom-line"></div>                                            
-                </div> 
-                <!-------------------------------------------------------------------------->                
-                <div id="compound-fields" style="display:none;">
+    <head>
+        <meta charset="utf-8">
+        <title>Web CECCO</title>
+        <link rel="stylesheet" href="styles.css">
+        <link rel="icon" type="image/png" href="/cecco.png">
+    </head>
+    <body>
+        <h1 style="text-align: center;">
+            <a href="." style="color: inherit; text-decoration: none;">Web CECCO</a>
+        </h1>
+        <div class="container">
+            <div class="main-section">
+                <div class="input-section">
+                    <!-- ============================================================ -->
                     <div class="form-group" style="justify-content: center;">
-                        <label class="form-label-h1">----- Compound-codes Information -----</label>
-                    </div> 
+                        <label class="form-label-h1">----- Field Information -----</label>
+                    </div>
                     <div class="form-group">
-                        <label class="form-label"> [ Components </label>
-                        <button id="addComp-btn" class="form-button">Add</button>
-                        <button id="removeComp-btn" class="form-button">Remove</button>
-                        <label class="form-label">] - [ Code </label>
-                        <select id="compound-select" class="form-input" style="width: auto;">
+                        <div class="form-col-group">
+                            <label class="form-label"
+                                line1 ="Prime-numbers for base field only!">
+                                Finite Field: <input type="number" id="field-select" class="form-input" value="2" min="2">
+                            </label>
+                            <label class="form-label"><input type="checkbox" id="enExtField"> Enable Extend Field</label>
+                        </div>
+                        <div class="form-col-group">
+                            <div class="form-group">
+                                <input type="checkbox" id="polyDegBox" disabled>
+                                <label class="form-label">Polynomial Degree:</label>
+                                <input type="number" id="polyDeg-select" class="form-input" value="2" min="2" disabled>
+                            </div>
+                            <div class="form-group">
+                                <input type="checkbox" id="polyVecBox" disabled>
+                                <label class="form-label">Polynomial Vector:</label>
+                                <input type="text" id="polyVec-select" class="form-input" value="0" disabled>
+                            </div>
+                        </div>
+
+                        <div class="form-col-group">
+                            <div class="form-group">
+                                <button id="poly-btn" class="form-button" disabled>Calc Polynomial Vec/Deg</button>
+                                <p id="poly-output">Ready</p>
+                            </div>
+                            <div class="form-group">
+                                <button id="lut-btn" class="form-button">Export LUT Table</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="custom-line"></div>
+                    <!-- ============================================================ -->
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-label-h1">----- Simulation Information -----</label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" line1="Target number of error symbols"> Goal:</label>
+                        <input id="goal-select" class="form-input" value="100">
+                        <label class="form-label" line1="Maximum number of symbols transimission"> Max:</label>
+                        <input id="max-select" class="form-input" value="1000000" style="width: 80px;">
+                        <label class="form-label"> RNG Seed:</label>
+                        <input type="number" id="seed-select" class="form-input" value="1234">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label"> EbN0 constituent in dB ---</label>
+                        <label class="form-label" line1="Start EbN0 in dB"> Start:</label>
+                        <input type="number" id="start-select" class="form-input" value="0" min="-2">
+                        <label class="form-label" line1="Stop EbN0 in dB"> Stop:</label>
+                        <input type="number" id="stop-select" class="form-input" value="4" min="-1">
+                        <label class="form-label" line1="Step EbN0 in dB"> Step:</label>
+                        <select id="step-select" class="form-input" style="width: 75px;">
+                            <option value="2">2</option>
+                            <option value="1">1</option>
+                            <option value="0.5">0.5</option>
+                            <option value="0.25">0.25</option>
+                            <option value="0.1">0.1</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <input type="checkbox" id="erasureBox">
+                        <label class="form-label">Enable Erasure Support ---</label>
+                        <label class="form-label"> Stop: </label>
+                        <input type="number" id="px-stop-select" class="form-input" value="0.2" min="0.0" max="1.0" disabled>
+                        <label class="form-label"> Step: </label>
+                        <input type="number" id="px-step-select" class="form-input" value="0.01" min="0.005" max="1.0" disabled>
+                    </div>
+                    <div class="custom-line"></div>
+                    <!-- ============================================================ -->
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-label-h1">----- Codes Information -----</label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Code:</label>
+                        <select id="code-select" class="form-input" style="width: auto;">
                             <option value="">--Select Code--</option>
-                            <option value="Prod">Product Code</option>
-                            <option value="Concat">Concatenated Code</option>
-                        </select> 
-                        <label class="form-label"> ]</label>                              
-                    </div> 
-                    <div class="form-group">
-                        <select id="comps-select" class="form-box" style="width: 50%;" multiple size="4"></select>
-                        <br><br>     
-                        <div id="comp-dropzone">Drop components here</div>                                                                          
-                    </div>
-                    <div class="form-group">
-                        <button id="combine-btn" class="form-button">Combine Selected Code Components</button>  
-                        <p id="compound-output">Please choose at least 2 components to combine!</p>
-                    </div>
-                    <div class="custom-line"></div>                                                                                           
-                </div> 
-                <!-------------------------------------------------------------------------->                 
-                <div id="decoding-fields" style="display:none;">
-                    <div class="form-group" style="justify-content: center;">
-                        <label class="form-label-h1">----- Decoder Information -----</label>
-                    </div>                              
-                    <div class="form-group">
-                        <label class="form-label">Channels:</label>
-                        <select id="channel-select" class="form-input" style="width: auto;">
-                            <option value="">----</option>
-                            <option value="hard">Hard</option>
-                            <option value="soft">Soft</option>
+                            <option value="Lin">Linear Code</option>
+                            <option value="Rep">Repetition Code</option>
+                            <option value="SPC">Single Parity-Check Code</option>
+                            <option value="Ham">Hamming Code</option>
+                            <option value="Sim">Simplex Code</option>
+                            <option value="RM">Reed-Muller Code</option>
+                            <option value="BCH">Bose–Chaudhuri–Hocquenghem Code</option>
+                            <option value="RS">Reed-Solomon Code</option>
+                            <option value="GRS">General Reed-Solomon Code</option>
+                            <option value="Alt">Alternant Code</option>
+                            <option value="Gop">Goppa Code</option>
+                            <option value="Gol">Golay Code</option>
+                            <option value="CC">Convolutional Code</option>
                         </select>
-                        <label class="form-label">Decoding:</label>
-                        <select id="decoding-select" class="form-input" style="width: auto;">
-                            <option value="">-- Select Dec --</option>
-                            <option value="ML_dec" disabled>ML Decoding</option>
-                            <option value="BD_dec" disabled>BD Decoding</option>
-                            <option value="ss_MAP_dec" disabled>s/s MAP Decoding</option>
-                            <option value="RM_dec" disabled>Recursive Decoding</option>
-                            <option value="BP_dec" disabled>BP Decoding</option>
-                            <option value="LC_OS_dec" disabled>LC-OS Decoding</option>
-                            <option value="GSA_list_dec" disabled>GSA List Decoding</option>
-                            <option value="VI_list_dec" disabled>VI List Decoding</option>
-                            <option value="KVA_list_dec" disabled>KVA List Decoding</option>
-                            <option value="Pat_dec" disabled>Patterson Decoding</option>
-                        </select>
-                        <label id="run-label" class="form-label"
+
+                        <!-- Repetition -->
+                        <div id="repetition-fields" style="display:none;">
+                            <label class="form-label">Code Length:</label>
+                            <input type="number" id="RepC-length" class="form-input" value="3" min="3">
+                        </div>
+                        <!-- Single Parity-Check -->
+                        <div id="single-parity-check-fields" style="display:none;">
+                            <label class="form-label">Code Length:</label>
+                            <input type="number" id="SPCC-length" class="form-input" value="3" min="3">
+                        </div>
+                        <!-- Hamming -->
+                        <div id="hamming-fields" style="display:none;">
+                            <label class="form-label">Code Parameter:</label>
+                            <input type="number" id="HamC-param" class="form-input" value="3" min="3">
+                        </div>
+                        <!-- Simplex -->
+                        <div id="simplex-fields" style="display:none;">
+                            <label class="form-label">Code Parameter:</label>
+                            <input type="number" id="SimC-param" class="form-input" value="3" min="3">
+                        </div>
+                        <!-- Golay -->
+                        <div id="golay-fields" style="display:none;"></div>
+                        <!-- Reed Muller -->
+                        <div id="rmuller-fields" style="display:none;">
+                            <label class="form-label">Order:</label>
+                            <input type="number" id="RM-order" class="form-input" value="2">
+                            <label class="form-label">Exponent:</label>
+                            <input type="number" id="RM-exponent" class="form-input" value="4">
+                        </div>
+                        <!-- Convolutional Code -->
+                        <div id="convolution-fields" style="display:none;">
+                            <label class="form-label">Octal list:</label>
+                            <input type="text" id="CC-octals" class="form-input" value="{05, 07}">
+                            <label class="form-label">Size:</label>
+                            <input type="number" id="CC-size" class="form-input" value="6">
+                        </div>
+                        <!-- Reed Solomon Code -->
+                        <div id="rsolomon-fields" style="display:none;">
+                            <label class="form-label"
+                                line1="Base value for Locator vector a">
+                                alpha:
+                            </label>
+                            <input type="number" id="RS-alpha" class="form-input" value="2">
+                            <label class="form-label"
+                                line1="Factor value for Multiplier vector d">
+                                b:
+                            </label>
+                            <input type="number" id="RS-b" class="form-input" value="0">
+                            <label class="form-label">dim:</label>
+                            <input type="number" id="RS-dim" class="form-input" value="2">
+                        </div>
+                        <!-- Bose–Chaudhuri–Hocquenghem Code -->
+                        <div id="bch-fields" style="display:none;">
+                            <label class="form-label"
+                                line1="Base value for Locator vector a">
+                                alpha:
+                            </label>
+                            <input type="number" id="BCH-alpha" class="form-input" value="2">
+                            <label class="form-label"
+                                line1="Factor value for Multiplier vector d">
+                                b:
+                            </label>
+                            <input type="number" id="BCH-b" class="form-input" value="0">
+                            <label class="form-label">delta:</label>
+                            <input type="number" id="BCH-delta" class="form-input" value="2">
+                        </div>
+                        <!-- (General) Reed Solomon Code -->
+                        <div id="grsolomon-fields" style="display:none;">
+                            <label class="form-label"
+                                line1="Locator vector a">
+                                a:
+                            </label>
+                            <input type="text" id="GRS-locator" class="form-input" value="{1,2,3}">
+                            <label class="form-label"
+                                line1="Multiplier vector d">
+                                d:
+                            </label>
+                            <input type="text" id="GRS-multiplier" class="form-input" value="{1,2,3}">
+                            <label class="form-label">dim:</label>
+                            <input type="number" id="GRS-dim" class="form-input" value="2">
+                        </div>
+                        <!-- Alternant Code -->
+                        <div id="alternant-fields" style="display:none;">
+                            <label class="form-label"
+                                line1="Locator vector a">
+                                a:
+                            </label>
+                            <input type="text" id="Alt-locator" class="form-input" value="{1,2,3}">
+                            <label class="form-label"
+                                line1="Multiplier vector d">
+                                d:
+                            </label>
+                            <input type="text" id="Alt-multiplier" class="form-input" value="{1,2,3}">
+                            <label class="form-label">delta:</label>
+                            <input type="number" id="Alt-delta" class="form-input" value="2">
+                        </div>
+                        <!-- Goppa Code -->
+                        <div id="goppa-fields" style="display:none;">
+                            <label class="form-label"
+                                line1="Locator vector a">
+                                a:
+                            </label>
+                            <input type="text" id="Gop-locator" class="form-input" value="{1,2,3}">
+                            <label class="form-label">delta:</label>
+                            <input type="number" id="Gop-delta" class="form-input" value="2">
+                        </div>
+                    </div>
+                    <!-- General Linear Code -->
+                    <div id="linear-fields" style="display:none;">
+                        <div class="form-group">
+                            <label class="form-label-s1">[</label>
+                            <label class="form-label-s1"><input type="checkbox" id="GMatBox" checked> G Matrix</label>
+                            <label class="form-label-s1"><input type="checkbox" id="HMatBox"> H Matrix ]</label>
+                            <label class="form-label-s1" line1="Import Matrix .txt file from WebDemos">--- Import:</label>
+                            <input type="file" id="matrix-file" accept=".txt">
+                        </div>
+                        <textarea id="matrix-input" class="form-box"
+                            rows="6"></textarea>
+                    </div>
+                    <div id="code-fields" style="display:none;">
+                        <div class="form-group">
+                            <label class="form-label">-- Mod type:</label>
+                            <select id="mod-select" class="form-input" style="width: auto;">
+                                <option value="Idle">--Select Mod--</option>
+                                <option value="Extend">Extending</option>
+                                <option value="Augment">Augmenting</option>
+                                <option value="Lengthen">Lengthening</option>
+                                <option value="Puncture">Puncturing</option>
+                                <option value="Expurgate">Expurgating</option>
+                                <option value="Shorten">Shortening</option>
+                            </select>
+                            <div id="extend-mod-field" style="display:none;">
+                                <input type="checkbox" id="extendModBox" checked>
+                                <label class="form-label">Auto?</label>
+                            </div>
+                            <div id="pos0-mod-field" style="display:none;">
+                                <label class="form-label">pos0:</label>
+                                <input type="number" id="pos0-mod" class="form-input" value="" min="0">
+                            </div>
+                            <div id="pos1-mod-field" style="display:none;">
+                                <label class="form-label">pos1:</label>
+                                <input type="number" id="pos1-mod" class="form-input" value="" min="0">
+                            </div>
+                            <div id="vec-mod-field" style="display:none;">
+                                <label class="form-label">vec:</label>
+                                <input type="text" id="vec-mod" class="form-input" value="">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label id="dual-label" class="form-label"><input type="checkbox" id="dualBox">
+                                Get dual code
+                            </label>
+                            <label id="std-label" class="form-label"><input type="checkbox" id="stdBox">
+                                Enforce standard form
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label"><input type="checkbox" id="compoundBox">
+                                Enable Compound Codes Construction
+                            </label>
+                        </div>
+                        <div class="custom-line"></div>
+                    </div>
+                    <!-- ============================================================ -->
+                    <div id="compound-fields" style="display:none;">
+                        <div class="form-group" style="justify-content: center;">
+                            <label class="form-label-h1">----- Compound-codes Information -----</label>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label"> [ Components </label>
+                            <button id="addComp-btn" class="form-button">Add</button>
+                            <button id="removeComp-btn" class="form-button">Remove</button>
+                            <label class="form-label">] - [ Code </label>
+                            <select id="compound-select" class="form-input" style="width: auto;">
+                                <option value="">--Select Code--</option>
+                                <option value="Prod">Product Code</option>
+                                <option value="Concat">Concatenated Code</option>
+                            </select>
+                            <label class="form-label"> ]</label>
+                        </div>
+                        <div class="form-group">
+                            <select id="comps-select" class="form-box" style="width: 50%;" multiple size="4"></select>
+                            <br><br>
+                            <div id="comp-dropzone">Drop components here</div>
+                        </div>
+                        <div class="form-group">
+                            <button id="combine-btn" class="form-button">Combine Selected Code Components</button>
+                            <p id="compound-output">Please choose at least 2 components to combine!</p>
+                        </div>
+                        <div class="custom-line"></div>
+                    </div>
+                    <!-- ============================================================ -->
+                    <div id="decoding-fields" style="display:none;">
+                        <div class="form-group" style="justify-content: center;">
+                            <label class="form-label-h1">----- Decoder Information -----</label>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Channels:</label>
+                            <select id="channel-select" class="form-input" style="width: auto;">
+                                <option value="">----</option>
+                                <option value="hard">Hard</option>
+                                <option value="soft">Soft</option>
+                            </select>
+                            <label class="form-label">Decoding:</label>
+                            <select id="decoding-select" class="form-input" style="width: auto;">
+                                <option value="">-- Select Dec --</option>
+                                <option value="ML_dec" disabled>ML Decoding</option>
+                                <option value="BD_dec" disabled>BD Decoding</option>
+                                <option value="ss_MAP_dec" disabled>s/s MAP Decoding</option>
+                                <option value="RM_dec" disabled>Recursive Decoding</option>
+                                <option value="BP_dec" disabled>BP Decoding</option>
+                                <option value="LC_OS_dec" disabled>LC-OS Decoding</option>
+                                <option value="GSA_list_dec" disabled>GSA List Decoding</option>
+                                <option value="KVA_list_dec" disabled>KVA List Decoding</option>
+                                <option value="Pat_dec" disabled>Patterson Decoding</option>
+                            </select>
+                            <label id="run-label" class="form-label"
                                 line1="Simulation: Acquire data points from simulation"
                                 line2="Calculation: Acquire data points from closed-form formular">
-                            Run Types:
-                        </label>
-                        <select id="run-select" class="form-input" style="width: auto;">
-                            <option value="sim">Simulation</option>
-                            <option value="calc">Calculation</option>
-                        </select>                                              
-                    </div>
-                    <div id="lc-osd-params" style="display: none;">
-                        <div class="form-group">
-                            <label class="form-label-s1"> ------ LC-OS Dec params -- [ </label>
-                            <label class="form-label-s1"> Delta:</label>
-                            <input type="number" id="lc-osd-delta" class="form-input" value="4">  
-                            <label class="form-label-s1"> ELL-Max:</label>
-                            <input tyabel clpe="number" id="lc-osd-ell-max" class="form-input" value="1024"> 
-                            <label class="form-label-s1"> ]</label>
-                        </div>                                                                  
-                    </div>  
-                    <div id="GSA-params" style="display: none;">
-                        <div class="form-group">
-                            <label class="form-label-s1"> >>>> GSA List Dec params -- [ </label>
-                            <button type="button" id="GSA-reload" class="icon-btn" title="Reload" aria-label="Reload">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                Run Types:
+                            </label>
+                            <select id="run-select" class="form-input" style="width: auto;">
+                                <option value="sim">Simulation</option>
+                                <option value="calc">Calculation</option>
+                            </select>
+                        </div>
+                        <div id="bp-params" style="display: none;">
+                            <div class="form-group">
+                                <label class="form-label-s1"> ------ BP Dec param -- [ </label>
+                                <label class="form-label-s1"> Iteration Max:</label>
+                                <input type="number" id="bp-iteration-max" class="form-input" value="50" min="1" max="50">
+                                <label class="form-label-s1"> ]</label>
+                            </div>
+                        </div>
+                        <div id="lc-osd-params" style="display: none;">
+                            <div class="form-group">
+                                <label class="form-label-s1"> ------ LC-OS Dec params -- [ </label>
+                                <label class="form-label-s1"> Delta:</label>
+                                <input type="number" id="lc-osd-delta" class="form-input" value="4">
+                                <label class="form-label-s1"> ELL-Max:</label>
+                                <input tyabel clpe="number" id="lc-osd-ell-max" class="form-input" value="1024">
+                                <label class="form-label-s1"> ]</label>
+                            </div>
+                        </div>
+                        <div id="GSA-params" style="display: none;">
+                            <div class="form-group">
+                                <label class="form-label-s1"> >>>> GSA List Dec params -- [ </label>
+                                <button type="button" id="GSA-reload" class="icon-btn" title="Reload" aria-label="Reload">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
                                     fill="none" stroke="currentColor" stroke-width="2"
                                     stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="23 4 23 10 17 10"></polyline>
                                     <polyline points="1 20 1 14 7 14"></polyline>
                                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-                                </svg>
-                            </button>                            
-                            <label class="form-label-s1"> Multiplicity:</label>
-                            <input type="number" id="GSA-mul" class="form-input" value="" min="1">  
-                            <label class="form-label-s1"> Size:</label>
-                            <input type="number" id="GSA-size" class="form-input" value="" min="1">  
-                            <label class="form-label-s1"> ] >>>> New t_max: </label>
-                            <input type="number" id="GSA-tmax" class="form-input" value="" readonly> 
-                            <p id="tmax-output"></p>
-                        </div>                                                                  
-                    </div>
-                    <div id="KVA-params" style="display: none;">
-                        <div class="form-group">
-                            <label class="form-label-s1"> >>>> KVA List Dec params -- [ </label>
-                            <label class="form-label-s1"> Strength:</label>
-                            <input type="number" id="KVA-strength" class="form-input" value="7">  
-                            <label class="form-label-s1"> Size:</label>
-                            <input type="number" id="KVA-size" class="form-input" value="8">  
-                            <label class="form-label-s1"> ]</label>
-                        </div>                                                                  
-                    </div>
-                    <div id="Prod-dec-params" style="display: none;">
-                            <label class="form-label-s1"> >>>>s Product Code Dec params -- [ </label>
+                                    </svg>
+                                </button>
+                                <label class="form-label-s1"> Multiplicity:</label>
+                                <input type="number" id="GSA-mul" class="form-input" value="" min="1">
+                                <label class="form-label-s1"> Size:</label>
+                                <input type="number" id="GSA-size" class="form-input" value="" min="1">
+                                <label class="form-label-s1"> ] >>>> New t_max: </label>
+                                <input type="number" id="GSA-tmax" class="form-input" value="" readonly>
+                                <p id="tmax-output"></p>
+                            </div>
+                        </div>
+                        <div id="KVA-params" style="display: none;">
+                            <div class="form-group">
+                                <label class="form-label-s1"> >>>> KVA List Dec params -- [ </label>
+                                <label class="form-label-s1"> Strength:</label>
+                                <input type="number" id="KVA-strength" class="form-input" value="7">
+                                <label class="form-label-s1"> Size:</label>
+                                <input type="number" id="KVA-size" class="form-input" value="8">
+                                <label class="form-label-s1"> ]</label>
+                            </div>
+                        </div>
+                        <div id="Prod-dec-params" style="display: none;">
+                            <label class="form-label-s1"> >>>> Product Code Dec params -- [ </label>
                             <label class="form-label-s1"> Iteration:</label>
-                            <input type="number" id="Prod-iteration" class="form-input" value="2" min="2">   
-                            <label class="form-label-s1"> ]</label>                        
-                    </div>  
+                            <input type="number" id="Prod-iteration" class="form-input" value="2" min="2">
+                            <label class="form-label-s1"> ]</label>
+                        </div>
+                        <div class="form-group">
+                            <button id="construct-btn" class="form-button">Download Code Construction</button>
+                        </div>
+                    </div>
+                    <div class="custom-line"></div>
+                    <!-- ============================================================ -->
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-label-h1">----- WebData Simulation -----</label>
+                    </div>
                     <div class="form-group">
-                        <button id="construct-btn" class="form-button">Download Code Construction</button>
-                    </div>                                                                                                      
-                </div> 
-                <div class="custom-line"></div>      
-                <!-------------------------------------------------------------------------->
-                <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- WebData Simulation -----</label>
-                </div>
-                <div class="form-group">
-                    <div id="data-list" class="form-box listbox" role="listbox" aria-multiselectable="true">
+                        <div id="data-list" class="form-box listbox" role="listbox" aria-multiselectable="true">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Filename</label>
+                        <input type="text" id="file-name" class="form-input" style="width: 100px;" value="data.tex">
+                        <label class="form-label-s1"><input type="checkbox" id="expDataLayoutBox" checked>
+                            with layout?
+                        </label>
+                        <button id="expData-btn" class="form-button">Export</button>
+                        <label class="form-label"> | Import </label>
+                        <input type="file" id="tex-file" accept=".tex">
+                    </div>
+                    <div class="form-group">
+                        <button id="plot-btn" class="form-button">Plot</button>
+                        <button id="deleteCache-btn" class="form-button">Delete</button>
+                        <p id="file-output">Please choose data to export!</p>
+                    </div>
+                    <div class="custom-line"></div>
+                    <!-- ============================================================ -->
+                    <div class="form-group">
+                        <label class="form-label">Simulation Settings</label>
+                        <button id="expcfg-btn" class="form-button">Export</button>
+                        <button id="qr-btn" class="form-button">QR Code</button>
+                        <button id="qr-toggle" type="button" aria-label="Show/hide QR code">&#9660;</button> <!-- ▼ -->
+                        <label class="form-label"> | Import</label>
+                        <input type="file" id="json-file" accept=".json">
+
+                    </div>
+                    <div class="form-group">
+                        <button id="run-btn" class="form-button">Run</button>
+                        <button id="abort-btn" class="form-button">Abort</button>
+                        <p id="run-output">Ready</p>
+                        <p id="msg-output" style="color: #16b911"></p>
+                    </div>
+                    <div class="form-group">
+                        <div id="qrBox"></div>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Filename</label>
-                    <input type="text" id="file-name" class="form-input" style="width: 100px;" value="data.tex">
-                    <label class="form-label-s1"><input type="checkbox" id="expDataLayoutBox" checked>
-                        with layout?
+                <!-- ============================================================ -->
+                <!-- ============================================================ -->
+                <div class="plot-section">
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-label-h1">----- Plotting Area -----</label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Showing Decoding Options:</label>
+                        <button id="show-btn" class="form-button"> Expand </button>
+                    </div>
+                    <div id="show-fields" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label-s1"><input type="checkbox" id="VIDecBox" checked>ML Dec</label>
+                            <label class="form-label-s1"><input type="checkbox" id="BDDecBox" checked>BD Dec</label>
+                            <label class="form-label-s1"><input type="checkbox" id="ssMAPDecBox" checked>s/s MAP Dec</label>
+                            <label class="form-label-s1"><input type="checkbox" id="RMDecBox" checked>RM Dec</label>
+                            <label class="form-label-s1"><input type="checkbox" id="BPDecBox" checked>BP Dec</label>
+                            <label class="form-label-s1"><input type="checkbox" id="LCOSDecBox" checked>LC-OS Dec</label>
+                            <label class="form-label-s1"><input type="checkbox" id="GSALDecBox" checked>GSA LDec</label>
+                            <label class="form-label-s1"><input type="checkbox" id="KVALDecBox" checked>KVA LDec</label>
+                            <label class="form-label-s1"><input type="checkbox" id="PatDecBox" checked>Pat Dec</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-col-group">
+                            <label class="form-label-s1"><input type="checkbox" id="symErrBox" checked> P<sub>s,err</sub></label>
+                            <div class="form-group">
+                                <label class="form-label-s1"><input type="checkbox" id="wordTotBox" checked> P<sub>w,tot</sub> = [</label>
+                                <label class="form-label-s1"><input type="checkbox" id="wordErrBox" checked>P<sub>w,err</sub></label>
+                                <label class="form-label-s1">+</label>
+                                <label class="form-label-s1"><input type="checkbox" id="wordFailBox" checked>P<sub>w,fail</sub> ]</label>
+                            </div>
+                        </div>
+                        <div class="form-col-group">
+                            <label class="form-label-s1"><input type="checkbox" id="uncodedBox" checked> Uncoded Bit Error</label>
+                            <label class="form-label-s1"><input type="checkbox" id="ShannonBox" checked> Shannon Limit</label>
+                        </div>
+                        <div class="form-col-group">
+                            <div class="form-group">
+                                <label class="form-label-s1">Erasure value: </label>
+                                <input type="number" id="erasure-out" class="form-input" value="0.0" readonly style="width: 100px;">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label-s1">Erasure index: </label>
+                                <input type="range" id="erasure-slider" min="0" max="1" value="0" step="1" style="width: 115px;" disabled>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="graph"></div>
+                    <div class="custom-line"></div>
+                    <!-- ============================================================ -->
+                    <div class="form-group" style="justify-content: center;">
+                        <label class="form-label-h1">----- Code Infos Area -----</label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label"></label>
+                        <label id="gen-label" class="form-label" line1="Only accept parameters from webpage">
+                            <button id="gen-btn" class="form-button">Generate Code Info</button>
+                        </label>
+                        <label class="form-label">Matrix Hash</label>
+                        <input type="text" id="hash-output" class="form-input" style="width: 90px;" value="Gxxxxxxxx" readonly>
+                        <p id="gen-output">Ready</p>
+                    </div>
+                    <div class="form-group">
+                        <textarea id="code-output" class="form-box" readonly spellcheck="false"
+                            style="height: 250px;">
+                            Your generated code will appear here...
+                        </textarea>
+                    </div>
+                </div>
+            </div>
+            <!-- ============================================================ -->
+            <div class="log-section">
+                <div class="form-col-group">
+                    <label class="form-label">Output Messages</label>
+                    <p id="error-output" style="color: #e76b6b; white-space: pre-wrap;"></p>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================================ -->
+        <div id="open-timeout" class="modal hidden">
+            <div class="modal-content">
+                <h3>Warning - Timeout reached </h3>
+                <p>How would you like to continue the simulation?</p>
+                <div class="modal-actions">
+                    <label class="form-label-s1"><input type="checkbox" id="timeoutBox">
+                        Do Not Show Again
                     </label>
-                    <button id="expData-btn" class="form-button">Export</button>
-                    <label class="form-label"> | Import </label>
-                    <input type="file" id="tex-file" accept=".tex">             
-                </div> 
-                <div class="form-group">
-                    <button id="plot-btn" class="form-button">Plot</button>
-                    <button id="deleteCache-btn" class="form-button">Delete</button>                    
-                    <p id="file-output">Please choose data to export!</p>   
-                </div>
-                <div class="custom-line"></div> 
-                <!-------------------------------------------------------------------------->
-                <div class="form-group">
-                    <label class="form-label">Simulation Settings</label>
-                    <button id="expcfg-btn" class="form-button">Export</button>
-                    <button id="qr-btn" class="form-button">QR Code</button>
-                    <button id="qr-toggle" type="button" aria-label="Show/hide QR code">&#9660;</button> <!-- ▼ -->               
-                    <label class="form-label"> | Import</label>
-                    <input type="file" id="json-file" accept=".json">
-                    
-                </div>
-                <div class="form-group">
-                    <button id="run-btn" class="form-button">Run</button>
-                    <button id="abort-btn" class="form-button">Abort</button>
-                    <p id="run-output">Ready</p>
-                    <p id="msg-output" style="color: #16b911"></p>
-                </div>
-                <div class="form-group">
-                    <div id="qrBox"></div>
-                </div>
-            </div>
-            <!-------------------------------------------------------------------------->
-            <!-------------------------------------------------------------------------->
-            <div class="plot-section">
-                <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- Plotting Area -----</label>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Showing Decoding Options:</label>
-                    <button id="show-btn" class="form-button"> Expand </button>
-                </div>
-                <div id="show-fields" style="display: none;">
-                    <div class="form-group">
-                        <label class="form-label-s1"><input type="checkbox" id="VIDecBox" checked>ML Dec</label> 
-                        <label class="form-label-s1"><input type="checkbox" id="BDDecBox" checked>BD Dec</label>
-                        <label class="form-label-s1"><input type="checkbox" id="ssMAPDecBox" checked>s/s MAP Dec</label>
-                        <label class="form-label-s1"><input type="checkbox" id="RMDecBox" checked>RM Dec</label>
-                        <label class="form-label-s1"><input type="checkbox" id="BPDecBox" checked>BP Dec</label>
-                        <label class="form-label-s1"><input type="checkbox" id="LCOSDecBox" checked>LC-OS Dec</label>
-                        <label class="form-label-s1"><input type="checkbox" id="GSALDecBox" checked>GSA LDec</label>
-                        <label class="form-label-s1"><input type="checkbox" id="VILDecBox" checked>VI LDec</label>
-                        <label class="form-label-s1"><input type="checkbox" id="KVALDecBox" checked>KVA LDec</label>
-                        <label class="form-label-s1"><input type="checkbox" id="PatDecBox" checked>Pat Dec</label>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <div class="form-col-group">
-                        <label class="form-label-s1"><input type="checkbox" id="bitErrBox" checked> P<sub>Bit-Error</sub></label>
-                        <div class="form-group">
-                            <label class="form-label-s1"><input type="checkbox" id="wordTotBox" checked> P<sub>Word-Total</sub> = [</label> 
-                            <label class="form-label-s1"><input type="checkbox" id="wordErrBox" checked>P<sub>Error</sub></label> 
-                            <label class="form-label-s1">+</label>
-                            <label class="form-label-s1"><input type="checkbox" id="wordFailBox" checked>P<sub>Failure</sub> ]</label> 
-                        </div>
-                    </div>
-                    <div class="form-col-group">
-                        <label class="form-label-s1"><input type="checkbox" id="uncodedBox" checked> Uncoded Bit Error</label>  
-                        <label class="form-label-s1"><input type="checkbox" id="ShannonBox" checked> Shannon Limit</label>  
-                    </div>
-                    <div class="form-col-group">
-                        <div class="form-group">
-                            <label class="form-label-s1">Erasure value: </label>
-                            <input type="number" id="erasure-out" class="form-input" value="0.0" readonly style="width: 100px;"> 
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label-s1">Erasure index: </label>
-                            <input type="range" id="erasure-slider" min="0" max="1" value="0" step="1" style="width: 115px;">
-                        </div>
-                    </div>
-                </div>
-                <div id="graph"></div>
-                <div class="custom-line"></div> 
-                <!-------------------------------------------------------------------------->             
-                <div class="form-group" style="justify-content: center;">
-                    <label class="form-label-h1">----- Code Infos Area -----</label>
-                </div>
-                <div class="form-group">  
-                    <label class="form-label"></label>    
-                    <label id="gen-label" class="form-label" line1="Only accept parameters from webpage">                
-                        <button id="gen-btn" class="form-button">Generate Code Info</button>
-                    </label> 
-                    <label class="form-label">Matrix Hash</label> 
-                    <input type="text" id="hash-output" class="form-input" style="width: 90px;" value="Gxxxxxxxx" readonly> 
-                    <p id="gen-output">Ready</p> 
-                </div>              
-                <div class="form-group">
-                    <textarea id="code-output" class="form-box" readonly spellcheck="false"
-                        style="height: 250px;">
-                        Your generated code will appear here...
-                    </textarea>
+                    <button id="continue-btn">Yes, continue for the simulation</button>
+                    <button id="cancel-btn">No, abort the simulation</button>
                 </div>
             </div>
         </div>
-        <!-------------------------------------------------------------------------->
-        <div class="log-section">
-            <div class="form-col-group">
-                <label class="form-label">Output Messages</label>
-                <p id="error-output" style="color: #e76b6b; white-space: pre-wrap;"></p>
-            </div>
-        </div>
-    </div>
-    <!-------------------------------------------------------------------------->
-    <div id="open-timeout" class="modal hidden">   
-        <div class="modal-content">
-            <h3>Warning - Timeout reached </h3>
-            <p>How would you like to continue the simulation?</p>  
-            <div class="modal-actions">
-                <label class="form-label-s1"><input type="checkbox" id="timeoutBox"> 
-                    Do Not Show Again
-                </label>
-                <button id="continue-btn">Yes, continue for the simulation</button>
-                <button id="cancel-btn">No, abort the simulation</button>
-            </div>                      
-        </div>
-    </div>
-    <!-------------------------------------------------------------------------->
-    <script src="https://cdn.plot.ly/plotly-3.7.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
-    <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
-    <script type="module" src="home-scripts.js"></script>
-    <link rel="stylesheet" href="styles.css">
-</body>
+        <!-- ============================================================ -->
+        <script src="https://cdn.plot.ly/plotly-3.7.0.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+        <script type="module" src="home.js"></script>  <!--Strict scope isolation-->
+    </body>
 </html>
-
-<link rel="icon" type="image/png" href="/cecco.png">
-
-<!-------------------------------------------------------------------------->
