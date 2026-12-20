@@ -1,4 +1,4 @@
-\chapter{Frontend Implementation}
+\chapter{Frontend implementation}
 This chapter describes the frontend of the web simulation, which is written primarily in JavaScript and runs entirely in the user's browser. It starts with the loading of the Wasm module, since this is the client side of the server communication (\Cref{sec:server}). The home interface, the processing of the simulation data and its plotting follow afterwards. 
 
 \section{Wasm module loading and usage}
@@ -137,7 +137,7 @@ Similar to the code information, the GSA list decoding is shown as an example (\
 
 The available decoders per code are summarized in \Cref{tab:decoders}, excepting for GSA and KVA for BCHC, AltC and GopC. These decoding parameters require $k$ to calculate new $t$, which is non-trivial in the interface. Hence, they will be unavailable from the selection. Additionally, the product code \code{ProdC} requires the number of iterations as a decoding parameter, which appears when this code is selected.
 
-\subsection{Plots displaying}
+\subsection{Plot display}
 \label{sub:fe-ui-plot}
 \Cref{fig:fe-ui-plot} controls the visibility of the simulated results. Toggling \textit{Expand} lists the decoders, whose plots can then be shown or hidden individually. The same applies to the $P_{s,\mathrm{err}}$, $P_{w,\mathrm{tot}}$ (with its components $P_{w,\mathrm{err}}$  and $P_{w,\mathrm{fail}}$), the uncoded bit error and the Shannon limit. The slider \textit{Erasure index} is enabled only if \textit{Enable Erasure Support} was checked in the simulation information (\Cref{sub:fe-ui-sim}). Moving it changes the \textit{Erasure value} and the displayed plots accordingly (\Cref{sub:fe-visual-eras-slider}).
 \begin{figure}[H]
@@ -312,7 +312,7 @@ A list size $\ell>\ell_{sat}$ is possible, but it does not give a better $t$ for
 
 For example, for RSC$[\mathbb{F}_{2^4};15,5]$, inserting $m=2$ generates $\ell=4$ and $t=6$, but inputting $\ell=3$ also yields $m=2$ and $t=6$, or $\ell=6$ results larger $m=3$ but still same $t=6$. Therefore, both derivations could return the new $t$, but the pair $(m,\ell)$ is not optimal. Both should stay as small as possible because its magnitude is proportional to the computation complexity. The determination is left for users. 
 
-\subsection{KVA strength paramter}
+\subsection{KVA strength parameter}
 \label{sub:fe-kva-str}
 From \Cref{sub:bg-kva-dec}, evaluating \Cref{eq:kv-theta} for a fixed pair $(m,\ell)$ gives
 \begin{equation}

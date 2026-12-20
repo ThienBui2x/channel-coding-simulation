@@ -1,9 +1,9 @@
-\chapter{Backend Implementation}
-This chapter describes the C++ functions and a JavaScript (JS) server hosting the CECCO Web. \Cref{fig:be-pipeline} summarizes the approach. On the host machine, the CECCO library and the C++ simulation code are compiled with the \textit{Emscripten C++} (Em++) toolchain (\cite{emscripten}) into \textit{WebAssembly} (Wasm) modules (\cite{w3c-wasm}), which are stored in a database. These modules are then delivered to the user on request through the server. The full or simplified functions are used between the contexts depending on they are short or not. For longer implementation, they are placed in appendix instead.
+\chapter{Backend implementation}
+This chapter describes the C++ functions and a JavaScript (JS) server hosting the WebCECCO. \Cref{fig:be-pipeline} summarizes the approach. On the host machine, the CECCO library and the C++ simulation code are compiled with the \textit{Emscripten C++} (Em++) toolchain (\cite{emscripten}) into \textit{WebAssembly} (Wasm) modules (\cite{w3c-wasm}), which are stored as output files. These modules are then delivered to the user on request through the server. The full or simplified functions are used between the contexts depending on they are short or not. For longer implementation, they are placed in appendix instead.
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=\textwidth]{fig/be-pipeline.png}
-	\caption{Working pipeline of the WebCECCO.}
+	\caption{Working pipeline of the CECCO web simulation.}
 	\label{fig:be-pipeline}
 \end{figure}
 
@@ -112,7 +112,7 @@ The global directices are defined in \code{commons.hpp}, while the code construc
 	#endif
 \end{lstlisting}
 
-\subsection{Code selection via sdt::variant}
+\subsection{Code selection via std::variant}
 \label{sub:be-c++-variant}
 The library implements each code family as its own C++ class template. The code family is only chosen at runtime by user, so the simulation needs one common type that can hold any of these codes. \code{std::variant} solves this: the global type \code{SupportedCodes} holds exactly one of all supported codes, and a single call (\code{std::visit} - see \Cref{sub:be-c++-visit}) applies the same operation to whichever code is stored (\Cref{lst:be-variant-lite}). The full list of \code{SupportedCodes} are listed in \Cref{lst:be-variant-full}.
 \begin{lstlisting}[title={commons.hpp}, caption={Using \code{std::variant} for supported codes}, label={lst:be-variant-lite}]
@@ -295,7 +295,7 @@ The user then specifies \code{EbN0dB\_start}, \code{EbN0dB\_stop} and \code{EbN0
 	}
 \end{lstlisting}
 
-\subsubsection{Shannon Limit acquisition}
+\subsubsection{Shannon limit acquisition}
 \label{ssub:be-shannon-limit}
 The hard-input channel uses SDMEC model (\Cref{sub:bg-channel-models}), whereas the soft-input channel uses BI-AWGN model (\Cref{sub:bg-vi-soft-dec}). The capacity formulas follow \Cref{eq:cap-sdmec} and \Cref{eq:cap-biawgn}, respectively, which are realized by calling corresponding \code{get\_capacity} method (\Cref{lst:be-get-cap-sdmec} and \Cref{lst:be-get-cap-biawgn})
 \begin{lstlisting}[caption={Structure of getting capacity for SDMEC channel}, label={lst:be-get-cap-sdmec}]
@@ -601,7 +601,7 @@ Hardware implementations of finite-field arithmetic typically store the results 
 	}
 \end{lstlisting}
 
-\section{Node JS server}
+\section{Node.js server}
 \label{sec:server}
 The server is implemented in \code{server.js} with Node.js and Express (\cite{nodejs-express}). It serves as the connection between the frontend and the Wasm database.
 

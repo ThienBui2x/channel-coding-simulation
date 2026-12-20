@@ -133,10 +133,10 @@ The Shannon limit, i.e., the smallest $E_b/N_0$ for which $C = R$, approaches
 $\ln 2 \approx -1.6$~dB as $R \to 0$.
 
 For the SDMEC of $q$ elements with symbol error probability $p_s$ and symbol
-erasure probability $p_\times$, the capacity is
+erasure probability $p_x$, the capacity is
 \begin{equation}
-	C_{\text{SDMEC}}(p_s, p_\times)
-	= (1-p_\times)\bigl(\log_2(q) - h_2(p_s) - p_s\log_2(q-1)\bigr).
+	C_{\text{SDMEC}}(p_s, p_x)
+	= (1-p_x)\bigl(\log_2(q) - h_2(p_s) - p_s\log_2(q-1)\bigr).
 	\label{eq:cap-sdmec}
 \end{equation}
 
@@ -220,7 +220,7 @@ Let $\langle \mathbf{x},\mathbf{y}\rangle = \sum_{i=0}^{n-1} x_i y_i$ denote the
 
 It is a linear code $\mathcal{C}^{\perp}[\mathbb{F}_q;n,n-k]$ and satisfies $(\mathcal{C}^{\perp})^{\perp}=\mathcal{C}$. Directly from \Cref{sub:bg-Gmat} and \Cref{sub:bg-Hmat}, the $\mathbf{H}$ of $\mathcal{C}$ is a $\mathbf{G}$ of $\mathcal{C}^{\perp}$, and $\mathbf{G}$ of $\mathcal{C}$ is a $\mathbf{H}$ of $\mathcal{C}^{\perp}$. A code is called \textit{self-orthogonal} if $\mathcal{C}\subseteq\mathcal{C}^{\perp}$ and \textit{self-dual} if $\mathcal{C}=\mathcal{C}^{\perp}$, which requires $k=n/2$. Note that, unlike in real vector spaces, $\mathcal{C}$ and $\mathcal{C}^{\perp}$ may intersect non-trivially over finite fields, so $\mathcal{C}^{\perp}$ is not a complement of $\mathcal{C}$ in general.
 
-\subsection{MacWilliams identity and Weight enumerator}
+\subsection{MacWilliams identity and weight enumerator}
 \label{sub:bg-mac-williams}
 The \textit{weight distribution} of a code $\mathcal{C}[\mathbb{F}_q;n,k]$ is the sequence $(A_0,\dots,A_n)$, where $A_i$ is the number of codewords of Hamming weight $i$. It is conveniently described by the \textit{weight enumerator}
 \begin{equation}
@@ -446,7 +446,7 @@ Decoding runs in the reverse order. Each received block is first decoded indepen
 \label{sec:bg-linear-code-dec}
 This section introduced various algorithm decoding that used in this project for the mentioned linear code families (\Cref{sec:bg-lin-code-families}). Each subsection follows a different source, which is cited at its beginning, and proofs are omitted.
 
-\subsection{Syndrome-based for hard-input ML decoding}
+\subsection{Syndrome-based hard-input ML decoding}
 \label{sub:bg-ml-dec}
 Following \cite[Sect.~5.3]{SengerBookChapter}, the cosets $\mathbf{r}+\mathcal{C}$ partition the space $\mathbb{F}_q^n$. Written as a table with one row per coset, this partition is called the \textit{standard array} with respect to the parity-check matrix $\mathbf{H}$. Storing it is expensive, since it contains all $q^n$ vectors. Instead, $\mathbf{H}$ provides an algebraic tool, the \textit{syndrome} of a received vector $\mathbf{r}=\mathbf{c}+\mathbf{e}$,
 \begin{equation}
@@ -470,7 +470,7 @@ The \textit{hard-input ML} decoding rule is then
 \end{equation}
 Since all vectors in a coset share the same syndrome, this can be carried out in the syndrome domain: the decoder looks for the error pattern $\hat{\mathbf{e}}$ of minimum Hamming weight with $\mathbf{H}\hat{\mathbf{e}}^T=\mathbf{s}$ (the \textit{coset leader}) and outputs $\hat{\mathbf{c}}=\mathbf{r}-\hat{\mathbf{e}}$. This replaces the search over $q^k$ codewords by a lookup among the $q^{n-k}$ possible syndromes, so only the \textit{reduced standard array} (one coset leader per syndrome) has to be stored.
 
-\subsection{Syndrome-based for hard-input BD decoding}
+\subsection{Syndrome-based hard-input BD decoding}
 \label{sub:bg-bd-dec}
 Following \cite[Sect.~5.3]{SengerBookChapter}, the ML decoder always returns a codeword, even if a coset has several leaders of the same weight and the choice is therefore a guess. A \textit{bounded-distance} (BD) decoder is more cautious. It accepts a coset only if it has a \textit{unique} leader $\mathbf{e}$ with $w_H(\mathbf{e})\le t_{\max}$, where $t_{\max}$ is the decoding radius. Any other coset is called \textit{tainted} and leads to a decoding failure:
 \begin{equation}
@@ -747,11 +747,11 @@ Following \cite[Sect.~12.2]{RonRothECC}, the generalized minimum distance (GMD) 
 
 Each inner decision carries a reliability value: a more reliable inner decision is trusted more by the outer decoder, and a failed inner decoding gives reliability zero. The outer symbols are sorted by increasing reliability, with ties broken randomly. The first run erases nothing, and each further run erases the two least reliable symbols not yet erased, as long as the number of erasures stays below $d_o$. Every successful run yields a candidate codeword, scored by the summed reliabilities of the symbols in which it differs from the received word. The candidate with the lowest score is returned, and a decoding failure is declared if every run fails.
 
-\section{Convolutional Codes}
+\section{Convolutional codes}
 \label{sec:bg-cc}
 The code families of the previous section encode a message of $k$ information symbols independently into a codeword of length $n$. In contrast, the encoder of a \textit{convolutional code} (ConC) also depends on preceding message blocks. The number of past blocks it has to remember is called its \textit{memory} $u$. Unless cited otherwise, the material in this section follows Huffman and Pless \cite[Sect.~14.2.3]{HuffmanPlessECC}, and proofs are omitted.
 
-\subsection{Generator Matrices and Encoding}
+\subsection{Generator matrices and encoding}
 \label{sub:bg-cc-enc}
 Let $D$ be an indeterminate representing a unit delay, $\mathbb{F}_2[D]$ the binary polynomials in $D$, and $\mathbb{F}_2(D)$ the field of their ratios (rational functions). An $(n_{cc},k_{cc})$ ConC $\mathcal{C}$ is a $k_{cc}$-dimensional subspace of $\mathbb{F}_2(D)^{n_{cc}}$ with rate $R=k_{cc}/n_{cc}$. Although it contains infinitely many codewords, it is described by a generator matrix $\mathbf{G}(D)$, a $k_{cc}\times n_{cc}$ matrix over $\mathbb{F}_2(D)$ whose rows form a basis of $\mathcal{C}$.
 
@@ -759,7 +759,7 @@ Multiplying $\mathbf{G}(D)$ by any non-zero element of $\mathbb{F}_2(D)$ gives a
 
 In practice, a polynomial generator matrix is specified by its entries $g_j(D)=\sum_{m=0}^{u} g_{j,m}D^m$, and each polynomial is written compactly in \textit{octal notation}: the coefficient vector $(g_{j,0},\dots,g_{j,u})$, lowest degree first, is read as a binary number and converted to base eight (\cite{SengerSlides}). This is also the input format of the implementation.
 
-\subsection{Viterbi Decoding with truncated trellis}
+\subsection{Viterbi decoding with truncated trellis}
 \label{sub:bg-cc-dec}
 A polynomial generator matrix can be realised as a shift-register encoder. Its \textit{state} at time $i$ is the register content $(\mathbf{x}(i-1),\dots,\mathbf{x}(i-u))$, which together with the input $\mathbf{x}(i)$ determines the output $\mathbf{c}(i)$ and the next state. Unrolling the resulting \textit{state diagram} over time yields a trellis, on which the VI algorithms of \Cref{sub:bg-vi-hard-dec,sub:bg-vi-soft-dec} can be applied.
 
